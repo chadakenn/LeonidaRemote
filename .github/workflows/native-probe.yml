@@ -1,0 +1,48 @@
+name: Native PS5 probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - '.github/workflows/native-probe.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+      - '.github/workflows/native-probe.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run host tests
+        run: make -C native test
+      - name: Install PS5 SDK dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 unzip wget
+      - name: Install pinned PS5 SDK release
+        run: |
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip -O "$RUNNER_TEMP/sdk.zip"
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/sdk"
+          SDK="$(find "$RUNNER_TEMP/sdk" -type f -name prospero-clang -print -quit)"
+          if [ -z "$SDK" ]; then SDK="$(find "$RUNNER_TEMP/sdk" -name prospero-clang -print -quit)"; fi
+          test -n "$SDK"
+          echo "PS5_PAYLOAD_SDK=$(dirname "$(dirname "$SDK")")" >> "$GITHUB_ENV"
+      - name: Cross-compile console probe
+        run: |
+          make -C native ps5
+          file native/build/LeonidaRemote-probe.elf
+          readelf -h native/build/LeonidaRemote-probe.elf
+          sha256sum native/build/LeonidaRemote-probe.elf > native/build/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeonidaRemote-PS5-probe
+          if-no-files-found: error
+          path: |
+            native/build/LeonidaRemote-probe.elf
+            native/build/SHA256SUMS.txt
+            native/CONSOLE_TEST.md
