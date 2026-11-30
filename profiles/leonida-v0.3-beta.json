@@ -385,7 +385,7 @@
       "id": "vehicle.doors",
       "category": "vehicle",
       "label": "Open doors",
-      "kind": "action",
+      "kind": "toggle",
       "candidate_symbols": [
         "g_vDoors"
       ],
@@ -433,9 +433,9 @@
       "id": "vehicle.delete_previous",
       "category": "vehicle",
       "label": "Delete previous spawn",
-      "kind": "action",
+      "kind": "toggle",
       "candidate_symbols": [
-        "g_vsDelete"
+        "g_vsReplace"
       ],
       "evidence": "label-and-symbol",
       "live_enabled": false
@@ -444,7 +444,7 @@
       "id": "vehicle.style",
       "category": "vehicle",
       "label": "Random style",
-      "kind": "parameter",
+      "kind": "toggle",
       "candidate_symbols": [
         "g_vsStyle"
       ],
@@ -619,7 +619,7 @@
       "label": "Auto teleport to waypoint",
       "kind": "toggle",
       "candidate_symbols": [
-        "g_wTeleport"
+        "g_mbAutoWp"
       ],
       "evidence": "label-and-symbol",
       "live_enabled": false
