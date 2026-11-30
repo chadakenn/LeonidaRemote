@@ -48,12 +48,24 @@ import dev.leonidaremote.ui.LeonidaRoot
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import dev.leonidaremote.loader.decideStartup
+import dev.leonidaremote.loader.lanRefusal
+import dev.leonidaremote.loader.matchPayload
+import dev.leonidaremote.loader.StartupAction
+import dev.leonidaremote.loader.StartupInput
+import dev.leonidaremote.research.LeonidaBuild
+import dev.leonidaremote.research.MenuDiagnostics
+import dev.leonidaremote.research.SocketPipe
+import dev.leonidaremote.research.classifyReadiness
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -120,6 +132,8 @@ data class AppUi(
     val phoneResendAck: Boolean = false,
     val sawPhoneBytes: Boolean = false,
     val haptics: Boolean = true,
+    val startupDetail: String = "Startup has not contacted the console.",
+    val storyPrompt: Boolean = false,
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -144,6 +158,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         hostConfirmed = { _ui.value.hostConfirmed },
     )
     private var work: Job? = null
+    private var startupJob: Job? = null
+    private var storyPid: Int? = null
+    private var heldLaunchPid: Int? = null
+    private var launchHoldDetail: String? = null
+    private var openedMods: Boolean = false
+    private var movedForStory: Boolean = false
+    @Volatile private var observedPid: Int? = null
+
+    init {
+        if (!_ui.value.simulator) beginStartup()
+    }
 
     private fun load(): AppUi = AppUi(
         host = prefs.getString("host", "") ?: "",
@@ -164,13 +189,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
 
-    fun setHost(value: String) = edit { it.copy(host = value.trim(), hostConfirmed = false) }
+    fun setHost(value: String) {
+        heldLaunchPid = null
+        launchHoldDetail = null
+        storyPid = null
+        edit {
+            it.copy(
+                host = value.trim(),
+                hostConfirmed = false,
+                storyReady = false,
+                patchAck = false,
+                storyPrompt = false,
+            )
+        }
+    }
     fun setToken(value: String) = edit { it.copy(bridgeToken = value.trim()) }
     fun setQuery(value: String) = edit { it.copy(query = value) }
     fun setTab(tab: Tab) = edit { it.copy(tab = tab) }
     fun setSimulator(on: Boolean) {
-        edit { it.copy(simulator = on, modBanner = if (on) "Demo mode. These switches stay on this phone." else "LAN mode. A switch still waits for confirmation before anything changes.") }
+        edit { it.copy(simulator = on, modBanner = if (on) "Demo mode. These switches stay on this phone." else "LAN mode. A switch still waits for confirmation before anything changes.", startupDetail = if (on) "Demo mode stays on this phone. Startup does not contact the PS5." else it.startupDetail) }
         prefs.edit().putBoolean("simulator", on).apply()
+        if (on) startupJob?.cancel() else beginStartup()
     }
     fun setResidence(value: ElfResidence) {
         edit { it.copy(residence = value) }
@@ -221,7 +260,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             edit { it.copy(banner = "Enter the console address first. Nothing was contacted.") }
             return
         }
-        edit { it.copy(hostConfirmed = true, busy = true, banner = "Probing $host. Leonida is not being launched.") }
+        edit { it.copy(hostConfirmed = true, busy = true, banner = "Checking $host. This probe does not send an ELF. Startup may launch Leonida after the checks pass.") }
         work = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { probe(host) }
             edit {
@@ -238,8 +277,191 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             prefs.edit().putString("host", host).apply()
+            beginStartup()
         }
     }
+
+    fun confirmStartupOnce() {
+        val pid = observedPid
+        if (pid == null || pid <= 0) {
+            edit { it.copy(startupDetail = "Story mode was not confirmed because the game process is not known. Nothing was launched.", storyPrompt = false) }
+            return
+        }
+        storyPid = pid
+        edit { it.copy(storyReady = true, patchAck = true, storyPrompt = false) }
+    }
+
+    fun beginStartup() {
+        if (_ui.value.simulator || startupJob?.isActive == true) return
+        startupJob = viewModelScope.launch {
+            while (isActive && !_ui.value.simulator) {
+                val gathered = try {
+                    withContext(Dispatchers.IO) { gatherStartup() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    edit {
+                        it.copy(
+                            startupDetail = "Startup check failed (${e.message ?: "error"}). It will try again. Nothing was launched.",
+                            storyPrompt = false,
+                        )
+                    }
+                    delay(3_000)
+                    continue
+                }
+                if (gathered.pid != null && storyPid != null && gathered.pid != storyPid) {
+                    storyPid = null
+                    heldLaunchPid = null
+                    launchHoldDetail = null
+                    edit { it.copy(storyReady = false, patchAck = false, storyPrompt = false) }
+                    continue
+                }
+                val action = gathered.decision.action
+                val detail = if (action == StartupAction.WAIT_MENU && launchHoldDetail != null) {
+                    launchHoldDetail!!
+                } else {
+                    gathered.decision.detail
+                }
+                val switchForStory = action == StartupAction.ASK_STORY && !movedForStory &&
+                    _ui.value.tab != Tab.SETUP && _ui.value.tab != Tab.DASHBOARD
+                if (switchForStory) movedForStory = true
+                edit {
+                    it.copy(
+                        startupDetail = detail,
+                        storyPrompt = action == StartupAction.ASK_STORY,
+                        ps5debugAck = gathered.debuggerUp,
+                        tab = if (switchForStory) Tab.DASHBOARD else it.tab,
+                    )
+                }
+                when (action) {
+                    StartupAction.LAUNCH -> {
+                        edit { it.copy(busy = true, ps5debugAck = true) }
+                        val deferred = async(Dispatchers.IO) { deliverLeonida(_ui.value) }
+                        work = deferred
+                        val outcome = try {
+                            deferred.await()
+                        } catch (e: CancellationException) {
+                            if (!isActive) throw e
+                            null
+                        }
+                        if (outcome == null) {
+                            if (gathered.pid != null) heldLaunchPid = gathered.pid
+                            val note = "Cancelled. Leonida will not be launched again for this game until it restarts."
+                            launchHoldDetail = note
+                            edit { it.copy(busy = false, progress = null, banner = note, startupDetail = note, storyPrompt = false) }
+                        } else {
+                            val sent = outcome is LoaderOutcome.RequestAccepted || outcome is LoaderOutcome.BytesDelivered
+                            if (gathered.pid != null) {
+                                heldLaunchPid = gathered.pid
+                                if (sent) {
+                                    prefs.edit().putString("startupHost", _ui.value.host.trim()).putInt("startupPid", gathered.pid).apply()
+                                }
+                            }
+                            if (!sent) launchHoldDetail = outcome.detail
+                            edit { it.copy(busy = false, progress = null, banner = outcome.detail, startupDetail = outcome.detail, storyPrompt = false) }
+                        }
+                    }
+                    StartupAction.READY -> {
+                        edit { it.copy(menuInUse = true, banner = gathered.decision.detail, storyPrompt = false) }
+                        if (!openedMods) {
+                            openedMods = true
+                            edit { it.copy(tab = Tab.MODS) }
+                        }
+                        break
+                    }
+                    StartupAction.OFFLINE -> break
+                    else -> delay(3_000)
+                }
+                if (action == StartupAction.LAUNCH) delay(3_000)
+            }
+        }
+    }
+
+    private fun gatherStartup(): GatheredStartup {
+        val ui = _ui.value
+        ensurePhoneLeonida()
+        val host = ui.host.trim()
+        val offline = ui.simulator || lanRefusal(host, false) != null
+        val bundle = if (offline) null else probe(host)
+        if (bundle != null) {
+            edit {
+                it.copy(
+                    hostConfirmed = true,
+                    probe = bundle.probe,
+                    debugger = bundle.debugger,
+                    loaderOpen = bundle.loaderOpen,
+                    checklist = bundle.checklist,
+                    payloads = bundle.payloads,
+                    plan = bundle.plan,
+                )
+            }
+        }
+        val current = _ui.value
+        val debuggerUp = bundle?.debugger?.reachable == true && bundle.debugger.compatibleProtocol
+        var pid: Int? = null
+        var title: String? = null
+        var version: String? = null
+        var menuFailed = false
+        var menuIdentified = false
+        var hookReady = false
+        if (debuggerUp) {
+            val identity = runCatching { SocketPipe(host).use { MenuDiagnostics(it).foreground() } }.getOrNull()
+            pid = identity?.pid?.takeIf { it > 0 }
+            title = identity?.title
+            version = identity?.appVersion
+            if (title == LeonidaBuild.TITLE && version == LeonidaBuild.APP_VERSION) {
+                val locate = runCatching { SocketPipe(host).use { MenuDiagnostics(it).locate() } }
+                menuFailed = locate.isFailure
+                menuIdentified = locate.getOrNull()?.status == "menu_identified"
+                if (menuIdentified) {
+                    val samples = runCatching {
+                        List(3) { index ->
+                            SocketPipe(host).use { MenuDiagnostics(it).readinessSample() }
+                                .also { if (index < 2) Thread.sleep(500) }
+                        }
+                    }.getOrNull()
+                    hookReady = samples != null && classifyReadiness(samples).hookActivityObserved
+                }
+            }
+        }
+        val matches = current.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
+        val remembered = prefs.getInt("startupPid", -1).takeIf {
+            it > 0 && prefs.getString("startupHost", null) == host
+        }
+        val decision = decideStartup(
+            StartupInput(
+                simulator = current.simulator,
+                host = host,
+                managerDetected = bundle?.probe?.detected == true,
+                debuggerReachable = debuggerUp,
+                foregroundPid = pid,
+                foregroundTitle = title,
+                foregroundVersion = version,
+                menuCheckFailed = menuFailed,
+                menuIdentified = menuIdentified,
+                hookReady = hookReady,
+                storyConfirmed = current.storyReady && current.patchAck,
+                residencePhone = current.residence == ElfResidence.PHONE_STORAGE,
+                phoneFile = current.phoneLeonida != null,
+                storedMatches = matches.size,
+                storedSelected = matches.any { it.launchIdentity == current.selectedIdentity },
+                launchPid = heldLaunchPid ?: remembered,
+            ),
+        )
+        observedPid = pid
+        return GatheredStartup(decision, debuggerUp, pid)
+    }
+
+    private fun ensurePhoneLeonida() {
+        if (_ui.value.phoneLeonida != null) return
+        val name = prefs.getString("phoneLeonida", null) ?: return
+        val file = File(getApplication<Application>().filesDir, "imports/$name")
+        if (!file.isFile) return
+        val bytes = file.readBytes()
+        edit { it.copy(phoneLeonida = PhoneFile(name, file.length(), sha256Hex(bytes), file)) }
+    }
+
+    private data class GatheredStartup(val decision: dev.leonidaremote.loader.StartupDecision, val debuggerUp: Boolean, val pid: Int?)
 
     private data class ProbeBundle(
         val probe: ProbeSnapshot?,
@@ -306,6 +528,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun import(uri: Uri, debugger: Boolean) {
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) { copyImport(uri) } ?: return@launch
+            if (!debugger) prefs.edit().putString("phoneLeonida", file.name).apply()
             edit {
                 if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name}. SHA-256 ${file.sha256}. It has not been sent.")
                 else it.copy(phoneLeonida = file, banner = "Imported ${file.name}. SHA-256 ${file.sha256}. Leonida was not launched.")
@@ -442,6 +665,50 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun launchDebugger() = launchStored(ComponentId.PS5DEBUG_NG, leonida = false)
     fun launchLeonida() = launchStored(ComponentId.LEONIDA_LOADER, leonida = true)
+
+    private suspend fun deliverLeonida(ui: AppUi): LoaderOutcome {
+        if (ui.simulator) return LoaderOutcome.NotSent("Simulator mode does not transmit payloads. Nothing was sent.")
+        return try {
+            if (ui.residence == ElfResidence.PHONE_STORAGE) {
+                val phone = ui.phoneLeonida
+                    ?: return LoaderOutcome.NotSent("Import a file before using phone transmission. Nothing was sent.")
+                coordinator.sendPhoneElf(
+                    ui.host,
+                    ui.loaderPort,
+                    ByteSource.of(phone.file.readBytes()),
+                    explicitConfirm = true,
+                    acknowledgeResend = false,
+                ) { sent, total ->
+                    edit { it.copy(progress = "Sending ${phone.name} $sent / $total") }
+                }
+            } else {
+                val matches = ui.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
+                val selected = matches.firstOrNull { it.launchIdentity == ui.selectedIdentity }
+                val payload = when {
+                    selected != null -> selected
+                    matches.size == 1 -> matches.single()
+                    else -> null
+                }
+                if (payload?.launchIdentity == null) {
+                    LoaderOutcome.NotSent("No stored Leonida identity was returned by Payload Manager. Nothing was sent.")
+                } else {
+                    coordinator.launchStored(
+                        ui.host,
+                        ui.managerPort,
+                        payload,
+                        explicitConfirm = true,
+                        apiLevel = ui.probe?.apiLevel,
+                        apiEnabled = ui.probe?.apiEnabled,
+                        requireStoryMode = true,
+                    )
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LoaderOutcome.NotSent("Leonida was not launched (${e.message ?: "error"}).")
+        }
+    }
 
     private fun launchStored(id: ComponentId, leonida: Boolean) {
         val ui = _ui.value

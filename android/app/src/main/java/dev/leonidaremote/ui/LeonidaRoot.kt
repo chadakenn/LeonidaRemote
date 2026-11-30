@@ -187,8 +187,13 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         }
         Section("1 · Console") {
             OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 LAN address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-            Text("Confirm the address before any probe. Discovery does not replace that confirmation.", color = Muted, fontSize = 12.sp)
+            Text("Confirm a new address before the first probe. A saved private address is checked again when LAN mode opens. The install plan still does not launch Leonida.", color = Muted, fontSize = 12.sp)
             NeonButton(if (ui.busy) "Working" else "Confirm and probe", model::confirmAndProbe, enabled = !ui.busy)
+            Text(ui.startupDetail, color = Color.White, fontSize = 13.sp)
+            if (ui.storyPrompt) {
+                Text("One confirmation for this game. It is not saved.", color = Warn, fontSize = 12.sp)
+                NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
+            }
         }
         Section("2 · Checklist") {
             if (ui.checklist.isEmpty()) Text("No probe yet.", color = Muted)
@@ -234,10 +239,18 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     ) {
         PageHeading(Icons.Outlined.GridView, "Dashboard")
         ConnectionCard(ui) { connect(model, ui) }
-        Section("Quick launch") {
+        Section("Startup") {
+            Text(ui.startupDetail, color = Color.White)
             Text("Foreground game: ${ui.debugger?.foregroundName ?: "not reported"} · ${ui.debugger?.foregroundTitle ?: ""}", color = Muted)
-            Text("Story-mode control is a separate confirmation. Seeing a game does not enable Leonida.", color = Warn, fontSize = 12.sp)
-            CheckRow("ps5debug is running (this app cannot detect that by itself)", ui.ps5debugAck, model::setDebugAck)
+            Text("Story mode is not detected from a foreground game. There is no Auto Launch switch.", color = Warn, fontSize = 12.sp)
+            if (ui.storyPrompt) {
+                Text("Confirm once for this game process. It is forgotten when the app closes.", color = Warn, fontSize = 12.sp)
+                NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
+            }
+        }
+        Section("Troubleshooting") {
+            Text("These buttons send a payload only when you press them.", color = Muted, fontSize = 12.sp)
+            CheckRow("ps5debug answered with protocol 1.3", ui.ps5debugAck, model::setDebugAck)
             CheckRow("I can control the character in story mode", ui.storyReady, model::setStory)
             CheckRow("Other game patches are off. Their absence is not detected.", ui.patchAck, model::setPatchAck)
             NeonButton("Launch ps5debug explicitly", model::launchDebugger, enabled = !ui.busy)
@@ -539,7 +552,7 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             model.setLoaderPort(loaderPort)
         })
         Text("Bridge port stays 8765. Cleartext HTTP is for a trusted isolated LAN. Do not port-forward these services. Payload Manager's browser header is not a password. The pairing token is stored with encrypted preferences when the device keystore allows it.", color = Muted, fontSize = 12.sp)
-        Text("Story-mode confirmation is forgotten when the app process ends and never launches Leonida by itself. Discovery does not replace confirming the address.", color = Warn, fontSize = 12.sp)
+        Text("Startup in LAN mode checks a saved private address and can launch Leonida once per game process. There is no Auto Launch switch. The story confirmation is forgotten when the app process ends. Discovery does not replace confirming a new address.", color = Warn, fontSize = 12.sp)
         Text("Favorites: ${ui.favorites.size}. Quick actions: ${ui.quickSlots.joinToString()}", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
     }
