@@ -89,6 +89,7 @@ import dev.leonidaremote.bridge.ModDefinition
 import dev.leonidaremote.bridge.ModKind
 import dev.leonidaremote.loader.ElfResidence
 import dev.leonidaremote.loader.Presence
+import dev.leonidaremote.research.DisplayLibraries
 
 private data class QuickAction(val id: String, val title: String, val subtitle: String, val icon: ImageVector)
 
@@ -313,11 +314,14 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var category by remember { mutableStateOf<ModCategory?>(null) }
+    var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     if (studio != StudioPage.NONE) {
         when (studio) {
             StudioPage.CHARACTER -> CharacterStudioPage { studio = StudioPage.NONE }
-            StudioPage.ANIMATION -> AnimationStudioPage { studio = StudioPage.NONE }
+            StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
+            StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
+            StudioPage.MENU -> MenuStudioPage(model, ui, { studio = StudioPage.WEAPONS }) { studio = StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -334,9 +338,15 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
-                NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
+            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
+                    NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
+                    NeonButton("All menus", { studio = StudioPage.MENU }, Modifier.weight(1f))
+                }
             }
         }
         item {

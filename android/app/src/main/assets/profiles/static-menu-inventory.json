@@ -1,0 +1,2925 @@
+{
+  "schema_version": 1,
+  "loader_sha256": "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c",
+  "menu_sha256": "db670f66e0e8378650a7a671eb27753aed8ca64594f85eff8e75e319fb4332c3",
+  "live_enabled": false,
+  "coverage": "28 known static page tables; dynamic submenus not enumerated",
+  "entries": 461,
+  "kinds": {
+    "submenu": 67,
+    "heading": 63,
+    "toggle": 111,
+    "slider": 54,
+    "selector": 42,
+    "action": 111,
+    "other": 13
+  },
+  "pages": [
+    {
+      "table": "kMain",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Self Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Stats Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Wanted Level Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Teleport Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Player Model Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Animations Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Bodyguard Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Vehicle Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Weapon Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "World Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Fun Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Misc Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Settings",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Debug Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kDebug",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Preview",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Notification Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "ESP",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Media",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Sounds",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Textures",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kPreview",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Toggles",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Toggle",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Toggle (on by default)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Sliders",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Int slider",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Float slider",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Signed slider",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Lists",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "List",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Other",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Action (plays a sound)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Sub Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Info",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Reset preview values",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kNested",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Nested toggle",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Depth",
+          "kind": "other",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kTextures",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Blips",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Images",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Animated",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kTeleport",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Teleport to waypoint",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Auto teleport to waypoint",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Teleport to objective",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Nearest vehicle",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Nearest: type",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Nearest: not closer than (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Last used vehicle",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Personal vehicles",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Teleport forward",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Forward distance (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Teleport up",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Teleport up altitude (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Places",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Map locations (clubs, stores ...)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Secrets",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Saved position",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Save current position",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Teleport to saved position",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kPlayer",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Model Changer",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Outfit Changer",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Outfit presets",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Type model name",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Keep weapons on model change",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Animal attack (R2)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Soft swap (the story keeps working)",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "1.",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "2.",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "3.",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Play the story as this model",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Status",
+          "kind": "other",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kNotify",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Help (top left)",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Help text",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Help text, timed 10 s",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Feed (right)",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Ticker",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Toast",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Toast, skinny",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Toast, special",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Centre",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Game update banner",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Central message",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Bottom",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Objective text",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Clear",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Clear help and objective",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kEsp",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "NPC ESP",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Names",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Ped model names",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Vehicle names",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Object model hashes",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Parts",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Snap lines",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Box",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Skeleton",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Head circle",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Look",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Snap line colour",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Box colour",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Skeleton colour",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Line thickness (px)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Filter",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Animals too",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Dead NPCs too",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Only NPCs on screen",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Max distance (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Sync",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Anchor to the world",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Lag compensation (frames)",
+          "kind": "slider",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kWorld",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Spawner",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Weather Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Time Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Water Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "World",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Blackout",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Clear area",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Radius (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Vehicles",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Peds",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Animals",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Objects",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Clear area",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kWeatherPage",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Natural weather",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Hold the picked weather",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Waves & wind",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Clouds",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Weather",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Sunny",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Clear",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Clouds",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Overcast",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Dark overcast",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Misty",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Fog",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Drizzle",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Shower",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Rain",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Thunder",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Thunderstorm",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Hurricane",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Sandstorm",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kTime",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Sync with console clock",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Console time",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Hour",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Minute",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Freeze time",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "+1 hour",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "-1 hour",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Presets",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Midnight 00:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Dawn 05:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Morning 08:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Noon 12:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Afternoon 16:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Sunset 19:00",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Night 22:00",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kMisc",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "60 FPS mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Custom FOV (experimental)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "No vignette",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "No depth of field",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "No dark edges",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "No lens flare",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Photo mode after a model change",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "FOV (degrees)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Post Effects Camera Menu",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "ESP",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kPostFx",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Clear effect",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Screen effects",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Camera & grading",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Fog & haze",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kWater",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Water level (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Water look",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Wave height",
+          "kind": "slider",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kVehicle",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Spawn",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Spawn inside",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Delete previous spawn",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Random style",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Spawn customized",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Delete last spawned",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Quick fixes",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Repair vehicle",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Fix engine",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Refill fuel & charger",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Flip upright",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Make personal vehicle",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Protection",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "God mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Bulletproof tyres",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Remove tracker (no police)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Infinite fuel",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Lock doors",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Auto flip",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Driving",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Nitro (fire with L3)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Infinite nitro",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Boost now",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 23,
+          "label": "Jump (L3)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 24,
+          "label": "Stick to ground",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 25,
+          "label": "Drive in air",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 26,
+          "label": "Drive on water",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 27,
+          "label": "Flying car (R1 to lift off)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 28,
+          "label": "Flying top speed",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 29,
+          "label": "Speedometer",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 30,
+          "label": "Tuning & look",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 31,
+          "label": "Paint",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 32,
+          "label": "Customize",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 33,
+          "label": "Handling",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 34,
+          "label": "Camber",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 35,
+          "label": "Max performance",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 36,
+          "label": "Ride height (parts)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 37,
+          "label": "Track width (cm)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 38,
+          "label": "All parts (modded)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 39,
+          "label": "Wash",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 40,
+          "label": "Dirt (%)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 41,
+          "label": "Lights",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 42,
+          "label": "Open doors",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 43,
+          "label": "Alarm",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 44,
+          "label": "Destruction",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 45,
+          "label": "Kill engine",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 46,
+          "label": "Empty fuel",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 47,
+          "label": "Burst tyres",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 48,
+          "label": "Destroy body",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 49,
+          "label": "Explode vehicle",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kVehPaint",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Colour",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Colour",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Finish",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Rainbow",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Rainbow paint",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Rainbow speed",
+          "kind": "slider",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kWeapon",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Give weapon",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Type weapon name",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Max ammo",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Refill clip",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Ammo",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Infinite ammo",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "No reload",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Bullets",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Explosive bullets",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "One shot kill",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Rapid fire (hold R2)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Fun guns",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Teleport gun",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Shoot vehicles",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Gravity gun (hold R2)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Black hole",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Black hole strength",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Super punch",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Punch power",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Shoot peds",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Shoot anywhere",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Explosive punch",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "One hit kill (melee)",
+          "kind": "toggle",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kSelf",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Health",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "God mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "First person (on foot)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Infinite health (ragdoll)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "No ragdoll",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Infinite breath",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Full heal",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Refill armour",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Stamina",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Infinite stamina",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Infinite focus",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Body",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Clean player",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Lock sweat",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Sweat (%)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Wanted",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Everyone ignores you",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Undetectable (NPCs and police can't see you)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Movement",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Super jump",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Jump height",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Super run",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Run speed",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 23,
+          "label": "Invisible",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 24,
+          "label": "Invisible alpha (%)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 25,
+          "label": "Slow motion",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 26,
+          "label": "No clip (L1/R1 down/up, L3 fast)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 27,
+          "label": "No clip speed",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 28,
+          "label": "Walk through walls",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 29,
+          "label": "Forcefield",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 30,
+          "label": "Forcefield",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 31,
+          "label": "Possess",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 32,
+          "label": "Possess radius (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 33,
+          "label": "Possess nearest ped",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 34,
+          "label": "Return to my character",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 35,
+          "label": "Hold Square to possess",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 36,
+          "label": "Clone",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 37,
+          "label": "Clone yourself",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 38,
+          "label": "Delete clones",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 39,
+          "label": "Suicide",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kStats",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Jason & Lucia",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Relationship",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Relationship points",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Lucia",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Criminal profile",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Reset profile",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Max health",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Max stamina",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Max melee stamina",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Max focus",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Max all",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Jason",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Criminal profile",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Reset profile",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Max health",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Max stamina",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Max melee stamina",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Max focus",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Max all",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Money",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Add cash",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Add bank",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Remove cash",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 23,
+          "label": "Remove bank",
+          "kind": "selector",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kWantedPage",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Status",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Level",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Points",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Police",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Stars",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Set wanted stars",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Clear wanted / lose the cops",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Forget outfit & face",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Lock wanted level",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Never wanted",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Police",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Police ignore you",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Crimes add no stars",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Police difficulty",
+          "kind": "selector",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kLayout",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Size",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Menu scale",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Menu width",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Max visible options",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Header height",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Row height",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Corner radius",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Position",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Anchor",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Horizontal offset",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Vertical offset",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Show",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Header images",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Link text",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Footer",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Scrollbar",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Row icons",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Version text",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Blur",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Open animation",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Reset layout",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kHotkeys",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Hold R3 + button, menu closed",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "First person",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Vehicle boost",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "No clip",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "God mode",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Teleport to waypoint",
+          "kind": "selector",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kOfp",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Slot",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "In this slot",
+          "kind": "other",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Save current outfit here",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Load (model, then outfit)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Clear this slot",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Current model",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Naked (take off all clothes)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Random outfit",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Undo last change",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Nearest ped (30 m)",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Random outfit for nearest ped",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Strip nearest ped",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Presets file",
+          "kind": "other",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kAnim",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Play on",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Radius (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Type animation (dict clip)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Type facial animation (dict clip)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Loop",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Stop animation",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "All animations",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Facial (182)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Dances (1362)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Workout (288)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Phone &amp; selfies (2018)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Smoking &amp; drinking (4393)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Gestures &amp; reactions (7972)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Animals (4276)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Vehicles (12065)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Combat (9311)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Sitting &amp; lying (5127)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Movement (6925)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Ambient &amp; scenarios (3319)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Cutscenes &amp; missions (7220)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Other (5661)",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Quick",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Dances",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 23,
+          "label": "Strip club",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 24,
+          "label": "Sexy",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 25,
+          "label": "Gestures",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 26,
+          "label": "Fun",
+          "kind": "submenu",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kSpawner",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Objects",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "All objects",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Peds & animals",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Spawned entities",
+          "kind": "submenu",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Type object name",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Type ped / animal name",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Delete last object",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Delete all objects",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Freeze spawned objects",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Show spawned on map",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Stash bag",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Cash in bag",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Drop stash bag",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Animals",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Animal",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Spawn animal",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Raining animals",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Rain max count",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Delete spawned animals",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kPdBodyguard",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Model",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Weapon",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Count",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Spawn bodyguard(s)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Delete all bodyguards",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Behaviour",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Invincible",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Follow me",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Attack my target",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Formation",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Spacing (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Manage",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Give weapon to guards",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Type weapon name for guards",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Kill all bodyguards",
+          "kind": "action",
+          "live_enabled": false
+        }
+      ]
+    },
+    {
+      "table": "kFun",
+      "rows": [
+        {
+          "ordinal": 0,
+          "label": "Chaos",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 1,
+          "label": "Ped chaos",
+          "kind": "selector",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 2,
+          "label": "Arm nearby peds",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 3,
+          "label": "Lightning strike (aim)",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 4,
+          "label": "Lightning storm",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 5,
+          "label": "Chaos mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 6,
+          "label": "Chaos every (s)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 7,
+          "label": "Zombies",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 8,
+          "label": "Zombie mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 9,
+          "label": "Zombies",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 10,
+          "label": "Nearby peds",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 11,
+          "label": "Nearby radius (m)",
+          "kind": "slider",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 12,
+          "label": "Kill nearby peds",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 13,
+          "label": "Explode nearby peds",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 14,
+          "label": "Nearby peds into the sky",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 15,
+          "label": "Knock down nearby peds",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 16,
+          "label": "Set nearby peds on fire",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 17,
+          "label": "Everyone flees",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 18,
+          "label": "Nearby vehicles",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 19,
+          "label": "Explode nearby vehicles",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 20,
+          "label": "Launch nearby vehicles",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 21,
+          "label": "Kill nearby engines",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 22,
+          "label": "Burst nearby tyres",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 23,
+          "label": "Set off car alarms",
+          "kind": "action",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 24,
+          "label": "Disco lights",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 25,
+          "label": "World",
+          "kind": "heading",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 26,
+          "label": "No gravity (nearby)",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 27,
+          "label": "Meteor shower",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 28,
+          "label": "Fireworks",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 29,
+          "label": "Money rain",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 30,
+          "label": "Drunk mode",
+          "kind": "toggle",
+          "live_enabled": false
+        },
+        {
+          "ordinal": 31,
+          "label": "Slow motion",
+          "kind": "selector",
+          "live_enabled": false
+        }
+      ]
+    }
+  ]
+}

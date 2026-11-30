@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,14 +51,16 @@ import dev.leonidaremote.research.AnimationFavorites
 import dev.leonidaremote.research.AnimationLibrary
 import dev.leonidaremote.research.CharacterPresetStore
 import dev.leonidaremote.research.CharacterStudioDraft
+import dev.leonidaremote.research.DisplayLibraries
 import dev.leonidaremote.research.SavedDemoPreset
+import dev.leonidaremote.research.importDisplayLibraries
 import dev.leonidaremote.research.parseShapeCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal enum class StudioPage { NONE, CHARACTER, ANIMATION }
+internal enum class StudioPage { NONE, CHARACTER, ANIMATION, WEAPONS, MENU }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,42 +226,52 @@ internal fun CharacterStudioPage(onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AnimationStudioPage(onBack: () -> Unit) {
+internal fun AnimationStudioPage(
+    libraries: DisplayLibraries?,
+    onImported: (DisplayLibraries) -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var library by remember { mutableStateOf<AnimationLibrary?>(null) }
     var favorites by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var offset by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf("Import the original Leonida loader. It is not included in this app.") }
+    var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    val current = libraries?.animations
+    LaunchedEffect(current?.fingerprint) {
+        favorites = if (current == null) emptySet() else loadFavorites(context, current)
+        offset = 0
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { AnimationLibrary.importElf(it) }
+                    context.contentResolver.openInputStream(uri)?.use { importDisplayLibraries(it) }
                         ?: error("The file could not be opened.")
                 }
             }
             outcome.fold(
                 onSuccess = { imported ->
-                    library = imported
-                    favorites = loadFavorites(context, imported)
-                    offset = 0
-                    message = "${imported.size} animations on this phone. Playing one is not available."
+                    note = null
+                    onImported(imported)
                 },
                 onFailure = { error ->
-                    message = error.message ?: "That file was not accepted."
+                    note = error.message ?: "That file was not accepted."
                 },
             )
             busy = false
         }
     }
-    val current = library
+    val message = note ?: if (libraries == null) {
+        "Import the original Leonida loader. It is not included in this app."
+    } else {
+        "${libraries.animations.size} animations from the same import as weapons. Playing one is not available."
+    }
     val page = current?.search(
         query = query,
         category = category,
@@ -282,7 +296,7 @@ internal fun AnimationStudioPage(onBack: () -> Unit) {
                 OutlinedTextField(
                     query,
                     {
-                        query = it
+                        if (it.length <= 256) query = it
                         offset = 0
                     },
                     label = { Text("Search animations") },
@@ -314,7 +328,7 @@ internal fun AnimationStudioPage(onBack: () -> Unit) {
                             val file = AnimationFavorites(File(context.filesDir, "animation-favorites.txt").toPath(), current)
                             favorites = file.setFavorite(entry.id, !saved)
                         } catch (e: Exception) {
-                            message = e.message ?: "Favorites could not be updated."
+                            note = e.message ?: "Favorites could not be updated."
                         }
                     }) {
                         Icon(if (saved) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (saved) "Remove favorite" else "Favorite", tint = if (saved) Purple else Muted)
@@ -325,6 +339,95 @@ internal fun AnimationStudioPage(onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (offset > 0) GhostButton("Previous", { offset = (offset - 40).coerceAtLeast(0) })
                     if (offset + page.rows.size < page.total) GhostButton("Next", { offset += 40 })
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WeaponsStudioPage(
+    libraries: DisplayLibraries?,
+    onImported: (DisplayLibraries) -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { importDisplayLibraries(it) }
+                        ?: error("The file could not be opened.")
+                }
+            }
+            outcome.fold(
+                onSuccess = { imported ->
+                    note = null
+                    category = null
+                    onImported(imported)
+                },
+                onFailure = { error ->
+                    note = error.message ?: "That file was not accepted."
+                },
+            )
+            busy = false
+        }
+    }
+    val weapons = libraries?.weapons
+    val rows = weapons?.search(query, category).orEmpty()
+    val message = note ?: if (weapons == null) {
+        "Import the original Leonida loader once. Weapon names are not included in this app."
+    } else {
+        "${weapons.entries.size} weapon names in ${weapons.categories.size} categories. Choosing one does not give it."
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            PageHeading(Icons.Outlined.Star, "Weapons Studio")
+            GhostButton("Back to mods", onBack)
+            Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("Names come from the original menu. An entry is not a command.", color = Warn, fontSize = 12.sp)
+            NeonButton(if (busy) "Reading" else "Import Leonida ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
+        }
+        if (weapons != null) {
+            item {
+                OutlinedTextField(
+                    query,
+                    { if (it.length <= 256) query = it },
+                    label = { Text("Search weapons") },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    singleLine = true,
+                    colors = fieldColors(),
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(category == null, { category = null }, { Text("All ${weapons.entries.size}") }, colors = chipColors())
+                    weapons.categories.keys.forEach { name ->
+                        FilterChip(
+                            category == name,
+                            { category = name },
+                            { Text("$name ${weapons.categories.getValue(name)}") },
+                            colors = chipColors(),
+                        )
+                    }
+                }
+            }
+            items(rows, key = { it.ordinal }) { weapon ->
+                Column(
+                    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(10.dp),
+                ) {
+                    Text(weapon.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(weapon.category, color = Muted, fontSize = 12.sp)
                 }
             }
         }
