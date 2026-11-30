@@ -1,0 +1,5 @@
+# Character Studio Kotlin handoff
+
+Separate branch based on feature/android-app. No changes to Compose screens or existing protocol code. The body-shape preview asset is copied from main. parseShapeCatalog reads the pinned v0.3 beta display metadata. CharacterStudioDraft is local demo-only logic for searching visible categories, supplying explicitly synthetic variant counts, validating choices, saving in-memory drafts and restoring compatible drafts. Nothing is sent to the console. No real variant counts or persistent preset storage implemented.
+
+The pure Kotlin model was compiled and smoke-tested with kotlinc and Java (search, hidden/unavailable choices, boundaries, reset, restore, model isolation, live-disabled). The kotlinx.serialization parser and JUnit suite still need the Android Gradle build. Wire these into Compose after the redesign, and keep unknown real capabilities disabled. Keep preset restoration local until console behavior is verified. Eye color and height are omitted. Do not assume a preset is a real game appearance snapshot.
