@@ -1,0 +1,30 @@
+name: Offline verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - 'tools/**'
+      - 'profiles/**'
+      - 'bridge.py'
+      - '.github/workflows/offline-verification.yml'
+  pull_request:
+    paths:
+      - 'tests/**'
+      - 'tools/**'
+      - 'profiles/**'
+      - 'bridge.py'
+      - '.github/workflows/offline-verification.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate feature catalog
+        run: python3 tools/validate_profile.py
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests -v
