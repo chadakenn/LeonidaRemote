@@ -1,0 +1,281 @@
+package dev.leonidaremote
+
+import android.app.Application
+import android.net.Uri
+import dev.leonidaremote.loader.lanRefusal
+import dev.leonidaremote.research.AdapterRequest
+import dev.leonidaremote.research.CatalogFeature
+import dev.leonidaremote.research.CharacterPreview
+import dev.leonidaremote.research.LocateReport
+import dev.leonidaremote.research.MenuDiagnostics
+import dev.leonidaremote.research.ReadinessReport
+import dev.leonidaremote.research.SelectionPreview
+import dev.leonidaremote.research.SimulatorAdapter
+import dev.leonidaremote.research.SocketPipe
+import dev.leonidaremote.research.Spec
+import dev.leonidaremote.research.StateSync
+import dev.leonidaremote.research.StaticCatalog
+import dev.leonidaremote.research.SyncView
+import dev.leonidaremote.research.classifyReadiness
+import dev.leonidaremote.research.parseCharacterPreview
+import dev.leonidaremote.research.parseLoaderLog
+import dev.leonidaremote.research.parseSelectionPreview
+import dev.leonidaremote.research.parseStaticCatalog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+data class ResearchUi(
+    val banner: String = "Static catalog only. Live commands are disabled. Simulator results are not console observations.",
+    val catalog: StaticCatalog? = null,
+    val selections: SelectionPreview? = null,
+    val characters: CharacterPreview? = null,
+    val category: String = "all",
+    val query: String = "",
+    val locate: LocateReport? = null,
+    val readiness: ReadinessReport? = null,
+    val sync: SyncView = SyncView(status = "disconnected"),
+    val logSummary: String? = null,
+    val simLine: String = "The typed simulator has not been used.",
+    val busy: Boolean = false,
+)
+
+class ResearchHub(
+    private val app: Application,
+    private val scope: CoroutineScope,
+    private val simulator: () -> Boolean,
+    private val host: () -> String,
+    private val hostConfirmed: () -> Boolean,
+) {
+    private val _ui = MutableStateFlow(ResearchUi())
+    val ui: StateFlow<ResearchUi> = _ui
+    private val sync = StateSync()
+    private val adapter = SimulatorAdapter()
+    private var logSession: dev.leonidaremote.research.LoaderSession? = null
+    private var ticker: Job? = null
+
+    init {
+        scope.launch(Dispatchers.IO) {
+            try {
+                fun read(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
+                val catalog = parseStaticCatalog(read("profiles/leonida-v0.3-beta.json"))
+                val selections = parseSelectionPreview(read("profiles/selection-preview.json"))
+                val characters = parseCharacterPreview(read("profiles/character-preview.json"))
+                edit {
+                    it.copy(
+                        catalog = catalog,
+                        selections = selections,
+                        characters = characters,
+                        banner = "v${catalog.menuVersion} static catalog. ${catalog.features.size} candidates, all live_enabled=false. " +
+                            "Loader ${catalog.loaderSha256.take(12)}… Nothing has been sent.",
+                    )
+                }
+            } catch (e: Exception) {
+                edit { it.copy(banner = "Catalog metadata could not be read. ${e.message}") }
+            }
+        }
+    }
+
+    fun setCategory(value: String) = edit { it.copy(category = value) }
+    fun setQuery(value: String) = edit { it.copy(query = value) }
+
+    fun features(): List<CatalogFeature> {
+        val ui = _ui.value
+        val rows = ui.catalog?.features.orEmpty()
+        return rows.filter { feature ->
+            (ui.category == "all" || feature.category == ui.category) &&
+                (ui.query.isBlank() || feature.label.contains(ui.query, true) || feature.id.contains(ui.query, true))
+        }
+    }
+
+    fun specs(): List<Spec> = dev.leonidaremote.research.CommandSpecs.all.values.toList()
+
+    fun simulate(spec: Spec) {
+        val value: Any? = when (spec.kind) {
+            "toggle" -> adapter.status().state[spec.id] != true
+            "integer" -> spec.minimum
+            "choice" -> spec.choices?.firstOrNull()
+            else -> AdapterRequest.ABSENT
+        }
+        val result = try {
+            adapter.execute(
+                AdapterRequest(
+                    id = spec.id,
+                    session = adapter.session,
+                    requestId = UUID.randomUUID().toString().replace("-", "").take(16),
+                    value = value ?: AdapterRequest.ABSENT,
+                ),
+            )
+        } catch (e: Exception) {
+            edit { it.copy(simLine = "Simulator rejected ${spec.id}. ${e.message} Nothing was sent.") }
+            return
+        }
+        edit {
+            it.copy(
+                simLine = "Simulated ${result.id} revision ${result.revision}. outcome=${result.outcome}. " +
+                    "applied_to_console=${result.appliedToConsole}. This is not a console observation.",
+            )
+        }
+    }
+
+    fun importLog(uri: Uri) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: return@launch
+                if (bytes.size > 2_000_000) {
+                    edit { it.copy(banner = "That log is too large. Nothing was read from the debugger.") }
+                    return@launch
+                }
+                val session = parseLoaderLog(bytes.toString(Charsets.UTF_8))
+                logSession = session
+                edit {
+                    it.copy(
+                        logSummary = "Log session pid ${session.pid}, title ${session.title}, image ${session.imageBase.toString(16)}. Not identified yet.",
+                        banner = "Loader log parsed. No debugger query was made.",
+                    )
+                }
+            } catch (e: Exception) {
+                logSession = null
+                edit { it.copy(banner = "Log rejected. ${e.message} Nothing was read from the debugger.") }
+            }
+        }
+    }
+
+    fun identifyMenu() = live("Menu identification") { pipe ->
+        val report = MenuDiagnostics(pipe).locate()
+        edit { it.copy(locate = report, banner = locateText(report)) }
+    }
+
+    fun sampleReadiness() {
+        val blocked = blocked()
+        if (blocked != null) {
+            edit { it.copy(banner = blocked) }
+            return
+        }
+        scope.launch {
+            edit { it.copy(busy = true, banner = "Sampling hook counters. No command is being sent.") }
+            val report = withContext(Dispatchers.IO) {
+                try {
+                    val samples = List(3) { index ->
+                        SocketPipe(host().trim()).use { pipe -> MenuDiagnostics(pipe).readinessSample() }
+                            .also { if (index < 2) Thread.sleep(500) }
+                    }
+                    classifyReadiness(samples)
+                } catch (e: Exception) {
+                    ReadinessReport(
+                        status = "diagnostic_failed",
+                        hookActivityObserved = false,
+                        error = e.message ?: "diagnostic failed",
+                    )
+                }
+            }
+            edit {
+                it.copy(
+                    busy = false,
+                    readiness = report,
+                    banner = "Readiness ${report.status}. adapter_ready=false. live_enabled=false. " +
+                        "Hook activity is not mod success and still needs your story-mode confirmation. ${report.error.orEmpty()}",
+                )
+            }
+        }
+    }
+
+    fun observeGodMode() {
+        val session = logSession
+        if (session == null) {
+            edit { it.copy(banner = "Import a fresh loader.log first. Nothing was read.") }
+            return
+        }
+        val blocked = blocked()
+        if (blocked != null) {
+            edit { it.copy(banner = blocked) }
+            return
+        }
+        scope.launch {
+            edit { it.copy(busy = true) }
+            val generation = sync.connect()
+            startTicker()
+            val message = withContext(Dispatchers.IO) {
+                try {
+                    SocketPipe(host().trim()).use { pipe ->
+                        val diagnostics = MenuDiagnostics(pipe)
+                        diagnostics.version()
+                        val observed = diagnostics.snapshot(session.pid, session.title, session.imageBase)
+                        val now = System.nanoTime() / 1_000_000_000.0
+                        sync.ingest(generation, 1, observed.observation, now)
+                        "Read-only God Mode sample stored. adapter_ready=false. Internal flags are not verified invulnerability."
+                    }
+                } catch (e: Exception) {
+                    sync.disconnect(generation)
+                    "Observation rejected. ${e.message} No mod was changed."
+                }
+            }
+            edit { it.copy(busy = false, sync = sync.view(System.nanoTime() / 1_000_000_000.0), banner = message) }
+        }
+    }
+
+    private fun live(label: String, block: (SocketPipe) -> Unit) {
+        val blocked = blocked()
+        if (blocked != null) {
+            edit { it.copy(banner = blocked) }
+            return
+        }
+        scope.launch {
+            edit { it.copy(busy = true, banner = "$label is read-only. Leonida is not being launched.") }
+            withContext(Dispatchers.IO) {
+                try {
+                    SocketPipe(host().trim()).use(block)
+                } catch (e: Exception) {
+                    edit {
+                        it.copy(
+                            locate = LocateReport(
+                                status = "diagnostic_failed",
+                                menuFingerprintMatch = false,
+                                error = e.message,
+                            ),
+                            banner = "$label failed. ${e.message} adapter_ready=false. Nothing was written.",
+                        )
+                    }
+                }
+            }
+            edit { it.copy(busy = false) }
+        }
+    }
+
+    private fun blocked(): String? {
+        if (simulator()) return "Simulator mode does not read the console. A simulator toggle is not an observation."
+        if (!hostConfirmed()) return "Confirm the console address on Setup first. Nothing was queried."
+        return lanRefusal(host(), false)
+    }
+
+    private fun locateText(report: LocateReport): String = when (report.status) {
+        "menu_identified" -> "Code windows matched the pinned v0.3 beta image. That is not hook health, not a loaded-menu notice, and not permission to run a mod."
+        "unsupported_game" -> "Foreground title or game version is not the pinned PPSA38500 01.002.001 pair. No signature was read."
+        "expected_code_mapping_missing" -> "The expected executable mapping was not listed. That does not prove the menu is absent."
+        "menu_fingerprint_mismatch" -> "A mapped window did not match the pinned code hash. No god-mode field was read."
+        "session_changed" -> "Foreground identity changed during the read. The result was discarded."
+        else -> "Diagnostic ${report.status}. ${report.error.orEmpty()}"
+    }
+
+    private fun startTicker() {
+        if (ticker?.isActive == true) return
+        ticker = scope.launch {
+            while (isActive) {
+                delay(500)
+                edit { it.copy(sync = sync.view(System.nanoTime() / 1_000_000_000.0)) }
+            }
+        }
+    }
+
+    private fun edit(block: (ResearchUi) -> ResearchUi) {
+        _ui.value = block(_ui.value)
+    }
+}

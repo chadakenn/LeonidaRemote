@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "menu_version": "0.3 beta",
+  "loader_sha256": "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c",
+  "menu_sha256": "db670f66e0e8378650a7a671eb27753aed8ca64594f85eff8e75e319fb4332c3",
+  "live_enabled": false,
+  "vehicle_classes": [
+    {
+      "label": "Super",
+      "count": 7,
+      "static_names": [],
+      "runtime_names_pending": 7
+    },
+    {
+      "label": "Sports",
+      "count": 13,
+      "static_names": [],
+      "runtime_names_pending": 13
+    },
+    {
+      "label": "Sports Classics",
+      "count": 9,
+      "static_names": [],
+      "runtime_names_pending": 9
+    },
+    {
+      "label": "Muscle",
+      "count": 15,
+      "static_names": [],
+      "runtime_names_pending": 15
+    },
+    {
+      "label": "Coupes",
+      "count": 14,
+      "static_names": [],
+      "runtime_names_pending": 14
+    },
+    {
+      "label": "Sedans",
+      "count": 34,
+      "static_names": [
+        "Transgressor"
+      ],
+      "runtime_names_pending": 33
+    },
+    {
+      "label": "Compacts",
+      "count": 4,
+      "static_names": [],
+      "runtime_names_pending": 4
+    },
+    {
+      "label": "SUVs",
+      "count": 19,
+      "static_names": [],
+      "runtime_names_pending": 19
+    },
+    {
+      "label": "Pickups",
+      "count": 24,
+      "static_names": [],
+      "runtime_names_pending": 24
+    },
+    {
+      "label": "Off-Road",
+      "count": 6,
+      "static_names": [
+        "Swamp"
+      ],
+      "runtime_names_pending": 5
+    },
+    {
+      "label": "Vans",
+      "count": 14,
+      "static_names": [],
+      "runtime_names_pending": 14
+    },
+    {
+      "label": "Motorcycles",
+      "count": 19,
+      "static_names": [],
+      "runtime_names_pending": 19
+    },
+    {
+      "label": "Cycles",
+      "count": 8,
+      "static_names": [],
+      "runtime_names_pending": 8
+    },
+    {
+      "label": "Boats",
+      "count": 32,
+      "static_names": [
+        "Inflatable Tow Ring",
+        "Lure Predator"
+      ],
+      "runtime_names_pending": 30
+    },
+    {
+      "label": "Helicopters",
+      "count": 12,
+      "static_names": [
+        "SuperVolito"
+      ],
+      "runtime_names_pending": 11
+    },
+    {
+      "label": "Planes",
+      "count": 11,
+      "static_names": [
+        "216C Streamer"
+      ],
+      "runtime_names_pending": 10
+    },
+    {
+      "label": "Emergency",
+      "count": 4,
+      "static_names": [
+        "Ambulance 2"
+      ],
+      "runtime_names_pending": 3
+    },
+    {
+      "label": "Military",
+      "count": 3,
+      "static_names": [],
+      "runtime_names_pending": 3
+    },
+    {
+      "label": "Trucks",
+      "count": 11,
+      "static_names": [],
+      "runtime_names_pending": 11
+    },
+    {
+      "label": "Service",
+      "count": 7,
+      "static_names": [
+        "Bus (damaged)",
+        "Bus (wreck)",
+        "Rental Bus"
+      ],
+      "runtime_names_pending": 4
+    },
+    {
+      "label": "Industrial",
+      "count": 10,
+      "static_names": [
+        "Digger",
+        "Muck Spreader"
+      ],
+      "runtime_names_pending": 8
+    },
+    {
+      "label": "Utility",
+      "count": 14,
+      "static_names": [
+        "Furrow TC2350",
+        "Mobility Scooter"
+      ],
+      "runtime_names_pending": 12
+    },
+    {
+      "label": "Trailers",
+      "count": 28,
+      "static_names": [
+        "Advert Trailer",
+        "Baggage Trailer 1",
+        "Baggage Trailer 2",
+        "Boat Trailer 1",
+        "Boat Trailer 2",
+        "Boat Trailer 3",
+        "Boat Trailer 4",
+        "Boat Trailer 5",
+        "Box Trailer",
+        "Car Trailer",
+        "Food Trailer",
+        "Freight Trailer",
+        "Fuel Trailer",
+        "Generator Trailer",
+        "Gooseneck Trailer",
+        "Grain Trailer",
+        "Jet Fuel Trailer",
+        "Livestock Trailer",
+        "Motorbike Trailer",
+        "Semi Trailer",
+        "Small Trailer",
+        "Smoker Trailer",
+        "Tipper Trailer",
+        "ULD Trailer 1",
+        "ULD Trailer 2",
+        "Wyman Trailer"
+      ],
+      "runtime_names_pending": 2
+    },
+    {
+      "label": "Trains",
+      "count": 9,
+      "static_names": [
+        "Metro Train"
+      ],
+      "runtime_names_pending": 8
+    }
+  ],
+  "weather_presets": [
+    "Sunny",
+    "Clear",
+    "Clouds",
+    "Overcast",
+    "Dark overcast",
+    "Misty",
+    "Fog",
+    "Drizzle",
+    "Shower",
+    "Rain",
+    "Thunder",
+    "Thunderstorm",
+    "Hurricane",
+    "Sandstorm"
+  ],
+  "customization_groups": [
+    "Wheels",
+    "Bodywork",
+    "Lights & Windows",
+    "Cosmetics",
+    "Performance",
+    "Interior",
+    "Extras"
+  ]
+}

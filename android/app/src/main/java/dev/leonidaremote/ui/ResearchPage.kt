@@ -1,0 +1,142 @@
+package dev.leonidaremote.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.leonidaremote.AppModel
+
+private val Card = Color(0xFF141226)
+private val Purple = Color(0xFFC84BFF)
+private val Cyan = Color(0xFF3DFFF3)
+private val Muted = Color(0xFFB7B0D0)
+private val Warn = Color(0xFFFFC36B)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
+    val ui by model.research.ui.collectAsState()
+    val categories = listOf("all") + (ui.catalog?.features?.map { it.category }?.distinct().orEmpty())
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Text(ui.banner, color = Muted, fontSize = 13.sp)
+            Text("Read-only diagnostics. No memory writes. menu_identified and hook activity do not enable mods.", color = Warn, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                Button(onClick = model.research::identifyMenu, enabled = !ui.busy) { Text("Identify menu") }
+                Button(onClick = model.research::sampleReadiness, enabled = !ui.busy) { Text("Sample readiness") }
+            }
+            ui.locate?.let { Text("Locator ${it.status}. match=${it.menuFingerprintMatch}. adapter_ready=${it.adapterReady}.", color = Color.White) }
+            ui.readiness?.let { Text("Readiness ${it.status}. hooks=${it.hookActivityObserved}. live_enabled=${it.liveEnabled}.", color = Color.White) }
+            Text("God mode observation: ${ui.sync.status}. requested=${ui.sync.requested}. tracked=${ui.sync.tracked}. effect=${ui.sync.observedGameEffect}.", color = Cyan, fontSize = 13.sp)
+            Text("Stale or unknown is not OFF. Tracked state is not verified invulnerability.", color = Muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy) { Text("Import loader.log") }
+                Button(onClick = model.research::observeGodMode, enabled = !ui.busy) { Text("Observe God mode") }
+            }
+            ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+        }
+        item {
+            Text("Typed simulator", color = Purple, fontWeight = FontWeight.Bold)
+            Text(ui.simLine, color = Color.White, fontSize = 13.sp)
+            Text("These 13 controls update an in-phone session only. They are not bridge commands and not console writes.", color = Muted, fontSize = 12.sp)
+        }
+        items(model.research.specs(), key = { "spec-${it.id}" }) { spec ->
+            Column(
+                Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).clickable { model.research.simulate(spec) }.padding(10.dp),
+            ) {
+                Text(spec.id, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    when (spec.kind) {
+                        "integer" -> "integer ${spec.minimum}–${spec.maximum} step ${spec.step}. Simulated."
+                        "choice" -> "choice preset, not a verified remote argument. Simulated."
+                        "action" -> "action. A value is rejected. Simulated."
+                        else -> "toggle. Simulated separately from player and vehicle god mode."
+                    },
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        item {
+            Text("Static catalog", color = Purple, fontWeight = FontWeight.Bold)
+            Text("Preview metadata from the pinned v0.3 beta profile. Rows cannot be executed.", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(ui.query, model.research::setQuery, label = { Text("Search catalog") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.forEach { category ->
+                    FilterChip(ui.category == category, { model.research.setCategory(category) }, { Text(category, fontSize = 11.sp) })
+                }
+            }
+        }
+        items(model.research.features(), key = { it.id }) { feature ->
+            Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).padding(10.dp)) {
+                Text(feature.label, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("${feature.id} · ${feature.kind} · ${feature.category}", color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                Text("live_enabled=${feature.liveEnabled}. evidence=${feature.evidence}.", color = if (feature.liveEnabled) Warn else Muted, fontSize = 12.sp)
+                if (feature.symbols.isNotEmpty()) Text(feature.symbols.joinToString(), color = Muted, fontSize = 11.sp)
+            }
+        }
+        item {
+            val characters = ui.characters
+            Text("Character preview", color = Purple, fontWeight = FontWeight.Bold)
+            if (characters == null) {
+                Text("No character preview loaded.", color = Muted)
+            } else {
+                Text(
+                    "${characters.modelCount} model labels, ${characters.uniqueDisplayNames} unique names. " +
+                        "Animations advertised ${characters.animationAdvertisedCount}; full records decoded=${characters.fullAnimationRecordsDecoded}.",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                )
+                Text("Wardrobe groups on offer: " + characters.wardrobeGroups.filter { it != "Body (do not offer)" }.joinToString(), color = Muted, fontSize = 12.sp)
+                Text("Excluded: Body (do not offer).", color = Warn, fontSize = 12.sp)
+                characters.modelCategories.forEach { Text("${it.label} · ${it.count}", color = Muted, fontSize = 12.sp) }
+            }
+        }
+        item {
+            val selections = ui.selections
+            Text("Vehicle and weather preview", color = Purple, fontWeight = FontWeight.Bold)
+            if (selections == null) {
+                Text("No selection preview loaded.", color = Muted)
+            } else {
+                Text("Weather labels are display metadata. A row index is not a remote command.", color = Muted, fontSize = 12.sp)
+                Text(selections.weatherPresets.joinToString(), color = Color.White, fontSize = 12.sp)
+                Text("Customization: " + selections.customizationGroups.joinToString(), color = Muted, fontSize = 12.sp)
+            }
+        }
+        items(ui.selections?.vehicleClasses.orEmpty(), key = { "veh-${it.label}" }) { klass ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text("${klass.label} · ${klass.count}", color = Color.White)
+                val names = if (klass.staticNames.isEmpty()) "no static names" else klass.staticNames.joinToString()
+                Text("$names. ${klass.runtimeNamesPending} runtime names pending and not invented.", color = Muted, fontSize = 12.sp)
+            }
+        }
+    }
+}

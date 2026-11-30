@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab { SETUP, DASHBOARD, PAYLOADS, MODS, UPDATES, SETTINGS }
+enum class Tab { SETUP, DASHBOARD, PAYLOADS, MODS, UPDATES, RESEARCH, SETTINGS }
 
 data class PhoneFile(val name: String, val size: Long, val sha256: String, val file: File)
 
@@ -132,6 +132,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val debuggerClient = ReadOnlyDebugger()
     private val _ui = MutableStateFlow(load())
     val ui: StateFlow<AppUi> = _ui
+    val research = ResearchHub(
+        app,
+        viewModelScope,
+        simulator = { _ui.value.simulator },
+        host = { _ui.value.host },
+        hostConfirmed = { _ui.value.hostConfirmed },
+    )
     private var work: Job? = null
 
     private fun load(): AppUi = AppUi(

@@ -1,0 +1,362 @@
+package dev.leonidaremote.research
+
+import dev.leonidaremote.loader.DebugCommands
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+
+data class CodeWindow(val offset: Int, val size: Int, val sha256: String)
+
+data class LoaderSession(val pid: Int, val title: String, val imageBase: ULong)
+
+data class ForegroundIdentity(val pid: Int, val title: String, val appVersion: String)
+
+data class MapRange(val start: ULong, val end: ULong, val prot: Int)
+
+data class LocateReport(
+    val mode: String = "read-only",
+    val status: String,
+    val menuFingerprintMatch: Boolean,
+    val adapterReady: Boolean = false,
+    val liveEnabled: Boolean = false,
+    val error: String? = null,
+)
+
+data class ReadinessReport(
+    val status: String,
+    val hookActivityObserved: Boolean,
+    val adapterReady: Boolean = false,
+    val liveEnabled: Boolean = false,
+    val error: String? = null,
+)
+
+data class HookSample(
+    val identity: ForegroundIdentity,
+    val frame: Long,
+    val scriptFrame: Long,
+    val scriptCalls: Long,
+    val guard: Long,
+    val hookOk: Long,
+)
+
+data class ObservedGod(
+    val observation: GodObservation,
+    val adapterReady: Boolean = false,
+)
+
+class DiagnosticException(message: String) : IllegalStateException(message)
+
+class DebuggerClosed(message: String = "Debugger disconnected") : RuntimeException(message)
+
+interface BytePipe {
+    fun send(bytes: ByteArray)
+    fun recvExact(n: Int): ByteArray
+}
+
+class ScriptedPipe(data: ByteArray) : BytePipe {
+    val sent = mutableListOf<ByteArray>()
+    private var pos = 0
+    private val data = data.copyOf()
+
+    override fun send(bytes: ByteArray) {
+        sent += bytes.copyOf()
+    }
+
+    override fun recvExact(n: Int): ByteArray {
+        if (n == 0) return ByteArray(0)
+        if (pos + n > data.size) throw DebuggerClosed()
+        val out = data.copyOfRange(pos, pos + n)
+        pos += n
+        return out
+    }
+}
+
+class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 3_000) : BytePipe, AutoCloseable {
+    private val socket = Socket()
+
+    init {
+        socket.connect(InetSocketAddress(host, port), timeoutMs)
+        socket.soTimeout = timeoutMs
+    }
+
+    override fun send(bytes: ByteArray) {
+        socket.getOutputStream().write(bytes)
+        socket.getOutputStream().flush()
+    }
+
+    override fun recvExact(n: Int): ByteArray {
+        val out = ByteArray(n)
+        var off = 0
+        val input = socket.getInputStream()
+        while (off < n) {
+            val read = input.read(out, off, n - off)
+            if (read < 0) throw DebuggerClosed()
+            off += read
+        }
+        return out
+    }
+
+    override fun close() {
+        runCatching { socket.close() }
+    }
+}
+
+object LeonidaBuild {
+    const val TITLE = "PPSA38500"
+    const val APP_VERSION = "01.002.001"
+    val imageBase: ULong = 0x9200400000L.toULong()
+    const val MAX_MAPS = 200_000
+    const val MAPS = 0xBDAA0004.toInt()
+    const val MEM_READ = 0xBDAA0002.toInt()
+    val signatures = listOf(
+        CodeWindow(0x539b, 64, "5bc874039806721307165bcb6ce18a72140f01fd0d206ec1525482192f810cc6"),
+        CodeWindow(0x54a9, 48, "bfdb306c32aa32f48d6aef8944c9bd255a4ee7ed85b0a31c98dcf55f0d4e4be8"),
+        CodeWindow(0x55b3, 34, "2dbd7579dfcc896c0096e0fd0ba80174e58859c5a1babfb01133ad7aba4b085e"),
+    )
+    val godRequested = 0xa53e0 to 4
+    val godTracked = 0xa53c0 to 1
+    val godOverride = 0xa7f40 to 4
+    val readinessFields = mapOf(
+        "frame" to 0x84a40,
+        "script_frame" to 0x84a44,
+        "script_calls" to 0x84a78,
+        "hook_ok" to 0x848f4,
+        "guard" to 0x86d60,
+    )
+    val refusedWrites = intArrayOf(0xBDAA0003.toInt(), 0xBDAA0007.toInt())
+}
+
+private const val MASK = 0xffffffffL
+
+fun parseLoaderLog(text: String): LoaderSession {
+    val sessions = Regex("""pid (\d+), title (\S+), build 01\.002\.001 ok""").findAll(text).toList()
+    if (sessions.isEmpty()) throw IllegalArgumentException("No compatible loader session in log")
+    val session = sessions.last()
+    val tail = text.substring(session.range.last + 1)
+    val images = Regex("""IMAGE (0x[0-9a-fA-F]+) B 0x[0-9a-fA-F]+ T 0x[0-9a-fA-F]+ ext 0x[0-9a-fA-F]+""")
+        .findAll(tail).map { it.groupValues[1] }.toList()
+    if (images.size != 1) throw IllegalArgumentException("Expected exactly one IMAGE in latest session")
+    val pid = session.groupValues[1].toInt()
+    val base = images[0].removePrefix("0x").removePrefix("0X").toULong(16)
+    if (pid <= 0 || pid.toLong() >= (1L shl 31) || base < 0x4000uL || base >= (1uL shl 47) || base % 0x1000uL != 0uL) {
+        throw IllegalArgumentException("Invalid session identity")
+    }
+    return LoaderSession(pid, session.groupValues[2], base)
+}
+
+fun classifyReadiness(samples: List<HookSample>): ReadinessReport {
+    fun report(status: String) = ReadinessReport(
+        status = status,
+        hookActivityObserved = status == "hook_activity_observed",
+        adapterReady = false,
+        liveEnabled = false,
+    )
+    if (samples.size < 3) return report("insufficient_samples")
+    if (samples.any { it.identity != samples[0].identity }) return report("session_changed")
+    if (samples.any { it.guard != 0L }) return report("guard_active")
+    if (samples.any { it.hookOk != 1L }) return report("hook_not_healthy")
+    if (samples.any { u32(it.frame - it.scriptFrame) >= 60L }) return report("script_lag_or_inconsistent_sample")
+    for ((a, b) in samples.zipWithNext()) {
+        val moving = listOf(b.frame to a.frame, b.scriptFrame to a.scriptFrame, b.scriptCalls to a.scriptCalls)
+        if (moving.any { (next, prev) ->
+                val delta = u32(next - prev)
+                delta == 0L || delta >= (1L shl 31)
+            }
+        ) {
+            return report("activity_not_confirmed")
+        }
+    }
+    return report("hook_activity_observed")
+}
+
+private fun u32(value: Long): Long = value and MASK
+
+/** Read-only session. Memory writes and unknown opcodes are refused before any send. */
+class MenuDiagnostics(
+    private val pipe: BytePipe,
+    private val windows: List<CodeWindow> = LeonidaBuild.signatures,
+) {
+    internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
+        if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
+            throw IllegalArgumentException("Read-only commands only")
+        }
+        val header = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(DebugCommands.MAGIC)
+            .putInt(opcode)
+            .putInt(body.size)
+        pipe.send(header.array() + body)
+    }
+
+    fun version() {
+        request(DebugCommands.VERSION)
+        val n = exactU32()
+        if (n !in 1..32) throw DiagnosticException("Unsupported protocol version")
+        val text = pipe.recvExact(n.toInt()).toString(Charsets.US_ASCII).trimEnd('\u0000')
+        if (text != "1.3") throw DiagnosticException("Unsupported protocol version")
+    }
+
+    fun foreground(): ForegroundIdentity {
+        request(DebugCommands.FOREGROUND)
+        status()
+        val body = pipe.recvExact(140)
+        val pid = ByteBuffer.wrap(body, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int
+        return ForegroundIdentity(pid, ascii(body, 4, 16), ascii(body, 124, 16))
+    }
+
+    fun maps(pid: Int): List<MapRange> {
+        if (pid <= 0 || pid.toLong() >= (1L shl 31)) throw IllegalArgumentException("Invalid PID")
+        val packet = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(DebugCommands.MAGIC)
+            .putInt(LeonidaBuild.MAPS)
+            .putInt(4)
+            .putInt(pid)
+            .array()
+        pipe.send(packet)
+        status()
+        val count = exactU32()
+        if (count > LeonidaBuild.MAX_MAPS) throw DiagnosticException("Map count exceeds limit")
+        val raw = pipe.recvExact((count * 58).toInt())
+        val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        return List(count.toInt()) {
+            buf.position(buf.position() + 32)
+            val start = buf.long.toULong()
+            val end = buf.long.toULong()
+            buf.long
+            val prot = buf.short.toInt() and 0xFFFF
+            if (start >= end) throw DiagnosticException("Invalid map range")
+            MapRange(start, end, prot)
+        }
+    }
+
+    fun locate(): LocateReport {
+        version()
+        val identity = foreground()
+        fun report(status: String) = LocateReport(
+            status = status,
+            menuFingerprintMatch = status == "menu_identified",
+            adapterReady = false,
+            liveEnabled = false,
+        )
+        if (identity.title != LeonidaBuild.TITLE || identity.appVersion != LeonidaBuild.APP_VERSION ||
+            identity.pid <= 0 || identity.pid.toLong() >= (1L shl 31)
+        ) {
+            return report("unsupported_game")
+        }
+        val ranges = maps(identity.pid)
+        for (window in windows) {
+            val addr = LeonidaBuild.imageBase + window.offset.toULong()
+            val covered = ranges.any { range ->
+                range.start <= addr && addr + window.size.toULong() <= range.end && range.prot and 5 == 5
+            }
+            if (!covered) return report("expected_code_mapping_missing")
+        }
+        for (window in windows) {
+            val bytes = readWindow(identity.pid, LeonidaBuild.imageBase, window)
+            if (sha256(bytes) != window.sha256) return report("menu_fingerprint_mismatch")
+        }
+        if (foreground() != identity) return report("session_changed")
+        return report("menu_identified")
+    }
+
+    fun snapshot(pid: Int, title: String, base: ULong): ObservedGod {
+        val expected = ForegroundIdentity(pid, title, LeonidaBuild.APP_VERSION)
+        if (foreground() != expected) throw DiagnosticException("Foreground session changed or incompatible")
+        for (window in windows) {
+            val bytes = readWindow(pid, base, window)
+            if (sha256(bytes) != window.sha256) throw DiagnosticException("Menu signature mismatch; no state read")
+        }
+        val requested = u32Of(readFixed(pid, base, LeonidaBuild.godRequested.first, LeonidaBuild.godRequested.second))
+        val tracked = readFixed(pid, base, LeonidaBuild.godTracked.first, LeonidaBuild.godTracked.second)[0].toInt() and 0xFF
+        val override = u32Of(readFixed(pid, base, LeonidaBuild.godOverride.first, LeonidaBuild.godOverride.second))
+        if (foreground() != expected) throw DiagnosticException("Foreground session changed during observation")
+        return ObservedGod(
+            GodObservation("read-only", requested, tracked, override),
+            adapterReady = false,
+        )
+    }
+
+    fun readinessSample(): HookSample {
+        version()
+        val ident = foreground()
+        if (ident.title != LeonidaBuild.TITLE || ident.appVersion != LeonidaBuild.APP_VERSION) {
+            throw DiagnosticException("Unsupported foreground game")
+        }
+        if (locate().status != "menu_identified") throw DiagnosticException("Menu identity not verified")
+        if (foreground() != ident) throw DiagnosticException("Session changed")
+        val ranges = maps(ident.pid)
+        val values = LinkedHashMap<String, Long>()
+        for ((name, off) in LeonidaBuild.readinessFields) {
+            val addr = LeonidaBuild.imageBase + off.toULong()
+            val readable = ranges.any { it.start <= addr && addr + 4uL <= it.end && it.prot and 1 == 1 }
+            if (!readable) throw DiagnosticException("Readiness field not mapped readable")
+            request(LeonidaBuild.MEM_READ, packRead(ident.pid, addr, 4))
+            status()
+            values[name] = u32Of(pipe.recvExact(4)).toLong() and 0xffffffffL
+        }
+        if (foreground() != ident) throw DiagnosticException("Session changed during sample")
+        if (locate().status != "menu_identified" || foreground() != ident) {
+            throw DiagnosticException("Menu identity changed during sample")
+        }
+        return HookSample(
+            identity = ident,
+            frame = values.getValue("frame"),
+            scriptFrame = values.getValue("script_frame"),
+            scriptCalls = values.getValue("script_calls"),
+            guard = values.getValue("guard"),
+            hookOk = values.getValue("hook_ok"),
+        )
+    }
+
+    private fun readWindow(pid: Int, base: ULong, window: CodeWindow): ByteArray {
+        if (windows.none { it.offset == window.offset && it.size == window.size }) {
+            throw IllegalArgumentException("Not a profile field")
+        }
+        return readFixed(pid, base, window.offset, window.size)
+    }
+
+    private fun readFixed(pid: Int, base: ULong, offset: Int, size: Int): ByteArray {
+        val allowed = windows.map { it.offset to it.size }.toSet() + setOf(
+            LeonidaBuild.godRequested,
+            LeonidaBuild.godTracked,
+            LeonidaBuild.godOverride,
+        )
+        if ((offset to size) !in allowed && LeonidaBuild.readinessFields.none { it.value == offset && size == 4 }) {
+            throw IllegalArgumentException("Not a profile field")
+        }
+        request(LeonidaBuild.MEM_READ, packRead(pid, base + offset.toULong(), size))
+        status()
+        return pipe.recvExact(size)
+    }
+
+    private fun status() {
+        val word = ByteBuffer.wrap(pipe.recvExact(4)).order(ByteOrder.LITTLE_ENDIAN).int
+        if (word != DebugCommands.WIRE_SUCCESS) throw DiagnosticException("Debugger rejected request")
+    }
+
+    private fun exactU32(): Long =
+        ByteBuffer.wrap(pipe.recvExact(4)).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and MASK
+
+    private fun packRead(pid: Int, address: ULong, size: Int): ByteArray =
+        ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(pid)
+            .putLong(address.toLong())
+            .putInt(size)
+            .array()
+
+    private fun u32Of(bytes: ByteArray): Int =
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).int
+
+    private fun ascii(body: ByteArray, at: Int, len: Int): String {
+        val raw = body.copyOfRange(at, at + len)
+        val end = raw.indexOf(0).let { if (it < 0) raw.size else it }
+        val slice = raw.copyOfRange(0, end)
+        if (slice.any { it < 0 }) throw DiagnosticException("Non-ASCII debugger string")
+        return slice.toString(Charsets.US_ASCII)
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+

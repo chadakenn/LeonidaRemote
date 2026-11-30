@@ -70,6 +70,9 @@ fun LeonidaRoot(model: AppModel) {
     val importDebug = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) model.importDebugger(uri)
     }
+    val importLog = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) model.research.importLog(uri)
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Cyan, background = Bg, surface = Card)) {
         Column(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF120818), Bg))).padding(16.dp),
@@ -90,6 +93,7 @@ fun LeonidaRoot(model: AppModel) {
                     Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) })
                     Tab.MODS -> ModsPage(model, ui)
                     Tab.UPDATES -> UpdatePage(model, ui)
+                    Tab.RESEARCH -> ResearchPage(model) { importLog.launch(it) }
                     Tab.SETTINGS -> SettingsPage(model, ui)
                 }
             }
