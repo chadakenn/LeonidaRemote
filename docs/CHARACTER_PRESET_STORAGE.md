@@ -1,0 +1,7 @@
+# Persistent Character Studio drafts
+
+Adds CharacterPresetStore to the separate character-studio-data branch. It stores local demo presets only, with stable UUIDs, list/add/rename/delete, loader fingerprint binding, model key, and bounded choices. Existing CharacterStudioDraft.restoreDraft checks the model and current demo variant counts again. No game snapshots or console restoration implemented.
+
+Instantiate one store for the active profile at context.filesDir.toPath().resolve("character-drafts-v1.bin"), use it from a background I/O dispatcher, and serialize access through that instance. Use a separate file per incompatible profile if future versions are added. The format is versioned and capped at 256 presets / 2 MiB. A synchronized instance writes a temporary file, flushes/syncs it, then atomically replaces the target; filesystems without atomic replacement fail rather than silently falling back. Corrupt storage fails without overwriting; present a recovery/export option rather than resetting it automatically. This is not multi-process storage or a backup guarantee.
+
+Test evidence: 13 JVM smoke checks passed using kotlinc 1.9 and Java with matching minimal model declarations. The committed JUnit test exercises the same checks with the branch's actual model. Android Gradle/JUnit integration and on-device filesystem behavior are not yet verified. No Compose screen changes or edits to feature/android-app. Keep all UI labels explicitly demo until live integration is verified.
