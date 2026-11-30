@@ -1,0 +1,7 @@
+# Mod state synchronization (offline prototype)
+
+StateSync consumes the existing read-only God Mode observer's output; it does not open sockets or read or write game memory. This is a reference UI state reducer, not an installed Android service. Use a serialized event loop, monotonic clock in seconds, and a new generation for every connection or game/menu identity change. The caller must supply independently validated snapshots and invalidate the generation on observer failure, incompatible build, or restart. Sequence numbers must be assigned in acquisition order, not completion order. Do not accept snapshots from the simulator as actual console observations.
+
+States: awaiting_sample, observed_on, observed_off, transition (requested and tracked differ), override_observed, invalid_sample, stale, disconnected. The default freshness interval is three seconds, an unverified UI design choice, configurable by the caller. At expiry or disconnection, show unknown rather than OFF or a cached ON state. Nonbinary raw fields are considered inconclusive. Internal tracking is not independently verified invulnerability. observed_game_effect stays null, and adapter_ready/live_enabled always remain false. The first supported display control is player God Mode only; no live execution is implemented. Preserve current HTTP endpoints and Android branch.
+
+Run python3 -m unittest discover -s tests -p test_state_sync.py -v. All 13 new offline tests passed. Full suite and GitHub CI not re-run for this change. Physical-console behavior and Android integration are pending.

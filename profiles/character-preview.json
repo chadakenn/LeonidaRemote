@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "menu_version": "0.3 beta",
+  "loader_sha256": "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c",
+  "live_enabled": false,
+  "model_count": 1664,
+  "unique_display_names": 1662,
+  "model_categories": [
+    {
+      "label": "Main Characters",
+      "count": 2
+    },
+    {
+      "label": "Story Characters",
+      "count": 389
+    },
+    {
+      "label": "Animals: Dogs",
+      "count": 43
+    },
+    {
+      "label": "Animals: Cats",
+      "count": 7
+    },
+    {
+      "label": "Animals: Birds",
+      "count": 68
+    },
+    {
+      "label": "Animals: Fish & Sea Life",
+      "count": 64
+    },
+    {
+      "label": "Animals: Reptiles & Amphibians",
+      "count": 34
+    },
+    {
+      "label": "Animals: Farm",
+      "count": 12
+    },
+    {
+      "label": "Animals: Wild",
+      "count": 33
+    },
+    {
+      "label": "Police & Uniformed Services",
+      "count": 151
+    },
+    {
+      "label": "Emergency Services",
+      "count": 16
+    },
+    {
+      "label": "Gangs",
+      "count": 62
+    },
+    {
+      "label": "Workers: Shops & Venues",
+      "count": 272
+    },
+    {
+      "label": "Workers: Other Jobs",
+      "count": 94
+    },
+    {
+      "label": "Beach & Tourists",
+      "count": 165
+    },
+    {
+      "label": "Pedestrians: Men",
+      "count": 133
+    },
+    {
+      "label": "Pedestrians: Women",
+      "count": 119
+    }
+  ],
+  "wardrobe_groups": [
+    "Hair",
+    "Face",
+    "Head & Eyes",
+    "Tops",
+    "Bottoms",
+    "Feet",
+    "Accessories",
+    "Tattoos",
+    "Body Hair",
+    "Effects",
+    "Body (do not offer)"
+  ],
+  "wardrobe_roots": [
+    "Male",
+    "Female",
+    "Other"
+  ],
+  "outfit_menu_labels": [
+    "Slot",
+    "In this slot",
+    "Save current outfit here",
+    "Load (model, then outfit)",
+    "Clear this slot",
+    "Current model",
+    "Naked (take off all clothes)",
+    "Random outfit",
+    "Undo last change",
+    "Nearest ped (30 m)",
+    "Random outfit for nearest ped",
+    "Strip nearest ped",
+    "Presets file"
+  ],
+  "animation_categories": [
+    {
+      "label": "Facial",
+      "advertised_count": 182
+    },
+    {
+      "label": "Dances",
+      "advertised_count": 1362
+    },
+    {
+      "label": "Workout",
+      "advertised_count": 288
+    },
+    {
+      "label": "Phone & selfies",
+      "advertised_count": 2018
+    },
+    {
+      "label": "Smoking & drinking",
+      "advertised_count": 4393
+    },
+    {
+      "label": "Gestures & reactions",
+      "advertised_count": 7972
+    },
+    {
+      "label": "Animals",
+      "advertised_count": 4276
+    },
+    {
+      "label": "Vehicles",
+      "advertised_count": 12065
+    },
+    {
+      "label": "Combat",
+      "advertised_count": 9311
+    },
+    {
+      "label": "Sitting & lying",
+      "advertised_count": 5127
+    },
+    {
+      "label": "Movement",
+      "advertised_count": 6925
+    },
+    {
+      "label": "Ambient & scenarios",
+      "advertised_count": 3319
+    },
+    {
+      "label": "Cutscenes & missions",
+      "advertised_count": 7220
+    },
+    {
+      "label": "Other",
+      "advertised_count": 5661
+    }
+  ],
+  "animation_menu_labels": [
+    "Play on",
+    "Radius (m)",
+    "Type animation (dict clip)",
+    "Type facial animation (dict clip)",
+    "Loop",
+    "Stop animation",
+    "All animations",
+    "Quick",
+    "Dances",
+    "Strip club",
+    "Sexy",
+    "Gestures",
+    "Fun"
+  ],
+  "animation_advertised_count_sum": 70119,
+  "animation_resource_bytes": 6688629,
+  "full_animation_records_decoded": false
+}
