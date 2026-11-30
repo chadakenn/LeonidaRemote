@@ -37,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -100,8 +102,9 @@ internal fun cyanSwitchColors() = SwitchDefaults.colors(
 )
 
 @Composable
-internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(210.dp)) {
+internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit, collapse: Float = 0f) {
+    val fraction = collapse.coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(lerp(210.dp, 92.dp, fraction)).clipToBounds()) {
         Image(
             painterResource(R.drawable.header_city),
             contentDescription = null,
@@ -134,7 +137,7 @@ internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit) {
                 color = Cyan,
                 fontFamily = LeonidaFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
+                fontSize = lerp(15.sp, 12.sp, fraction),
                 letterSpacing = 3.2.sp,
             )
             Text(
@@ -143,16 +146,20 @@ internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit) {
                 fontFamily = LeonidaFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontStyle = FontStyle.Italic,
-                fontSize = 40.sp,
-                lineHeight = 42.sp,
+                fontSize = lerp(40.sp, 22.sp, fraction),
+                lineHeight = lerp(42.sp, 24.sp, fraction),
             )
-            Box(
-                Modifier.padding(start = 6.dp).width(84.dp).height(4.dp).rotate(-8f).background(
-                    Brush.horizontalGradient(listOf(Color(0xFFD06BFF), Color(0x00D06BFF))),
-                    RoundedCornerShape(4.dp),
-                ),
-            )
-            Spacer(Modifier.height(8.dp))
+            if (fraction < 0.65f) {
+                Box(
+                    Modifier.padding(start = 6.dp).width(84.dp).height(4.dp).rotate(-8f).background(
+                        Brush.horizontalGradient(listOf(Color(0xFFD06BFF), Color(0x00D06BFF))),
+                        RoundedCornerShape(4.dp),
+                    ),
+                )
+                Spacer(Modifier.height(8.dp))
+            } else {
+                Spacer(Modifier.height(4.dp))
+            }
             DemoPill(simulator, onToggleDemo)
         }
     }
@@ -321,8 +328,8 @@ internal fun LeonidaBottomBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: 
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(item.icon, contentDescription = item.label, tint = if (on) Cyan else Color.White, modifier = Modifier.size(20.dp))
-                Text(item.label, color = Color.White, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                Icon(item.icon, contentDescription = item.label, tint = if (on) Cyan else Color.White, modifier = Modifier.size(18.dp))
+                Text(item.label, color = Color.White, fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
             }
         }
     }

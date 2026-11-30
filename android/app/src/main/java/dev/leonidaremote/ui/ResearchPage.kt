@@ -21,7 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import android.content.Intent
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Science
@@ -39,6 +41,7 @@ private val CardShape = RoundedCornerShape(16.dp)
 @Composable
 fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
     val ui by model.research.ui.collectAsState()
+    val context = LocalContext.current
     val categories = listOf("all") + (ui.catalog?.features?.map { it.category }?.distinct().orEmpty())
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -49,13 +52,13 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
             PageHeading(Icons.Outlined.Science, "Research")
             GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
             Text(ui.banner, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Read-only diagnostics. No memory writes. menu_identified and hook activity do not enable mods.", color = Warn, fontSize = 12.sp)
+            Text("Read only. A match does not turn mods on.", color = Warn, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
                 NeonButton("Sample readiness", model.research::sampleReadiness, enabled = !ui.busy)
             }
-            ui.locate?.let { Text("Locator ${it.status}. match=${it.menuFingerprintMatch}. adapter_ready=${it.adapterReady}.", color = Color.White) }
-            ui.readiness?.let { Text("Readiness ${it.status}. hooks=${it.hookActivityObserved}. live_enabled=${it.liveEnabled}.", color = Color.White) }
+            ui.locate?.let { Text("Menu check: ${it.status}. A match does not change the game.", color = Color.White) }
+            ui.readiness?.let { Text("Readiness: ${it.status}. Live controls stay off.", color = Color.White) }
             Text("God mode observation: ${ui.sync.status}. requested=${ui.sync.requested}. tracked=${ui.sync.tracked}. effect=${ui.sync.observedGameEffect}.", color = Cyan, fontSize = 13.sp)
             Text("Stale or unknown is not OFF. Tracked state is not verified invulnerability.", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,6 +66,22 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                 NeonButton("Observe God mode", model.research::observeGodMode, enabled = !ui.busy)
             }
             ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+            Text("PS5 validation", color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            Text(ui.validationDetail, color = Color.White, fontSize = 13.sp)
+            Text("Result: ${ui.validationStatus}. This does not enable live controls.", color = Muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                NeonButton("Record this stage", model.research::recordValidationStage, enabled = !ui.busy)
+                GhostButton("Reset", model.research::resetValidation, enabled = !ui.busy)
+            }
+            ui.validationJson?.let { json ->
+                NeonButton("Share report", {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TEXT, json)
+                    }
+                    context.startActivity(Intent.createChooser(send, "Validation report"))
+                }, modifier = Modifier.padding(top = 6.dp))
+            }
         }
         item {
             Text("Typed simulator", color = Purple, fontWeight = FontWeight.Bold)

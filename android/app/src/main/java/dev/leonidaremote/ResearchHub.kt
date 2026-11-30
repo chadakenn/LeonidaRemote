@@ -6,6 +6,8 @@ import dev.leonidaremote.loader.lanRefusal
 import dev.leonidaremote.research.AdapterRequest
 import dev.leonidaremote.research.CatalogFeature
 import dev.leonidaremote.research.CharacterPreview
+import dev.leonidaremote.research.ConsoleValidation
+import dev.leonidaremote.research.ValidationSample
 import dev.leonidaremote.research.LocateReport
 import dev.leonidaremote.research.MenuDiagnostics
 import dev.leonidaremote.research.ReadinessReport
@@ -33,7 +35,10 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class ResearchUi(
-    val banner: String = "Static catalog only. Live commands are disabled. Simulator results are not console observations.",
+    val banner: String = "Preview data only. Demo results stay on this phone. Live commands are off.",
+    val validationStatus: String = "Not started",
+    val validationDetail: String = "Use the original Leonida menu on the PS5. This phone only reads.",
+    val validationJson: String? = null,
     val catalog: StaticCatalog? = null,
     val selections: SelectionPreview? = null,
     val characters: CharacterPreview? = null,
@@ -60,6 +65,7 @@ class ResearchHub(
     private val adapter = SimulatorAdapter()
     private var logSession: dev.leonidaremote.research.LoaderSession? = null
     private var ticker: Job? = null
+    private val validationObserved = linkedMapOf<String, List<ValidationSample>>()
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -181,8 +187,8 @@ class ResearchHub(
                 it.copy(
                     busy = false,
                     readiness = report,
-                    banner = "Readiness ${report.status}. adapter_ready=false. live_enabled=false. " +
-                        "Hook activity is not mod success and still needs your story-mode confirmation. ${report.error.orEmpty()}",
+                    banner = "Readiness: ${report.status}. Live controls stay off. " +
+                        "This is not a successful mod. ${report.error.orEmpty()}",
                 )
             }
         }
@@ -211,7 +217,7 @@ class ResearchHub(
                         val observed = diagnostics.snapshot(session.pid, session.title, session.imageBase)
                         val now = System.nanoTime() / 1_000_000_000.0
                         sync.ingest(generation, 1, observed.observation, now)
-                        "Read-only God Mode sample stored. adapter_ready=false. Internal flags are not verified invulnerability."
+                        "God Mode was only read. It is not proof the effect worked, and nothing was written."
                     }
                 } catch (e: Exception) {
                     sync.disconnect(generation)
@@ -251,8 +257,8 @@ class ResearchHub(
     }
 
     private fun blocked(): String? {
-        if (simulator()) return "Simulator mode does not read the console. A simulator toggle is not an observation."
-        if (!hostConfirmed()) return "Confirm the console address on Setup first. Nothing was queried."
+        if (simulator()) return "Demo mode stays on this phone. It does not read the PS5."
+        if (!hostConfirmed()) return "Confirm the console address on Setup first. Nothing was read."
         return lanRefusal(host(), false)
     }
 
@@ -273,6 +279,82 @@ class ResearchHub(
                 edit { it.copy(sync = sync.view(System.nanoTime() / 1_000_000_000.0)) }
             }
         }
+    }
+
+    fun resetValidation() {
+        validationObserved.clear()
+        edit {
+            it.copy(
+                validationStatus = "Not started",
+                validationDetail = "Use the original Leonida menu on the PS5. This phone only reads.",
+                validationJson = null,
+            )
+        }
+    }
+
+    fun recordValidationStage() {
+        val blocked = blocked()
+        if (blocked != null) {
+            edit { it.copy(validationDetail = blocked, validationJson = null) }
+            return
+        }
+        val next = ConsoleValidation.phases.firstOrNull { it.first !in validationObserved }
+        if (next == null) {
+            edit { it.copy(validationDetail = "All three stages are already recorded. Reset to run them again. Nothing is written.") }
+            return
+        }
+        scope.launch {
+            edit { it.copy(busy = true, validationDetail = "Reading ${stageLabel(next.first)}. The PS5 menu is not being changed.") }
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    List(3) { index ->
+                        SocketPipe(host().trim()).use { pipe -> ConsoleValidation.collect(MenuDiagnostics(pipe)) }
+                            .also { if (index < 2) Thread.sleep(500) }
+                    }
+                }
+            }
+            outcome.fold(
+                onSuccess = { rows ->
+                    validationObserved[next.first] = rows
+                    val done = ConsoleValidation.phases.all { it.first in validationObserved }
+                    val report = if (done) ConsoleValidation.evaluate(validationObserved) else null
+                    edit {
+                        it.copy(
+                            busy = false,
+                            validationStatus = report?.status ?: "Stage recorded",
+                            validationDetail = if (report == null) nextStagePrompt() else validationPlain(report.status),
+                            validationJson = report?.let { value -> ConsoleValidation.sanitizedJson(value, validationObserved) },
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    edit {
+                        it.copy(
+                            busy = false,
+                            validationStatus = "diagnostic_failed",
+                            validationDetail = "That stage was not saved. ${error.message ?: "The read failed."} Nothing was written.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    private fun nextStagePrompt(): String {
+        val next = ConsoleValidation.phases.firstOrNull { it.first !in validationObserved }?.first
+        return stageLabel(next ?: "done")
+    }
+
+    private fun stageLabel(name: String) = when (name) {
+        "off_before" -> "Stage 1 of 3. In the original Leonida menu, turn God Mode off, close the menu, and stand in story mode. Then record this stage."
+        "on" -> "Stage 2 of 3. Turn God Mode on in the original menu, close it, and keep control of the character. Then record this stage."
+        "off_after" -> "Stage 3 of 3. Turn God Mode off again the same way, then record this stage."
+        else -> "The three readings are stored. They do not enable live controls."
+    }
+
+    private fun validationPlain(status: String) = when (status) {
+        "manual_state_roundtrip_observed" -> "The three readings matched. That is not proof God Mode worked, and live controls stay off."
+        else -> "Validation result: $status. Live controls stay off."
     }
 
     private fun edit(block: (ResearchUi) -> ResearchUi) {

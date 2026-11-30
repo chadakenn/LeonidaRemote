@@ -73,7 +73,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.leonidaremote.AppModel
 import dev.leonidaremote.Tab
 import dev.leonidaremote.bridge.Catalog
@@ -110,11 +117,39 @@ fun LeonidaRoot(model: AppModel) {
     }
     val density = LocalDensity.current
     val keyboardOpen = WindowInsets.ime.getBottom(density) > 0
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val barHeight = 63.dp
+    val collapsePx = remember { mutableFloatStateOf(0f) }
+    val collapseMax = with(density) { (210.dp - 92.dp).toPx() }
+    val collapseScroll = remember(collapseMax) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f || collapseMax <= 0f) return Offset.Zero
+                val previous = collapsePx.floatValue
+                val next = (previous - available.y).coerceIn(0f, collapseMax)
+                val used = next - previous
+                collapsePx.floatValue = next
+                return Offset(0f, -used)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || collapseMax <= 0f) return Offset.Zero
+                val previous = collapsePx.floatValue
+                val next = (previous - available.y).coerceIn(0f, collapseMax)
+                val used = previous - next
+                collapsePx.floatValue = next
+                return Offset(0f, used)
+            }
+        }
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Cyan, background = Bg, surface = Card)) {
         Box(Modifier.fillMaxSize().background(Bg)) {
             Column(Modifier.fillMaxSize()) {
-                LeonidaHeader(ui.simulator) { model.setSimulator(!ui.simulator) }
-                Box(Modifier.weight(1f).fillMaxWidth().imePadding().padding(bottom = if (keyboardOpen) 0.dp else 88.dp)) {
+                LeonidaHeader(ui.simulator, { model.setSimulator(!ui.simulator) }, collapsePx.floatValue / collapseMax)
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
+                        .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
+                ) {
                     when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
                         Tab.DASHBOARD -> DashboardPage(model, ui)
@@ -130,7 +165,7 @@ fun LeonidaRoot(model: AppModel) {
                 LeonidaBottomBar(
                     ui.tab,
                     { model.setTab(it) },
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().requiredHeight(84.dp),
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().requiredHeight(barHeight),
                 )
             }
         }
@@ -246,7 +281,7 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             )
         }
         Text(
-            "PS5 storage is preferred after you configure Payload Manager. Phone mode sends the ELF to port ${ui.loaderPort} and does not prove the loader protocol.",
+            "PS5 storage keeps the file on the console. Phone mode sends it from this device and does not confirm the game loaded it.",
             color = Muted,
             fontSize = 12.sp,
             modifier = Modifier.padding(vertical = 8.dp),
@@ -278,6 +313,15 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var category by remember { mutableStateOf<ModCategory?>(null) }
+    var studio by remember { mutableStateOf(StudioPage.NONE) }
+    if (studio != StudioPage.NONE) {
+        when (studio) {
+            StudioPage.CHARACTER -> CharacterStudioPage { studio = StudioPage.NONE }
+            StudioPage.ANIMATION -> AnimationStudioPage { studio = StudioPage.NONE }
+            StudioPage.NONE -> Unit
+        }
+        return
+    }
     val featured = QuickActions.mapNotNull { action -> Catalog.find(action.id)?.let { action to it } }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -287,6 +331,12 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         item {
             Column(Modifier.padding(horizontal = 14.dp)) {
                 ConnectionCard(ui) { connect(model, ui) }
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
+                NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
             }
         }
         item {
@@ -310,7 +360,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         item {
             Column(Modifier.padding(horizontal = 14.dp)) {
                 Text("More controls", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
-                Text("Search, categories, and favorites stay here. A row is not a console result.", color = Muted, fontSize = 12.sp)
+                Text("Search and favorites are below. Turning a row on here is not a PS5 result.", color = Muted, fontSize = 12.sp)
                 OutlinedTextField(ui.query, model::setQuery, label = { Text("Search mods") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, colors = fieldColors())
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(category == null, { category = null }, { Text("All") }, colors = chipColors())
@@ -381,7 +431,7 @@ private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, onActiva
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(mod.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(mod.detail, color = Muted, fontSize = 12.sp)
-            Text(if (mod.onWire) "Protocol v1" else "Phone only · not sent", color = if (on) Cyan else Muted, fontSize = 11.sp)
+            Text(if (mod.onWire) "Changes only after the bridge confirms" else "Demo only. Not sent", color = if (on) Cyan else Muted, fontSize = 11.sp)
         }
         IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
             Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Unpin favorite" else "Pin favorite", tint = if (favorite) Purple else Muted, modifier = Modifier.size(18.dp))
@@ -507,7 +557,7 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
+internal fun chipColors() = FilterChipDefaults.filterChipColors(
     containerColor = Card,
     labelColor = Muted,
     selectedContainerColor = PurpleDeep,

@@ -111,7 +111,7 @@ data class AppUi(
     val planConfirmed: Boolean = false,
     val offers: List<UpdateOffer> = emptyList(),
     val modState: Map<String, Boolean> = emptyMap(),
-    val modBanner: String = "In-app simulator. Proposed controls never leave the phone.",
+    val modBanner: String = "Demo mode. These switches stay on this phone.",
     val bridgeToken: String = "",
     val bridgeBase: String = "",
     val quickSlots: List<String> = listOf("player.god", "player.never_wanted", "vehicle.repair", "world.teleport_waypoint"),
@@ -169,7 +169,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun setQuery(value: String) = edit { it.copy(query = value) }
     fun setTab(tab: Tab) = edit { it.copy(tab = tab) }
     fun setSimulator(on: Boolean) {
-        edit { it.copy(simulator = on, modBanner = if (on) "In-app simulator. Nothing is transmitted." else it.modBanner) }
+        edit { it.copy(simulator = on, modBanner = if (on) "Demo mode. These switches stay on this phone." else "LAN mode. A switch still waits for confirmation before anything changes.") }
         prefs.edit().putBoolean("simulator", on).apply()
     }
     fun setResidence(value: ElfResidence) {
@@ -543,14 +543,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit {
                         it.copy(
                             modState = it.modState + (mod.id to next),
-                            modBanner = "Phone-only proposal. Nothing was transmitted.",
+                            modBanner = "Phone demo only. Nothing was sent.",
                         )
                     }
                 } else if (ui.simulator) {
                     buzz()
-                    edit { it.copy(modBanner = "Phone-only proposal. Nothing was transmitted.") }
+                    edit { it.copy(modBanner = "Phone demo only. Nothing was sent.") }
                 } else {
-                    edit { it.copy(modBanner = "Not in bridge protocol v1. Nothing was sent.") }
+                    edit { it.copy(modBanner = "This control is not on the bridge list. Nothing was sent.") }
                 }
                 return@launch
             }
