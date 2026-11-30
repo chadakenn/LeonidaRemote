@@ -1,0 +1,866 @@
+{
+  "schema_version": 1,
+  "menu_version": "0.3 beta",
+  "loader_sha256": "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c",
+  "menu_sha256": "db670f66e0e8378650a7a671eb27753aed8ca64594f85eff8e75e319fb4332c3",
+  "status": "static-candidates-only",
+  "features": [
+    {
+      "id": "player.god",
+      "category": "player",
+      "label": "God mode",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sGod",
+        "self_tick.godOn"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "player.no_ragdoll",
+      "category": "player",
+      "label": "No ragdoll",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sNoRagdoll"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "player.infinite_health",
+      "category": "player",
+      "label": "Infinite health (ragdoll)",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sInfHealth"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "player.stamina",
+      "category": "player",
+      "label": "Infinite stamina",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sStamina"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.focus",
+      "category": "player",
+      "label": "Infinite focus",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sFocus"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.breath",
+      "category": "player",
+      "label": "Infinite breath",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sBreath"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.run",
+      "category": "player",
+      "label": "Super run",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sRun"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.run_speed",
+      "category": "player",
+      "label": "Run speed",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_sRunMul"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.jump",
+      "category": "player",
+      "label": "Super jump",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sJump"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.jump_height",
+      "category": "player",
+      "label": "Jump height",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_sJumpLvl"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.slow_motion",
+      "category": "player",
+      "label": "Slow motion",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_sSlowmo"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.lock_sweat",
+      "category": "player",
+      "label": "Lock sweat",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_sSweatOn",
+        "g_sSweatPct"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.clean",
+      "category": "player",
+      "label": "Clean player",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_selfReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.heal",
+      "category": "player",
+      "label": "Full heal",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_selfReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.first_person",
+      "category": "player",
+      "label": "First person (on foot)",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_fpOn"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.noclip",
+      "category": "player",
+      "label": "No clip",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_ncOn"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.noclip_speed",
+      "category": "player",
+      "label": "No clip speed",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_ncSpeed"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "player.never_wanted",
+      "category": "wanted",
+      "label": "Never wanted",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wNever"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "wanted.no_crimes",
+      "category": "wanted",
+      "label": "Crimes add no stars",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wNoCrimes"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "wanted.clear",
+      "category": "wanted",
+      "label": "Clear wanted / lose the cops",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_wReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "wanted.police_ignore",
+      "category": "wanted",
+      "label": "Police ignore you",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wPolIgnore"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "wanted.difficulty",
+      "category": "wanted",
+      "label": "Police difficulty",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_wDiff"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.god",
+      "category": "vehicle",
+      "label": "Invincible",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vGod"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.repair",
+      "category": "vehicle",
+      "label": "Repair vehicle",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vFix"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.tyres",
+      "category": "vehicle",
+      "label": "Bulletproof tyres",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vTyres"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.fuel",
+      "category": "vehicle",
+      "label": "Infinite fuel",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vFuelInf"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.nitro",
+      "category": "vehicle",
+      "label": "Infinite nitro",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vNitroInf"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.water",
+      "category": "vehicle",
+      "label": "Drive on water",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vWater"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.auto_flip",
+      "category": "vehicle",
+      "label": "Auto flip",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vAutoFlip"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.flip",
+      "category": "vehicle",
+      "label": "Flip upright",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vFix"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.kill_engine",
+      "category": "vehicle",
+      "label": "Kill engine",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vFix"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.boost",
+      "category": "vehicle",
+      "label": "Boost now",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vBoostReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.performance",
+      "category": "vehicle",
+      "label": "Max performance",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vMaxPerf"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.rainbow",
+      "category": "vehicle",
+      "label": "Rainbow paint",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_rainbow"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.doors",
+      "category": "vehicle",
+      "label": "Open doors",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vDoors"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.spawn_inside",
+      "category": "vehicle",
+      "label": "Spawn inside",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_vsInside"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.spawn_custom",
+      "category": "vehicle",
+      "label": "Spawn customized",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_vsCustom",
+        "g_vsIdx",
+        "g_vsReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.spawn",
+      "category": "vehicle",
+      "label": "Type model name",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_vsIdx",
+        "g_vsReq",
+        "veh_spawn_tick.args"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.delete_previous",
+      "category": "vehicle",
+      "label": "Delete previous spawn",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_vsDelete"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.style",
+      "category": "vehicle",
+      "label": "Random style",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_vsStyle"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "vehicle.paint",
+      "category": "vehicle",
+      "label": "Paint",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_rgbReq",
+        "g_rgbR",
+        "g_rgbG",
+        "g_rgbB"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.infinite_ammo",
+      "category": "weapons",
+      "label": "Infinite ammo",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wInfAmmo"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.no_reload",
+      "category": "weapons",
+      "label": "No reload",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wNoReload"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.explosive",
+      "category": "weapons",
+      "label": "Explosive bullets",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wExplosive"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.rapid",
+      "category": "weapons",
+      "label": "Rapid fire (hold R2)",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wRapid"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.one_shot",
+      "category": "weapons",
+      "label": "One shot kill",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wOneShot"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.give",
+      "category": "weapons",
+      "label": "Give weapon",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_weapReq",
+        "g_weapName"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "weapons.max_ammo",
+      "category": "weapons",
+      "label": "Max ammo",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_weapAct"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.teleport_waypoint",
+      "category": "teleport",
+      "label": "Teleport to waypoint",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_tpReq"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.objective",
+      "category": "teleport",
+      "label": "Teleport to objective",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_tpReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.forward",
+      "category": "teleport",
+      "label": "Teleport forward",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_tpReq",
+        "g_tpFwd"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.up",
+      "category": "teleport",
+      "label": "Teleport up",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_tpReq",
+        "g_tpUpAlt"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.save",
+      "category": "teleport",
+      "label": "Save current position",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_tpReq",
+        "g_tpHasSaved"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.saved",
+      "category": "teleport",
+      "label": "Teleport to saved position",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_tpReq",
+        "g_tpHasSaved"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "teleport.auto",
+      "category": "teleport",
+      "label": "Auto teleport to waypoint",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wTeleport"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.weather",
+      "category": "world",
+      "label": "Weather change",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_wxReq"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "world.hold_weather",
+      "category": "world",
+      "label": "Hold the picked weather",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_wxHold"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.freeze_time",
+      "category": "world",
+      "label": "Freeze time",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_tmFreeze"
+      ],
+      "evidence": "code-reference",
+      "live_enabled": false
+    },
+    {
+      "id": "world.hour",
+      "category": "world",
+      "label": "Hour",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_tmH",
+        "g_tmReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.minute",
+      "category": "world",
+      "label": "Minute",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_tmM",
+        "g_tmReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.storm",
+      "category": "world",
+      "label": "Lightning storm",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_lightStorm"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "world.wave",
+      "category": "world",
+      "label": "Wave height",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_wWave"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.model",
+      "category": "character",
+      "label": "Model Changer",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_mdlReq",
+        "g_mdlIdx"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.restore",
+      "category": "character",
+      "label": "Return to my character",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_mdlReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.soft_swap",
+      "category": "character",
+      "label": "Play the story as this model",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_mdlReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.outfit",
+      "category": "character",
+      "label": "Outfit Changer",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_ofReq",
+        "g_wdReq"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.save_outfit",
+      "category": "character",
+      "label": "Save current outfit here",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_ofpReq",
+        "g_ofpSlot"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.load_outfit",
+      "category": "character",
+      "label": "Load (model, then outfit)",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_ofpReq",
+        "g_ofpSlot"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.animations",
+      "category": "character",
+      "label": "Animations",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_anAsk",
+        "g_anScenario"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "character.stop_animation",
+      "category": "character",
+      "label": "Stop animation",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_anAsk"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "spawner.object",
+      "category": "spawner",
+      "label": "Object model name",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_spObjReq",
+        "g_spObjName"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "spawner.delete_objects",
+      "category": "spawner",
+      "label": "Delete all objects",
+      "kind": "action",
+      "candidate_symbols": [
+        "g_spCmd"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "spawner.freeze_objects",
+      "category": "spawner",
+      "label": "Freeze spawned objects",
+      "kind": "toggle",
+      "candidate_symbols": [
+        "g_spFreeze"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "spawner.animal",
+      "category": "spawner",
+      "label": "Spawn animal",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_spPedWant"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "spawner.bodyguard",
+      "category": "spawner",
+      "label": "Spawn bodyguard(s)",
+      "kind": "parameter",
+      "candidate_symbols": [],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    },
+    {
+      "id": "money.cash",
+      "category": "money",
+      "label": "Add cash",
+      "kind": "parameter",
+      "candidate_symbols": [
+        "g_moneyReq",
+        "g_moneyAmt"
+      ],
+      "evidence": "label-and-symbol",
+      "live_enabled": false
+    }
+  ]
+}
