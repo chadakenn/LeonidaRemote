@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.AndroidViewModel
@@ -67,7 +68,10 @@ class LeonidaApp : Application()
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             val model: AppModel = viewModel()
             LeonidaRoot(model)
@@ -532,19 +536,31 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun activateMod(mod: ModDefinition) {
         viewModelScope.launch {
             val ui = _ui.value
-            if (!mod.onWire || ui.simulator || ui.bridgeToken.isBlank() || ui.host.isBlank()) {
-                if (!mod.onWire && !ui.simulator) {
-                    edit { it.copy(modBanner = "Not in bridge protocol v1. Nothing was sent.") }
-                    return@launch
-                }
-                val status = if (mod.onWire) {
-                    val current = simulator.status().state[mod.id]
-                    simulator.execute(CommandEnvelope(mod.id, if (mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) current != true else null))
+            if (!mod.onWire) {
+                if (ui.simulator && mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) {
+                    val next = ui.modState[mod.id] != true
+                    buzz()
+                    edit {
+                        it.copy(
+                            modState = it.modState + (mod.id to next),
+                            modBanner = "Phone-only proposal. Nothing was transmitted.",
+                        )
+                    }
+                } else if (ui.simulator) {
+                    buzz()
+                    edit { it.copy(modBanner = "Phone-only proposal. Nothing was transmitted.") }
                 } else {
-                    simulator.status()
+                    edit { it.copy(modBanner = "Not in bridge protocol v1. Nothing was sent.") }
                 }
+                return@launch
+            }
+            if (ui.simulator || ui.bridgeToken.isBlank() || ui.host.isBlank()) {
+                val current = simulator.status().state[mod.id]
+                val status = simulator.execute(
+                    CommandEnvelope(mod.id, if (mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) current != true else null),
+                )
                 buzz()
-                edit { it.copy(modState = status.state, modBanner = bridgeMessage(status, true)) }
+                edit { it.copy(modState = mergedModState(it.modState, status.state), modBanner = bridgeMessage(status, true)) }
                 return@launch
             }
             val body = if (mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) {
@@ -559,7 +575,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             when (call) {
                 is dev.leonidaremote.bridge.BridgeCall.Confirmed -> {
                     buzz()
-                    edit { it.copy(modState = call.status.state, modBanner = bridgeMessage(call.status, false)) }
+                    edit { it.copy(modState = mergedModState(it.modState, call.status.state), modBanner = bridgeMessage(call.status, false)) }
                 }
                 is dev.leonidaremote.bridge.BridgeCall.Rejected -> edit {
                     it.copy(modBanner = "Bridge rejected the command (HTTP ${call.code}). ${call.message} State was not changed.")
@@ -574,14 +590,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun refreshBridge() {
         val ui = _ui.value
         if (ui.simulator || ui.bridgeToken.isBlank()) {
-            edit { it.copy(modState = simulator.status().state, modBanner = bridgeMessage(simulator.status(), true)) }
+            edit {
+                it.copy(
+                    modState = mergedModState(it.modState, simulator.status().state),
+                    modBanner = bridgeMessage(simulator.status(), true),
+                )
+            }
             return
         }
         viewModelScope.launch {
             val call = withContext(Dispatchers.IO) { bridge.status("http://${ui.host}:8765", ui.bridgeToken) }
             when (call) {
                 is dev.leonidaremote.bridge.BridgeCall.Confirmed -> edit {
-                    it.copy(modState = call.status.state, modBanner = bridgeMessage(call.status, false))
+                    it.copy(modState = mergedModState(it.modState, call.status.state), modBanner = bridgeMessage(call.status, false))
                 }
                 is dev.leonidaremote.bridge.BridgeCall.Rejected -> edit { it.copy(modBanner = "Status rejected (HTTP ${call.code}). ${call.message}") }
                 is dev.leonidaremote.bridge.BridgeCall.Transport -> edit { it.copy(modBanner = "Bridge did not answer. ${call.message}") }
@@ -597,6 +618,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun mods(): List<ModDefinition> = Catalog.all
+}
+
+private fun mergedModState(current: Map<String, Boolean>, wire: Map<String, Boolean>): Map<String, Boolean> {
+    val local = current.filterKeys { id -> Catalog.find(id)?.onWire != true }
+    return wire + local
 }
 
 private fun securePrefs(app: Application): SharedPreferences = try {

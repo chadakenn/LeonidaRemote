@@ -16,22 +16,44 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,25 +62,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import dev.leonidaremote.AppModel
 import dev.leonidaremote.Tab
 import dev.leonidaremote.bridge.Catalog
 import dev.leonidaremote.bridge.ModCategory
+import dev.leonidaremote.bridge.ModDefinition
+import dev.leonidaremote.bridge.ModKind
 import dev.leonidaremote.loader.ElfResidence
 import dev.leonidaremote.loader.Presence
 
-private val Bg = Color(0xFF07060E)
-private val Card = Color(0xFF141226)
-private val Purple = Color(0xFFC84BFF)
-private val Cyan = Color(0xFF3DFFF3)
-private val Muted = Color(0xFFB7B0D0)
-private val Warn = Color(0xFFFFC36B)
+private data class QuickAction(val id: String, val title: String, val subtitle: String, val icon: ImageVector)
+
+private val QuickActions = listOf(
+    QuickAction("player.god", "God Mode", "Invincibility for your player.", Icons.Outlined.Shield),
+    QuickAction("player.never_wanted", "Never Wanted", "Prevent police from seeking you.", Icons.Outlined.Star),
+    QuickAction("player.super_jump", "Super Jump", "Jump much higher than normal.", Icons.AutoMirrored.Outlined.DirectionsRun),
+    QuickAction("vehicle.god", "Vehicle God Mode", "Make your current vehicle indestructible.", Icons.Outlined.DirectionsCar),
+    QuickAction("world.teleport_waypoint", "Teleport to Waypoint", "Instantly move your player to the set waypoint.", Icons.Outlined.LocationOn),
+)
+
+private val QuickIds = QuickActions.map { it.id }.toSet()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,29 +108,30 @@ fun LeonidaRoot(model: AppModel) {
     val importLog = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) model.research.importLog(uri)
     }
+    val density = LocalDensity.current
+    val keyboardOpen = WindowInsets.ime.getBottom(density) > 0
     MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Cyan, background = Bg, surface = Card)) {
-        Column(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF120818), Bg))).padding(16.dp),
-        ) {
-            Text("LEONIDA", color = Cyan, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 12.sp)
-            Text("Remote", color = Color.White, fontWeight = FontWeight.Black, fontSize = 28.sp)
-            Text(ui.banner, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                Tab.entries.forEach { tab ->
-                    FilterChip(selected = ui.tab == tab, onClick = { model.setTab(tab) }, label = { Text(tab.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 11.sp) })
+        Box(Modifier.fillMaxSize().background(Bg)) {
+            Column(Modifier.fillMaxSize()) {
+                LeonidaHeader(ui.simulator) { model.setSimulator(!ui.simulator) }
+                Box(Modifier.weight(1f).fillMaxWidth().imePadding().padding(bottom = if (keyboardOpen) 0.dp else 88.dp)) {
+                    when (ui.tab) {
+                        Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
+                        Tab.DASHBOARD -> DashboardPage(model, ui)
+                        Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) })
+                        Tab.MODS -> ModsPage(model, ui)
+                        Tab.UPDATES -> UpdatePage(model, ui)
+                        Tab.RESEARCH -> ResearchPage(model) { importLog.launch(it) }
+                        Tab.SETTINGS -> SettingsPage(model, ui)
+                    }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f)) {
-                when (ui.tab) {
-                    Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
-                    Tab.DASHBOARD -> DashboardPage(model, ui)
-                    Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) })
-                    Tab.MODS -> ModsPage(model, ui)
-                    Tab.UPDATES -> UpdatePage(model, ui)
-                    Tab.RESEARCH -> ResearchPage(model) { importLog.launch(it) }
-                    Tab.SETTINGS -> SettingsPage(model, ui)
-                }
+            if (!keyboardOpen) {
+                LeonidaBottomBar(
+                    ui.tab,
+                    { model.setTab(it) },
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().requiredHeight(84.dp),
+                )
             }
         }
     }
@@ -103,11 +139,20 @@ fun LeonidaRoot(model: AppModel) {
 
 @Composable
 private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PageHeading(Icons.Outlined.Settings, "Setup")
+        Text(ui.banner, color = Muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonButton("Research", { model.setTab(Tab.RESEARCH) })
+            GhostButton("Settings", { model.setTab(Tab.SETTINGS) })
+        }
         Section("1 · Console") {
-            OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 LAN address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 LAN address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             Text("Confirm the address before any probe. Discovery does not replace that confirmation.", color = Muted, fontSize = 12.sp)
-            Button(onClick = model::confirmAndProbe, enabled = !ui.busy) { Text(if (ui.busy) "Working" else "Confirm and probe") }
+            NeonButton(if (ui.busy) "Working" else "Confirm and probe", model::confirmAndProbe, enabled = !ui.busy)
         }
         Section("2 · Checklist") {
             if (ui.checklist.isEmpty()) Text("No probe yet.", color = Muted)
@@ -124,11 +169,8 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             }
         }
         Section("3 · Install plan") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(ui.storeElfldr, model::setStoreElfldr)
-                Text("Also store the pinned elfldr build. It is not launched.", color = Color.White)
-            }
-            Button(onClick = importLeonida) { Text("Import Leonida ELF") }
+            CheckRow("Also store the pinned elfldr build. It is not launched.", ui.storeElfldr, model::setStoreElfldr)
+            NeonButton("Import Leonida ELF", importLeonida)
             ui.phoneLeonida?.let { Text("${it.name} · ${it.size} bytes · ${it.sha256}", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             ui.plan?.steps?.forEach { step ->
                 Text("${step.action} · ${step.id.name}", color = Purple, fontWeight = FontWeight.SemiBold)
@@ -139,33 +181,32 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
                 }
             }
             ui.plan?.blockedReason?.let { Text(it, color = Warn) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(ui.planConfirmed, model::setPlanConfirmed)
-                Text("I confirm these transfers. Do not launch Leonida.", color = Color.White)
-            }
-            Button(onClick = model::runConfirmedPlan, enabled = ui.planConfirmed && !ui.busy, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-                Text("Run confirmed plan")
-            }
-            if (ui.busy) Button(onClick = model::cancelTransfer) { Text("Cancel transfer") }
+            CheckRow("I confirm these transfers. Do not launch Leonida.", ui.planConfirmed, model::setPlanConfirmed)
+            NeonButton("Run confirmed plan", model::runConfirmedPlan, enabled = ui.planConfirmed && !ui.busy)
+            if (ui.busy) GhostButton("Cancel transfer", model::cancelTransfer)
             ui.progress?.let { Text(it, color = Cyan) }
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
 private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PageHeading(Icons.Outlined.GridView, "Dashboard")
+        ConnectionCard(ui) { connect(model, ui) }
         Section("Quick launch") {
             Text("Foreground game: ${ui.debugger?.foregroundName ?: "not reported"} · ${ui.debugger?.foregroundTitle ?: ""}", color = Muted)
             Text("Story-mode control is a separate confirmation. Seeing a game does not enable Leonida.", color = Warn, fontSize = 12.sp)
             CheckRow("ps5debug is running (this app cannot detect that by itself)", ui.ps5debugAck, model::setDebugAck)
             CheckRow("I can control the character in story mode", ui.storyReady, model::setStory)
             CheckRow("Other game patches are off. Their absence is not detected.", ui.patchAck, model::setPatchAck)
-            Button(onClick = model::launchDebugger, enabled = !ui.busy) { Text("Launch ps5debug explicitly") }
-            Button(onClick = model::launchLeonida, enabled = !ui.busy && ui.storyReady && ui.ps5debugAck && ui.patchAck) {
-                Text("Launch Leonida")
-            }
-            if (ui.busy) Button(onClick = model::cancelTransfer) { Text("Cancel") }
+            NeonButton("Launch ps5debug explicitly", model::launchDebugger, enabled = !ui.busy)
+            NeonButton("Launch Leonida", model::launchLeonida, enabled = !ui.busy && ui.storyReady && ui.ps5debugAck && ui.patchAck)
+            if (ui.busy) GhostButton("Cancel", model::cancelTransfer)
             if (ui.residence == ElfResidence.PHONE_STORAGE && ui.sawPhoneBytes) {
                 CheckRow("I confirm another phone transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
             }
@@ -173,7 +214,7 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text("Quick actions stay on this phone until a bridge confirms them.", color = Muted, fontSize = 12.sp)
             val quick = ui.favorites.mapNotNull { Catalog.find(it) }.ifEmpty { ui.quickSlots.mapNotNull { Catalog.find(it) } }
             quick.forEach { mod ->
-                Button(onClick = { model.activateMod(mod) }, enabled = !ui.busy) { Text(mod.title) }
+                NeonButton(mod.title, { model.activateMod(mod) }, enabled = !ui.busy)
             }
         }
         Section("Debugger") {
@@ -181,31 +222,48 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(d?.detail ?: "No read-only debugger query yet.", color = Color.White)
             d?.firmwareLabel?.let { Text("Firmware reported $it", color = Cyan) }
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        PageHeading(Icons.Outlined.Code, "Payloads")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(ui.residence == ElfResidence.PS5_STORAGE, { model.setResidence(ElfResidence.PS5_STORAGE) }, { Text("PS5 storage") })
-            FilterChip(ui.residence == ElfResidence.PHONE_STORAGE, { model.setResidence(ElfResidence.PHONE_STORAGE) }, { Text("Phone") })
+            FilterChip(
+                ui.residence == ElfResidence.PS5_STORAGE,
+                { model.setResidence(ElfResidence.PS5_STORAGE) },
+                { Text("PS5 storage") },
+                colors = chipColors(),
+            )
+            FilterChip(
+                ui.residence == ElfResidence.PHONE_STORAGE,
+                { model.setResidence(ElfResidence.PHONE_STORAGE) },
+                { Text("Phone") },
+                colors = chipColors(),
+            )
         }
-        Text("PS5 storage is preferred after you configure Payload Manager. Phone mode sends the ELF to port ${ui.loaderPort} and does not prove the loader protocol.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        Text(
+            "PS5 storage is preferred after you configure Payload Manager. Phone mode sends the ELF to port ${ui.loaderPort} and does not prove the loader protocol.",
+            color = Muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = importLeonida) { Text("Import Leonida") }
-            Button(onClick = importDebug) { Text("Import debugger") }
+            NeonButton("Import Leonida", importLeonida)
+            GhostButton("Import debugger", importDebug)
         }
         if (ui.residence == ElfResidence.PHONE_STORAGE && ui.sawPhoneBytes) {
             CheckRow("Confirm a second phone send. The first one is not retried by itself.", ui.phoneResendAck, model::setPhoneResendAck)
         }
         ui.progress?.let { Text(it, color = Cyan, modifier = Modifier.padding(top = 6.dp)) }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ui.payloads, key = { it.launchIdentity ?: it.filename }) { payload ->
                 val selected = payload.launchIdentity == ui.selectedIdentity
                 Column(
-                    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(16.dp)).border(1.dp, if (selected) Cyan else Color(0xFF3A3458), RoundedCornerShape(16.dp)).clickable { payload.launchIdentity?.let(model::selectPayload) }.padding(12.dp),
+                    Modifier.fillMaxWidth().background(CardRaised, RoundedCornerShape(16.dp)).border(1.dp, if (selected) Cyan else Line, RoundedCornerShape(16.dp)).clickable { payload.launchIdentity?.let(model::selectPayload) }.padding(12.dp),
                 ) {
                     Text(payload.label, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(payload.launchIdentity ?: "No identity", color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -220,49 +278,161 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var category by remember { mutableStateOf<ModCategory?>(null) }
-    Column(Modifier.fillMaxSize()) {
-        Text(ui.modBanner, color = Muted, fontSize = 12.sp)
-        OutlinedTextField(ui.query, model::setQuery, label = { Text("Search mods") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(category == null, { category = null }, { Text("All") })
-            ModCategory.entries.forEach { entry ->
-                FilterChip(category == entry, { category = entry }, { Text(entry.name.lowercase().replaceFirstChar { it.uppercase() }) })
+    val featured = QuickActions.mapNotNull { action -> Catalog.find(action.id)?.let { action to it } }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Column(Modifier.padding(horizontal = 14.dp)) {
+                ConnectionCard(ui) { connect(model, ui) }
             }
-            FilterChip(false, { model.setQuery(if (ui.query == "fav:") "" else "fav:") }, { Text("Favorites ${ui.favorites.size}") })
         }
-        Button(onClick = model::refreshBridge) { Text("Refresh bridge status") }
-        LazyColumn(Modifier.weight(1f)) {
-            items(
-                model.mods().filter { mod ->
-                    (category == null || mod.category == category) &&
-                        (if (ui.query.startsWith("fav:")) mod.id in ui.favorites else ui.query.isBlank() || mod.title.contains(ui.query, true) || mod.id.contains(ui.query, true))
-                },
-            ) { mod ->
-                val on = ui.modState[mod.id] == true
-                val favorite = mod.id in ui.favorites
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Card, RoundedCornerShape(16.dp)).clickable { model.activateMod(mod) }.padding(12.dp),
-                ) {
-                    Text(mod.title, color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(mod.id, color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                    Text(if (mod.onWire) "Protocol v1" else "Phone only · not sent", color = if (on) Cyan else Muted, fontSize = 12.sp)
-                    Text(mod.detail, color = Muted, fontSize = 12.sp)
-                    Text(
-                        if (favorite) "Unpin favorite" else "Pin favorite",
-                        color = Purple,
-                        modifier = Modifier.clickable { model.toggleFavorite(mod.id) }.padding(top = 4.dp),
-                    )
-                }
+        item {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Person, contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
+                Text("Player Mods", color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, modifier = Modifier.padding(start = 8.dp))
+                Box(
+                    Modifier.padding(start = 10.dp, top = 8.dp).weight(1f).height(3.dp).background(
+                        Brush.horizontalGradient(listOf(Purple, Color.Transparent)),
+                    ),
+                )
             }
+        }
+        item {
+            Text("Quick Actions", color = Color(0xFFC4BED6), fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 16.dp, top = 2.dp))
+            Text(ui.modBanner, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp))
+        }
+        items(featured, key = { it.second.id }) { (action, mod) ->
+            QuickRow(action, mod, ui.modState[mod.id] == true, mod.id in ui.favorites, { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
+        }
+        item {
+            Column(Modifier.padding(horizontal = 14.dp)) {
+                Text("More controls", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("Search, categories, and favorites stay here. A row is not a console result.", color = Muted, fontSize = 12.sp)
+                OutlinedTextField(ui.query, model::setQuery, label = { Text("Search mods") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, colors = fieldColors())
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(category == null, { category = null }, { Text("All") }, colors = chipColors())
+                    ModCategory.entries.forEach { entry ->
+                        FilterChip(category == entry, { category = entry }, { Text(entry.name.lowercase().replaceFirstChar { it.uppercase() }) }, colors = chipColors())
+                    }
+                    FilterChip(ui.query == "fav:", { model.setQuery(if (ui.query == "fav:") "" else "fav:") }, { Text("Favorites ${ui.favorites.size}") }, colors = chipColors())
+                }
+                NeonButton("Refresh bridge status", model::refreshBridge, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        items(
+            model.mods().filter { mod ->
+                mod.id !in QuickIds &&
+                    (category == null || mod.category == category) &&
+                    (if (ui.query.startsWith("fav:")) mod.id in ui.favorites else ui.query.isBlank() || mod.title.contains(ui.query, true) || mod.id.contains(ui.query, true))
+            },
+            key = { it.id },
+        ) { mod ->
+            MoreRow(mod, ui.modState[mod.id] == true, mod.id in ui.favorites, { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
         }
     }
 }
 
 @Composable
+private fun QuickRow(
+    action: QuickAction,
+    mod: ModDefinition,
+    on: Boolean,
+    favorite: Boolean,
+    onActivate: () -> Unit,
+    onFavorite: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).background(CardRaised, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF322C4E), RoundedCornerShape(18.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            IconWell(action.icon)
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Icon(
+                    if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                    contentDescription = if (favorite) "Unpin favorite" else "Pin favorite",
+                    tint = if (favorite) Purple else Color(0x66E4D4FF),
+                    modifier = Modifier.size(12.dp).align(Alignment.TopEnd).clickable(onClick = onFavorite),
+                )
+            }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(action.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(action.subtitle, color = Color(0xFF9A93B0), fontSize = 12.sp, maxLines = 2)
+        }
+        if (mod.kind == ModKind.TOGGLE) {
+            Switch(checked = on, onCheckedChange = { onActivate() }, colors = cyanSwitchColors())
+        } else {
+            TeleportButton(onActivate)
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, onActivate: () -> Unit, onFavorite: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).background(CardRaised, RoundedCornerShape(18.dp)).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconWell(iconFor(mod.category))
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(mod.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(mod.detail, color = Muted, fontSize = 12.sp)
+            Text(if (mod.onWire) "Protocol v1" else "Phone only · not sent", color = if (on) Cyan else Muted, fontSize = 11.sp)
+        }
+        IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
+            Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Unpin favorite" else "Pin favorite", tint = if (favorite) Purple else Muted, modifier = Modifier.size(18.dp))
+        }
+        if (mod.kind == ModKind.TOGGLE) {
+            Switch(checked = on, onCheckedChange = { onActivate() }, colors = cyanSwitchColors())
+        } else {
+            NeonButton("Run", onActivate)
+        }
+    }
+}
+
+@Composable
+private fun IconWell(icon: ImageVector) {
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF5A348C), Color(0xFF2A1848)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color(0xFFE4D4FF), modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun TeleportButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFFB14CFF), PurpleDeep))).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Text("Teleport", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+private fun iconFor(category: ModCategory): ImageVector = when (category) {
+    ModCategory.PLAYER -> Icons.Outlined.Shield
+    ModCategory.VEHICLES -> Icons.Outlined.DirectionsCar
+    ModCategory.WEAPONS -> Icons.Outlined.Star
+    ModCategory.TELEPORTATION -> Icons.Outlined.LocationOn
+    ModCategory.WORLD -> Icons.Outlined.GridView
+}
+
+@Composable
 private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PageHeading(Icons.Outlined.Download, "Updates")
         CheckRow("Menu is in use", ui.menuInUse, model::setMenuInUse)
-        Button(onClick = model::refreshUpdates) { Text("Check pinned updates") }
+        NeonButton("Check pinned updates", model::refreshUpdates)
         if (ui.offers.isEmpty()) Text("No offers loaded. A check does not download or launch anything.", color = Muted)
         ui.offers.forEach { offer ->
             Section(offer.kind.name) {
@@ -271,12 +441,15 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
                 Text(offer.available.sourcePage, color = Cyan, fontSize = 11.sp)
                 Text(offer.available.license, color = Muted, fontSize = 11.sp)
                 if (offer.kind == dev.leonidaremote.loader.UpdateKind.PINNED_UPDATE || offer.kind == dev.leonidaremote.loader.UpdateKind.ROLLBACK) {
-                    Button(onClick = { model.applyOffer(offer) }, enabled = !ui.busy && !ui.menuInUse && !ui.storyReady) {
-                        Text(if (offer.kind.name == "ROLLBACK") "Keep both and store older pin" else "Download and store pin")
-                    }
+                    NeonButton(
+                        if (offer.kind.name == "ROLLBACK") "Keep both and store older pin" else "Download and store pin",
+                        { model.applyOffer(offer) },
+                        enabled = !ui.busy && !ui.menuInUse && !ui.storyReady,
+                    )
                 }
             }
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -284,40 +457,59 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var managerPort by remember(ui.managerPort) { mutableStateOf(ui.managerPort.toString()) }
     var loaderPort by remember(ui.loaderPort) { mutableStateOf(ui.loaderPort.toString()) }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PageHeading(Icons.Outlined.Settings, "Settings")
+        GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Simulator", color = Color.White, modifier = Modifier.weight(1f))
-            Switch(ui.simulator, model::setSimulator)
+            Switch(ui.simulator, model::setSimulator, colors = cyanSwitchColors())
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Haptics", color = Color.White, modifier = Modifier.weight(1f))
-            Switch(ui.haptics, model::setHaptics)
+            Switch(ui.haptics, model::setHaptics, colors = cyanSwitchColors())
         }
-        OutlinedTextField(ui.bridgeToken, model::setToken, label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(managerPort, { managerPort = it }, label = { Text("Payload Manager port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(loaderPort, { loaderPort = it }, label = { Text("ELF loader port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Button(onClick = {
+        OutlinedTextField(ui.bridgeToken, model::setToken, label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        OutlinedTextField(managerPort, { managerPort = it }, label = { Text("Payload Manager port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+        OutlinedTextField(loaderPort, { loaderPort = it }, label = { Text("ELF loader port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+        NeonButton("Save ports", {
             model.setManagerPort(managerPort)
             model.setLoaderPort(loaderPort)
-        }) { Text("Save ports") }
+        })
         Text("Bridge port stays 8765. Cleartext HTTP is for a trusted isolated LAN. Do not port-forward these services. Payload Manager's browser header is not a password. The pairing token is stored with encrypted preferences when the device keystore allows it.", color = Muted, fontSize = 12.sp)
         Text("Story-mode confirmation is forgotten when the app process ends and never launches Leonida by itself. Discovery does not replace confirming the address.", color = Warn, fontSize = 12.sp)
         Text("Favorites: ${ui.favorites.size}. Quick actions: ${ui.quickSlots.joinToString()}", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
     }
 }
 
-@Composable
-private fun Section(title: String, body: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(18.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, color = Purple, fontWeight = FontWeight.Bold)
-        body()
+private fun connect(model: AppModel, ui: dev.leonidaremote.AppUi) {
+    if (ui.simulator || ui.host.isBlank() || !ui.hostConfirmed) {
+        model.setTab(Tab.SETUP)
+    } else {
+        model.confirmAndProbe()
     }
 }
 
 @Composable
 private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked, onChange)
+        Checkbox(
+            checked,
+            onChange,
+            colors = CheckboxDefaults.colors(checkedColor = PurpleDeep, uncheckedColor = Muted, checkmarkColor = Color.White),
+        )
         Text(label, color = Color.White, fontSize = 13.sp)
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = Card,
+    labelColor = Muted,
+    selectedContainerColor = PurpleDeep,
+    selectedLabelColor = Color.White,
+)

@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
@@ -23,18 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.leonidaremote.AppModel
+import dev.leonidaremote.Tab
 
-private val Card = Color(0xFF141226)
-private val Purple = Color(0xFFC84BFF)
-private val Cyan = Color(0xFF3DFFF3)
-private val Muted = Color(0xFFB7B0D0)
-private val Warn = Color(0xFFFFC36B)
+private val CardShape = RoundedCornerShape(16.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,23 +42,25 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
     val categories = listOf("all") + (ui.catalog?.features?.map { it.category }?.distinct().orEmpty())
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Text(ui.banner, color = Muted, fontSize = 13.sp)
+            PageHeading(Icons.Outlined.Science, "Research")
+            GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
+            Text(ui.banner, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Read-only diagnostics. No memory writes. menu_identified and hook activity do not enable mods.", color = Warn, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Button(onClick = model.research::identifyMenu, enabled = !ui.busy) { Text("Identify menu") }
-                Button(onClick = model.research::sampleReadiness, enabled = !ui.busy) { Text("Sample readiness") }
+                NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
+                NeonButton("Sample readiness", model.research::sampleReadiness, enabled = !ui.busy)
             }
             ui.locate?.let { Text("Locator ${it.status}. match=${it.menuFingerprintMatch}. adapter_ready=${it.adapterReady}.", color = Color.White) }
             ui.readiness?.let { Text("Readiness ${it.status}. hooks=${it.hookActivityObserved}. live_enabled=${it.liveEnabled}.", color = Color.White) }
             Text("God mode observation: ${ui.sync.status}. requested=${ui.sync.requested}. tracked=${ui.sync.tracked}. effect=${ui.sync.observedGameEffect}.", color = Cyan, fontSize = 13.sp)
             Text("Stale or unknown is not OFF. Tracked state is not verified invulnerability.", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy) { Text("Import loader.log") }
-                Button(onClick = model.research::observeGodMode, enabled = !ui.busy) { Text("Observe God mode") }
+                NeonButton("Import loader.log", { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy)
+                NeonButton("Observe God mode", model.research::observeGodMode, enabled = !ui.busy)
             }
             ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
         }
@@ -70,7 +71,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
         }
         items(model.research.specs(), key = { "spec-${it.id}" }) { spec ->
             Column(
-                Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).clickable { model.research.simulate(spec) }.padding(10.dp),
+                Modifier.fillMaxWidth().background(Card, CardShape).border(1.dp, Line, CardShape).clickable { model.research.simulate(spec) }.padding(10.dp),
             ) {
                 Text(spec.id, color = Color.White, fontWeight = FontWeight.Bold)
                 Text(
@@ -88,7 +89,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
         item {
             Text("Static catalog", color = Purple, fontWeight = FontWeight.Bold)
             Text("Preview metadata from the pinned v0.3 beta profile. Rows cannot be executed.", color = Muted, fontSize = 12.sp)
-            OutlinedTextField(ui.query, model.research::setQuery, label = { Text("Search catalog") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(ui.query, model.research::setQuery, label = { Text("Search catalog") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 categories.forEach { category ->
                     FilterChip(ui.category == category, { model.research.setCategory(category) }, { Text(category, fontSize = 11.sp) })
@@ -96,7 +97,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
             }
         }
         items(model.research.features(), key = { it.id }) { feature ->
-            Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).padding(10.dp)) {
+            Column(Modifier.fillMaxWidth().background(Card, CardShape).border(1.dp, Line, CardShape).padding(10.dp)) {
                 Text(feature.label, color = Color.White, fontWeight = FontWeight.Bold)
                 Text("${feature.id} · ${feature.kind} · ${feature.category}", color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                 Text("live_enabled=${feature.liveEnabled}. evidence=${feature.evidence}.", color = if (feature.liveEnabled) Warn else Muted, fontSize = 12.sp)
