@@ -64,6 +64,10 @@ class SavedSettings private constructor(private val values: Map<String, JsonElem
         return SavedSettings(updated.toMap())
     }
 
+    /** Preserve unknown console keys when preparing a preset for transfer. */
+    fun withUnknownFrom(original: SavedSettings): SavedSettings =
+        SavedSettings(values + original.values.filterKeys { it !in SavedSettingsSchema.keys })
+
     fun export(): String = Json { prettyPrint = true }
         .encodeToString(JsonObject.serializer(), JsonObject(values.toSortedMap())) + "\n"
 

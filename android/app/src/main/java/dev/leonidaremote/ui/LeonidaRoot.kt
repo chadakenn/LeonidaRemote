@@ -389,7 +389,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
     if (savedSettings) {
-        SavedSettingsPage { savedSettings = false }
+        SavedSettingsPage(ui.host, ui.hostConfirmed) { savedSettings = false }
         return
     }
     if (studio != StudioPage.NONE) {
