@@ -114,6 +114,9 @@ fun LeonidaRoot(model: AppModel) {
     val importDebug = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) model.importDebugger(uri)
     }
+    val uploadElf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) model.uploadSelectedElf(uri)
+    }
     val importLog = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) model.research.importLog(uri)
     }
@@ -156,7 +159,7 @@ fun LeonidaRoot(model: AppModel) {
                     when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
                         Tab.DASHBOARD -> DashboardPage(model, ui)
-                        Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) })
+                        Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) }, { uploadElf.launch(arrayOf("*/*")) })
                         Tab.MODS -> ModsPage(model, ui)
                         Tab.UPDATES -> UpdatePage(model, ui)
                         Tab.RESEARCH -> ResearchPage(model) { importLog.launch(it) }
@@ -287,9 +290,13 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit) {
+private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         PageHeading(Icons.Outlined.Code, "Payloads")
+        NeonButton(if (ui.uploading) "Uploading…" else "Upload ELF to PS5", uploadElf, enabled = !ui.busy)
+        Text("Choose a file to store on your PS5. Existing files are kept. Upload does not launch the file.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
+        ui.uploadMessage?.let { Text(it, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+        if (!ui.hostConfirmed) GhostButton("Connect PS5", { model.setTab(Tab.SETUP) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 ui.residence == ElfResidence.PS5_STORAGE,
@@ -311,8 +318,8 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             modifier = Modifier.padding(vertical = 8.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonButton("Import Leonida", importLeonida)
-            GhostButton("Import debugger", importDebug)
+            NeonButton("Import Leonida", importLeonida, enabled = !ui.busy)
+            GhostButton("Import debugger", importDebug, enabled = !ui.busy)
         }
         ui.phoneLeonida?.let { Text("Imported on phone: ${it.name}", color = Cyan, fontSize = 12.sp) }
         ui.phoneDebugger?.let { Text("Imported on phone: ${it.name}", color = Cyan, fontSize = 12.sp) }
