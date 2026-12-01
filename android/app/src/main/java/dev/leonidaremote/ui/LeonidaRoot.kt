@@ -387,6 +387,11 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var category by remember { mutableStateOf<ModCategory?>(null) }
     var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
+    var savedSettings by remember { mutableStateOf(false) }
+    if (savedSettings) {
+        SavedSettingsPage { savedSettings = false }
+        return
+    }
     if (studio != StudioPage.NONE) {
         when (studio) {
             StudioPage.CHARACTER -> CharacterStudioPage { studio = StudioPage.NONE }
@@ -429,6 +434,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
                     NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
                     NeonButton("All menus", { studio = StudioPage.MENU }, Modifier.weight(1f))
                 }
+                NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
             }
         }
         item {
