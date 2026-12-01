@@ -1,3 +1,5 @@
+![LeonidaRemote city skyline and car header](android/app/src/main/res/drawable-nodpi/header_city.jpg)
+
 # LeonidaRemote
 
 **An independent Android companion for the original Leonida PS5 story-mode mod menu.**
