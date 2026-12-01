@@ -151,12 +151,13 @@ fun LeonidaRoot(model: AppModel) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Cyan, background = Bg, surface = Card)) {
         Box(Modifier.fillMaxSize().background(Bg)) {
             Column(Modifier.fillMaxSize()) {
-                LeonidaHeader(collapsePx.floatValue / collapseMax)
+                LeonidaHeader(if (ui.managerOpen) 1f else collapsePx.floatValue / collapseMax)
                 Box(
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    when (ui.tab) {
+                    if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
+                    else when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
                         Tab.DASHBOARD -> DashboardPage(model, ui)
                         Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) }, { uploadElf.launch(arrayOf("*/*")) })
@@ -263,6 +264,7 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         var advanced by remember { mutableStateOf(false) }
         PageHeading(Icons.Outlined.GridView, "Dashboard")
         ConnectionCard(ui) { connect(model, ui) }
+        NeonButton("Payload Manager", model::openManager, enabled = !ui.busy && !ui.discovering)
         Section("Automatic startup") {
             Text(startupLabel(ui), color = Color.White)
             ui.progress?.let { Text(it, color = Cyan, fontSize = 12.sp) }
@@ -307,6 +309,7 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         PageHeading(Icons.Outlined.Code, "Payloads")
+        NeonButton("Open Payload Manager", model::openManager, enabled = !ui.busy && !ui.discovering)
         NeonButton(if (ui.uploading) "Uploading…" else "Upload ELF to PS5", uploadElf, enabled = !ui.busy)
         Text("Choose a file to store on your PS5. Existing files are kept. Upload does not launch the file.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
         ui.uploadMessage?.let { Text(it, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp)) }
