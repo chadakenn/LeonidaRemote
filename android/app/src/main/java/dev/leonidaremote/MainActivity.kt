@@ -340,17 +340,49 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     fun setToken(value: String) = edit { it.copy(bridgeToken = value.trim()) }
     fun setQuery(value: String) = edit { it.copy(query = value) }
-    fun setTab(tab: Tab) = edit { it.copy(tab = tab, managerOpen = false) }
+    fun setTab(tab: Tab) {
+        val leavingManager = _ui.value.managerOpen
+        edit { it.copy(tab = tab, managerOpen = false) }
+        if (leavingManager) refreshManagerInventory()
+    }
 
     fun openManager() {
         if (_ui.value.busy || _ui.value.discovering) return
         edit { it.copy(tab = Tab.PAYLOADS, managerOpen = true) }
     }
 
-    fun closeManager() {
-        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = false) }
-        // The official dashboard may have changed stored payloads.
-        // Force a fresh inventory on the next explicit refresh/startup check.
+    fun closeManager() = setTab(Tab.PAYLOADS)
+
+    fun refreshManagerInventory() {
+        val current = _ui.value
+        if (current.busy || current.discovering || !current.hostConfirmed) return
+        edit { it.copy(busy = true, plan = null, planConfirmed = false, banner = "Refreshing stored payloads…") }
+        work = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    coordinator.listStored(current.host, current.managerPort)
+                }
+                edit {
+                    if (it.host != current.host || !it.hostConfirmed) return@edit it
+                    if (result is LoaderCoordinator.Listed) {
+                        val items = result.inventory.items
+                        it.copy(
+                            payloads = items,
+                            selectedIdentity = it.selectedIdentity?.takeIf { id -> items.any { item -> item.launchIdentity == id } },
+                            banner = "Payload list refreshed.",
+                        )
+                    } else {
+                        it.copy(payloads = emptyList(), selectedIdentity = null, banner = result.detail)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                edit { it.copy(payloads = emptyList(), selectedIdentity = null, banner = "Could not refresh stored payloads.") }
+            } finally {
+                edit { it.copy(busy = false) }
+            }
+        }
     }
     fun setSimulator(on: Boolean) {
         edit { it.copy(simulator = on, modBanner = if (on) "Demo mode. These switches stay on this phone." else "LAN mode. A switch still waits for confirmation before anything changes.", startupDetail = if (on) "Demo mode stays on this phone. Startup does not contact the PS5." else it.startupDetail) }
