@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Intent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +43,7 @@ private val CardShape = RoundedCornerShape(16.dp)
 fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
     val ui by model.research.ui.collectAsState()
     val context = LocalContext.current
+    var technical by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val categories = listOf("all") + (ui.catalog?.features?.map { it.category }?.distinct().orEmpty())
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -57,10 +59,11 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                 NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
                 NeonButton("Check readiness", model.research::sampleReadiness, enabled = !ui.busy)
             }
-            ui.locate?.let { Text("Menu check: ${it.status}. A match does not change the game.", color = Color.White) }
-            ui.readiness?.let { Text("Readiness: ${it.status}. Live controls stay off.", color = Color.White) }
-            Text("God mode observation: ${ui.sync.status}. requested=${ui.sync.requested}. tracked=${ui.sync.tracked}. effect=${ui.sync.observedGameEffect}.", color = Cyan, fontSize = 13.sp)
-            Text("Stale or unknown is not OFF. Tracked state is not verified invulnerability.", color = Muted, fontSize = 12.sp)
+            ui.locate?.let { Text(if (it.status == "menu_identified") "Leonida identified" else "Menu check: ${it.status.replace('_', ' ')}", color = Color.White) }
+            ui.readiness?.let { Text(if (it.status == "hook_activity_observed") "Game hooks verified" else "Readiness: ${it.status.replace('_', ' ')}", color = Color.White) }
+            Text("God Mode state: ${ui.sync.status}", color = Cyan, fontSize = 13.sp)
+            if (technical) Text("Requested: ${ui.sync.requested} · Tracked: ${ui.sync.tracked} · Effect: ${ui.sync.observedGameEffect}", color = Muted, fontSize = 12.sp)
+            Text("Unknown state does not mean God Mode is off.", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NeonButton("Import loader.log", { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy)
                 NeonButton("Read God Mode", model.research::observeGodMode, enabled = !ui.busy)
@@ -68,7 +71,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
             ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             Text("God Mode validation", color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
             Text(ui.validationDetail, color = Color.White, fontSize = 13.sp)
-            Text("Result: ${ui.validationStatus}. This does not enable live controls.", color = Muted, fontSize = 12.sp)
+            Text("Result: ${ui.validationStatus.replace('_', ' ')}", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 NeonButton("Record state", model.research::recordValidationStage, enabled = !ui.busy)
                 GhostButton("Reset", model.research::resetValidation, enabled = !ui.busy)
@@ -83,6 +86,8 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                 }, modifier = Modifier.padding(top = 6.dp))
             }
         }
+        item { GhostButton(if (technical) "Hide technical data" else "Show technical data", { technical = !technical }) }
+        if (technical) {
         item {
             Text("Static catalog", color = Purple, fontWeight = FontWeight.Bold)
             Text("Preview metadata from the pinned v0.3 beta profile. Rows cannot be executed.", color = Muted, fontSize = 12.sp)
@@ -135,6 +140,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                 val names = if (klass.staticNames.isEmpty()) "no static names" else klass.staticNames.joinToString()
                 Text("$names. ${klass.runtimeNamesPending} runtime names pending and not invented.", color = Muted, fontSize = 12.sp)
             }
+        }
         }
     }
 }
