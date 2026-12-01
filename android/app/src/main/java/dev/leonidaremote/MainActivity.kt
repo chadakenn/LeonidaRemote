@@ -51,6 +51,7 @@ import androidx.security.crypto.MasterKeys
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import dev.leonidaremote.loader.decideStartup
 import dev.leonidaremote.loader.lanRefusal
 import dev.leonidaremote.loader.matchPayload
@@ -184,7 +185,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     )
 
     private fun edit(block: (AppUi) -> AppUi) {
-        _ui.value = block(_ui.value)
+        _ui.update(block)
     }
 
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
@@ -258,6 +259,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val host = _ui.value.host
         if (host.isBlank()) {
             edit { it.copy(banner = "Enter the console address first. Nothing was contacted.") }
+            return
+        }
+        if (startupJob?.isActive == true && _ui.value.hostConfirmed) {
+            edit { it.copy(banner = "Automatic startup is already checking the console. See Dashboard for the latest result.") }
             return
         }
         edit { it.copy(hostConfirmed = true, busy = true, banner = "Checking $host. This probe does not send an ELF. Startup may launch Leonida after the checks pass.") }
@@ -370,13 +375,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         break
                     }
                     StartupAction.OFFLINE -> break
-                    else -> delay(3_000)
+                    else -> delay(5_000)
                 }
                 if (action == StartupAction.LAUNCH) delay(3_000)
             }
         }
     }
 
+    @Synchronized
     private fun gatherStartup(): GatheredStartup {
         val ui = _ui.value
         ensurePhoneLeonida()
@@ -449,7 +455,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             ),
         )
         observedPid = pid
-        return GatheredStartup(decision, debuggerUp, pid)
+        val detailedDecision = if (decision.action == StartupAction.WAIT_DEBUGGER) {
+            decision.copy(detail = "Debugger check did not complete. Retrying automatically. " +
+                (bundle?.debugger?.detail ?: "No debugger reply was recorded.") +
+                " Leonida has not been sent by this check.")
+        } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
+            decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
+        } else decision
+        return GatheredStartup(detailedDecision, debuggerUp, pid)
     }
 
     private fun ensurePhoneLeonida() {
@@ -473,6 +486,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val banner: String,
     )
 
+    @Synchronized
     private fun probe(host: String): ProbeBundle {
         if (_ui.value.simulator) {
             val checklist = evaluateChecklist(
