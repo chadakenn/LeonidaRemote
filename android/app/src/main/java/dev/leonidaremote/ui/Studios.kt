@@ -69,18 +69,7 @@ internal fun CharacterStudioPage(onBack: () -> Unit) {
     val catalog = remember {
         parseShapeCatalog(context.assets.open("profiles/body-shape-preview.json").bufferedReader().use { it.readText() })
     }
-    val draft = remember { CharacterStudioDraft(catalog) }
-    val store = remember { CharacterPresetStore(File(context.filesDir, "character-presets.bin").toPath(), catalog) }
-    var modelName by remember { mutableStateOf("") }
-    var activeModel by remember { mutableStateOf<String?>(null) }
-    var choices by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    var presets by remember { mutableStateOf(loadPresets(store)) }
-    var presetName by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Preview only. Nothing is sent to the PS5.") }
-    var renaming by remember { mutableStateOf<SavedDemoPreset?>(null) }
-    var renameText by remember { mutableStateOf("") }
-    val visible = catalog.visibleGroups().flatMap { it.items }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
@@ -89,138 +78,21 @@ internal fun CharacterStudioPage(onBack: () -> Unit) {
         item {
             PageHeading(Icons.Outlined.Face, "Character Studio")
             GhostButton("Back to mods", onBack)
-            Text("Body shape for one character model. Eye color and overall height are not in this list.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text(message, color = if (activeModel == null) Muted else Warn, fontSize = 12.sp)
-            OutlinedTextField(modelName, { modelName = it }, label = { Text("Demo model name") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, colors = fieldColors())
-            NeonButton("Use demo choices", {
-                val name = modelName.trim()
-                if (name.isEmpty()) {
-                    message = "Name the demo model first."
-                    return@NeonButton
-                }
-                try {
-                    val counts = visible.associate { it.label to 4 }
-                    draft.selectDemoModel(name, counts)
-                    activeModel = name
-                    choices = draft.choices()
-                    message = "Demo choices for $activeModel. These four steps were not read from a PS5."
-                } catch (e: Exception) {
-                    message = e.message ?: "That demo model was not accepted."
-                }
-            }, modifier = Modifier.padding(top = 8.dp))
-            OutlinedTextField(query, { query = it }, label = { Text("Search body shape") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, colors = fieldColors())
+            Text("Character adjustments are not available yet. Options below come from the original menu.", color = Muted, fontSize = 13.sp)
+            OutlinedTextField(query, { query = it }, label = { Text("Search body shape") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
         catalog.visibleGroups(query).forEach { group ->
-            item { Text(group.label, color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
+            item { Text(group.label, color = Purple, fontWeight = FontWeight.Bold) }
             items(group.items, key = { "${group.label}-${it.label}" }) { item ->
-                val count = if (activeModel == null) null else draft.available()[item.label]
-                val index = choices[item.label]
                 Row(
                     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.label, color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            when {
-                                activeModel == null -> "Preview. Not a live control."
-                                count == null -> "Not offered for this demo."
-                                index == null -> "Demo choice not set. $count steps, not a measurement."
-                                else -> "Demo choice ${index + 1} of $count. Not a measurement."
-                            },
-                            color = Muted,
-                            fontSize = 12.sp,
-                        )
-                    }
-                    if (count != null) {
-                        TextButton(onClick = {
-                            val current = choices[item.label] ?: 0
-                            if (current > 0) {
-                                draft.choose(item.label, current - 1)
-                                choices = draft.choices()
-                            }
-                        }) { Text("−", color = Cyan) }
-                        TextButton(onClick = {
-                            val current = (choices[item.label] ?: -1) + 1
-                            if (current < count) {
-                                draft.choose(item.label, current)
-                                choices = draft.choices()
-                            }
-                        }) { Text("+", color = Cyan) }
-                    }
+                    Text(item.label, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("Unavailable", color = Muted, fontSize = 12.sp)
                 }
             }
         }
-        item {
-            Text("Saved looks", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            Text("Saved on this phone for the demo model name. Loading one does not change the PS5.", color = Muted, fontSize = 12.sp)
-            OutlinedTextField(presetName, { presetName = it }, label = { Text("Preset name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-            NeonButton("Save preset", {
-                if (presetName.isBlank()) {
-                    message = "Name the look first."
-                    return@NeonButton
-                }
-                try {
-                    store.add(draft.saveDraft(presetName))
-                    presets = store.list()
-                    message = "Saved on this phone. It was not applied to a character."
-                    presetName = ""
-                } catch (e: Exception) {
-                    message = e.message ?: "Could not save that preset."
-                }
-            }, enabled = activeModel != null, modifier = Modifier.padding(top = 6.dp))
-        }
-        items(presets, key = { it.id }) { preset ->
-            Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).padding(10.dp)) {
-                Text(preset.draft.name, color = Color.White, fontWeight = FontWeight.Bold)
-                Text(preset.draft.modelKey, color = Muted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GhostButton("Load", {
-                        if (activeModel != preset.draft.modelKey) {
-                            message = "Use demo choices for ${preset.draft.modelKey} before loading this look."
-                        } else {
-                            try {
-                                draft.restoreDraft(preset.draft)
-                                choices = draft.choices()
-                                message = "Loaded on this phone. The PS5 was not changed."
-                            } catch (e: Exception) {
-                                message = e.message ?: "That look does not match this demo."
-                            }
-                        }
-                    })
-                    GhostButton("Rename", {
-                        renaming = preset
-                        renameText = preset.draft.name
-                    })
-                    GhostButton("Delete", {
-                        store.delete(preset.id)
-                        presets = loadPresets(store)
-                    })
-                }
-            }
-        }
-    }
-    renaming?.let { preset ->
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { Text("Rename look") },
-            text = {
-                OutlinedTextField(renameText, { renameText = it }, singleLine = true, colors = fieldColors())
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    try {
-                        store.rename(preset.id, renameText)
-                        presets = store.list()
-                        renaming = null
-                    } catch (e: Exception) {
-                        message = e.message ?: "Could not rename that look."
-                        renaming = null
-                    }
-                }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
-        )
     }
 }
 
@@ -288,7 +160,7 @@ internal fun AnimationStudioPage(
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Categories and favorites stay on this phone. An id is not a command.", color = Warn, fontSize = 12.sp)
+            Text("Browse and save favorites. Remote playback is not available yet.", color = Warn, fontSize = 12.sp)
             NeonButton(if (busy) "Reading" else "Import Leonida ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (current != null && page != null) {
@@ -397,7 +269,7 @@ internal fun WeaponsStudioPage(
             PageHeading(Icons.Outlined.Star, "Weapons Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Names come from the original menu. An entry is not a command.", color = Warn, fontSize = 12.sp)
+            Text("Browse original weapons. Remote selection is not available yet.", color = Warn, fontSize = 12.sp)
             NeonButton(if (busy) "Reading" else "Import Leonida ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
