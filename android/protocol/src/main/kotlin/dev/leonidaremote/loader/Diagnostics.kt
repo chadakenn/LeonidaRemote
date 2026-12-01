@@ -1,5 +1,7 @@
 package dev.leonidaremote.loader
 
+import java.io.DataInputStream
+import java.io.InputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -80,7 +82,8 @@ class ReadOnlyDebugger(private val transport: DebugTransport = TcpDebugTransport
             return empty("Debugger queries stay on a private LAN address. Nothing was sent.")
         }
         val version = transport.exchange(host, 744, DebugCommands.packet(DebugCommands.VERSION))
-            ?: return empty("ps5debug did not answer on port 744. Nothing else was sent.")
+            ?: return empty("ps5debug version query on port 744 failed: " +
+                ((transport as? TcpDebugTransport)?.lastFailure ?: "No reply") + ". Nothing else was sent.")
         val versionText = decodeLengthString(version, 32)
             ?: return empty("The version reply was not a short protocol string. No further commands were trusted.")
         val compatible = versionText == "1.3"
@@ -133,19 +136,52 @@ fun interface DebugTransport {
     fun exchange(host: String, port: Int, packet: ByteArray): ByteArray?
 }
 
+/** Read one complete protocol response; TCP reads are not message boundaries. */
+internal fun readDebugReply(input: InputStream, command: Int): ByteArray {
+    val reader = DataInputStream(input)
+    fun exact(size: Int) = ByteArray(size).also { reader.readFully(it) }
+    return when (command) {
+        DebugCommands.VERSION, DebugCommands.BRANDING -> {
+            val header = exact(4)
+            val size = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).int
+            val max = if (command == DebugCommands.VERSION) 32 else 256
+            require(size in 1..max) { "Invalid debugger reply length" }
+            header + exact(size)
+        }
+        DebugCommands.FW -> exact(2)
+        DebugCommands.FOREGROUND -> {
+            val status = exact(4)
+            if (ByteBuffer.wrap(status).order(ByteOrder.LITTLE_ENDIAN).int == DebugCommands.WIRE_SUCCESS)
+                status + exact(140)
+            else status
+        }
+        else -> throw IllegalArgumentException("Unsupported read-only query")
+    }
+}
+
 class TcpDebugTransport : DebugTransport {
+    @Volatile var lastFailure: String? = null
+        private set
+
     override fun exchange(host: String, port: Int, packet: ByteArray): ByteArray? {
+        lastFailure = null
         if (packet.size != 12) return null
+        val header = ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN)
+        val magic = header.int
+        val command = header.int
+        if (magic != DebugCommands.MAGIC || command !in DebugCommands.allowed || header.int != 0) return null
         val socket = Socket()
+        var stage = "connect"
         return try {
             socket.connect(InetSocketAddress(host, port), 4_000)
             socket.soTimeout = 4_000
+            stage = "send query"
             socket.getOutputStream().write(packet)
             socket.getOutputStream().flush()
-            val buf = ByteArray(512)
-            val n = socket.getInputStream().read(buf)
-            if (n <= 0) null else buf.copyOf(n)
-        } catch (_: Exception) {
+            stage = "read reply"
+            readDebugReply(socket.getInputStream(), command)
+        } catch (e: Exception) {
+            lastFailure = "$stage: ${e.javaClass.simpleName}"
             null
         } finally {
             runCatching { socket.close() }
