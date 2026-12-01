@@ -89,6 +89,7 @@ import dev.leonidaremote.bridge.ModDefinition
 import dev.leonidaremote.bridge.ModKind
 import dev.leonidaremote.loader.ElfResidence
 import dev.leonidaremote.loader.Presence
+import dev.leonidaremote.loader.StartupAction
 import dev.leonidaremote.research.DisplayLibraries
 
 private data class QuickAction(val id: String, val title: String, val subtitle: String, val icon: ImageVector)
@@ -122,6 +123,7 @@ fun LeonidaRoot(model: AppModel) {
     val barHeight = 63.dp
     val collapsePx = remember { mutableFloatStateOf(0f) }
     val collapseMax = with(density) { (164.dp - 92.dp).toPx() }
+    androidx.compose.runtime.LaunchedEffect(ui.tab) { collapsePx.floatValue = 0f }
     val collapseScroll = remember(collapseMax) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -187,10 +189,10 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             GhostButton("Settings", { model.setTab(Tab.SETTINGS) })
         }
         Section("Connect your PS5") {
-            OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+            OutlinedTextField(ui.host, model::setHost, enabled = !ui.busy, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             Text("Find the IP address in your PS5 network settings. Your phone and console must be on the same network.", color = Muted, fontSize = 12.sp)
             NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy)
-            Text(startupLabel(ui.startupDetail), color = Color.White, fontSize = 13.sp)
+            Text(startupLabel(ui), color = Color.White, fontSize = 13.sp)
             if (details) Text(ui.startupDetail, color = Muted, fontSize = 12.sp)
             if (ui.storyPrompt) {
                 Text("Confirm you can control your character and other game patches are off.", color = Warn, fontSize = 12.sp)
@@ -227,7 +229,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             }
             ui.plan?.blockedReason?.let { Text(it, color = Warn) }
             CheckRow("Allow the listed files to be stored on my PS5", ui.planConfirmed, model::setPlanConfirmed)
-            NeonButton("Install files", model::runConfirmedPlan, enabled = ui.planConfirmed && !ui.busy)
+            NeonButton("Install files", model::runConfirmedPlan, enabled = ui.plan != null && ui.planConfirmed && !ui.busy)
             if (ui.busy) GhostButton("Cancel transfer", model::cancelTransfer)
             ui.progress?.let { Text(it, color = Cyan) }
         }
@@ -245,9 +247,13 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         PageHeading(Icons.Outlined.GridView, "Dashboard")
         ConnectionCard(ui) { connect(model, ui) }
         Section("Automatic startup") {
-            Text(startupLabel(ui.startupDetail), color = Color.White)
+            Text(startupLabel(ui), color = Color.White)
             ui.progress?.let { Text(it, color = Cyan, fontSize = 12.sp) }
-            Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Waiting for GTA VI", color = Muted)
+            if (ui.hostConfirmed) Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Game not confirmed", color = Muted)
+            if (ui.startupAction == StartupAction.READY) {
+                Text("Leonida was verified. Remote controls still require validation.", color = Muted, fontSize = 12.sp)
+                NeonButton("Open mods", { model.setTab(Tab.MODS) })
+            }
             if (ui.storyPrompt) Text("Enter story mode and disable other game patches before continuing.", color = Warn, fontSize = 12.sp)
             if (ui.storyPrompt) {
                 Text("Confirm once per session.", color = Muted, fontSize = 12.sp)
@@ -256,12 +262,12 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         }
         GhostButton(if (advanced) "Hide troubleshooting" else "Troubleshooting", { advanced = !advanced })
         if (advanced) Section("Manual controls") {
-            Text("These buttons send a payload only when you press them.", color = Muted, fontSize = 12.sp)
+            Text("Use manual launch only if Leonida is not already running.", color = Muted, fontSize = 12.sp)
             CheckRow("ps5debug answered with protocol 1.3", ui.ps5debugAck, model::setDebugAck)
             CheckRow("I can control the character in story mode", ui.storyReady, model::setStory)
             CheckRow("Other game patches are off. Their absence is not detected.", ui.patchAck, model::setPatchAck)
-            NeonButton("Launch ps5debug explicitly", model::launchDebugger, enabled = !ui.busy)
-            NeonButton("Launch Leonida", model::launchLeonida, enabled = !ui.busy && ui.storyReady && ui.ps5debugAck && ui.patchAck)
+            NeonButton("Start ps5debug", model::launchDebugger, enabled = !ui.busy && ui.hostConfirmed && ui.debugger?.reachable != true)
+            NeonButton("Launch Leonida", model::launchLeonida, enabled = !ui.busy && ui.hostConfirmed && ui.storyReady && ui.ps5debugAck && ui.patchAck && ui.startupAction != StartupAction.READY && ui.startupAction != StartupAction.WAIT_MENU)
             if (ui.busy) GhostButton("Cancel", model::cancelTransfer)
             if (ui.residence == ElfResidence.PHONE_STORAGE && ui.sawPhoneBytes) {
                 CheckRow("I confirm another phone transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
@@ -429,20 +435,13 @@ private fun QuickRow(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp).background(CardRaised, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF322C4E), RoundedCornerShape(18.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            IconWell(action.icon)
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Icon(
-                    if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = if (favorite) "Unpin favorite" else "Pin favorite",
-                    tint = if (favorite) Purple else Color(0x66E4D4FF),
-                    modifier = Modifier.size(12.dp).align(Alignment.TopEnd).clickable(onClick = onFavorite),
-                )
-            }
-        }
+        IconWell(action.icon)
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(action.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(action.subtitle, color = Color(0xFF9A93B0), fontSize = 12.sp, maxLines = 2)
+        }
+        IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp)) {
+            Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Remove favorite" else "Add favorite", tint = if (favorite) Purple else Muted)
         }
         if (!available) {
             Text("Unavailable", color = Muted, fontSize = 11.sp)
@@ -466,7 +465,7 @@ private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, availabl
             Text(mod.detail, color = Muted, fontSize = 12.sp)
             if (!available) Text("Remote control not ready", color = Muted, fontSize = 11.sp)
         }
-        IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp)) {
             Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Unpin favorite" else "Pin favorite", tint = if (favorite) Purple else Muted, modifier = Modifier.size(18.dp))
         }
         if (!available) {
@@ -570,17 +569,21 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     }
 }
 
-private fun startupLabel(detail: String): String = when {
-    detail.startsWith("Menu signature matched") -> "Leonida detected. Game connection ready."
-    detail.startsWith("Debugger check did not complete") -> "Waiting for ps5debug. Retrying automatically."
-    detail.startsWith("Debugger protocol confirmed, but") -> "Checking GTA VI. Retrying automatically."
-    detail.startsWith("Menu check failed") || detail.startsWith("The menu check did not finish") -> "Checking Leonida. Retrying automatically."
-    detail.startsWith("The game version matches") -> "Story mode confirmation needed."
-    detail.startsWith("Grand Theft Auto VI is not") -> "Open GTA VI and enter story mode."
-    detail.startsWith("Checks passed") -> "Starting Leonida…"
-    detail.startsWith("Leonida is not available") -> "Import Leonida or install it on your PS5."
-    detail.startsWith("Startup has not contacted") -> "Connect to your PS5 to get started."
-    else -> detail
+private fun startupLabel(ui: dev.leonidaremote.AppUi): String {
+    if (!ui.hostConfirmed) return "Connect to your PS5 to get started."
+    return when (ui.startupAction) {
+        StartupAction.OFFLINE -> "PS5 connection unavailable."
+        StartupAction.WAIT_DEBUGGER -> "Waiting for ps5debug. Retrying automatically."
+        StartupAction.WAIT_MANAGER -> "Waiting for Payload Manager."
+        StartupAction.WAIT_GAME -> "Open GTA VI and enter story mode."
+        StartupAction.WRONG_GAME -> "This game version is not supported."
+        StartupAction.ASK_STORY -> "Confirm story mode to continue."
+        StartupAction.NEED_ELF -> if (ui.startupDetail.startsWith("More than one")) "Select a Leonida file in Payloads." else "Import or install Leonida first."
+        StartupAction.LAUNCH -> if (ui.busy) "Starting Leonida…" else ui.startupDetail
+        StartupAction.WAIT_MENU -> if (ui.startupDetail.startsWith("Menu check failed") || ui.startupDetail.startsWith("The menu check did not finish")) "Checking Leonida. Retrying automatically." else ui.startupDetail
+        StartupAction.READY -> "Leonida identified. Game hooks verified."
+        null -> if (ui.startupDetail.startsWith("Startup check failed")) "Connection check failed. Retrying automatically." else "Checking your PS5…"
+    }
 }
 
 private fun componentLabel(id: dev.leonidaremote.loader.ComponentId): String = when (id) {
