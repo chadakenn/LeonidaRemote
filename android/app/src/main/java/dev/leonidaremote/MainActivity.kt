@@ -163,6 +163,7 @@ data class AppUi(
     val uploading: Boolean = false,
     val startupAction: StartupAction? = null,
     val managerOpen: Boolean = false,
+    val configTransferBusy: Boolean = false,
     val discovering: Boolean = false,
     val discoveredHosts: List<String> = emptyList(),
     val discoveryMessage: String? = null,
@@ -455,7 +456,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     fun setToken(value: String) = edit { it.copy(bridgeToken = value.trim()) }
     fun setQuery(value: String) = edit { it.copy(query = value) }
+    fun beginConfigTransfer(): Boolean {
+        val current = _ui.value
+        if (current.busy || current.discovering || research.ui.value.busy || !current.hostConfirmed) return false
+        edit { it.copy(busy = true, configTransferBusy = true) }
+        return true
+    }
+
+    fun endConfigTransfer() {
+        if (_ui.value.configTransferBusy) edit { it.copy(busy = false, configTransferBusy = false) }
+    }
+
     fun setTab(tab: Tab) {
+        if (_ui.value.configTransferBusy) return
         val leavingManager = _ui.value.managerOpen
         edit { it.copy(tab = tab, managerOpen = false) }
         if (leavingManager) refreshManagerInventory()
@@ -544,6 +557,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         persistConsoleSettings(_ui.value)
     }
     fun cancelTransfer() {
+        if (_ui.value.configTransferBusy) return
         work?.cancel()
         edit {
             it.copy(

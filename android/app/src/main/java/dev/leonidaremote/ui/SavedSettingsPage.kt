@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
+import dev.leonidaremote.AppModel
 import dev.leonidaremote.PresetStore
 import dev.leonidaremote.ConsoleConfigFtp
 import dev.leonidaremote.research.ConfigTransfer
@@ -39,7 +40,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
 @Composable
-internal fun SavedSettingsPage(host: String, hostConfirmed: Boolean, onBack: () -> Unit) {
+internal fun SavedSettingsPage(model: AppModel, host: String, hostConfirmed: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var config by remember { mutableStateOf(SavedSettings.empty()) }
@@ -59,6 +60,7 @@ internal fun SavedSettingsPage(host: String, hostConfirmed: Boolean, onBack: () 
 
     fun readConsole() {
         if (busy || !hostConfirmed || !closedConfirmed) return
+        if (!model.beginConfigTransfer()) { message = "Another console operation is in progress."; return }
         busy = true
         baseline = null
         scope.launch {
@@ -70,13 +72,14 @@ internal fun SavedSettingsPage(host: String, hostConfirmed: Boolean, onBack: () 
                 message = "Console config read. Edit it or load a saved preset."
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { message = e.message ?: "FTP read failed" }
-            finally { busy = false }
+            finally { busy = false; model.endConfigTransfer() }
         }
     }
 
     fun sendConsole() {
         val original = baseline ?: return
         if (busy || !hostConfirmed || !closedConfirmed) return
+        if (!model.beginConfigTransfer()) { message = "Another console operation is in progress."; return }
         val snapshot = config
         busy = true
         baseline = null
@@ -90,7 +93,7 @@ internal fun SavedSettingsPage(host: String, hostConfirmed: Boolean, onBack: () 
                 message = "Config saved and verified. Backup: $backup. Nothing was applied live."
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { message = e.message ?: "Transfer not confirmed. Check console." }
-            finally { busy = false }
+            finally { busy = false; model.endConfigTransfer() }
         }
     }
 

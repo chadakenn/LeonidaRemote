@@ -389,7 +389,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
     if (savedSettings) {
-        SavedSettingsPage(ui.host, ui.hostConfirmed) { savedSettings = false }
+        SavedSettingsPage(model, ui.host, ui.hostConfirmed) { savedSettings = false }
         return
     }
     if (studio != StudioPage.NONE) {
@@ -697,7 +697,7 @@ private fun connect(model: AppModel, ui: dev.leonidaremote.AppUi) {
 }
 
 @Composable
-private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             checked,
