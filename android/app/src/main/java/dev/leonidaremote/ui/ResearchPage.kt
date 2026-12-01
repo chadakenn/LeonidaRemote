@@ -59,7 +59,7 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                 NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
                 NeonButton("Check readiness", model.research::sampleReadiness, enabled = !ui.busy)
             }
-            ui.locate?.let { Text(if (it.status == "menu_identified") "Leonida identified" else "Menu check: ${it.status.replace('_', ' ')}", color = Color.White) }
+            ui.locate?.let { Text(if (it.status == "menu_identified") "Leonida ${it.menuVersion.orEmpty()} identified" else "Menu check: ${it.status.replace('_', ' ')}", color = Color.White) }
             ui.readiness?.let { Text(if (it.status == "hook_activity_observed") "Game hooks verified" else "Readiness: ${it.status.replace('_', ' ')}", color = Color.White) }
             Text("God Mode state: ${ui.sync.status}", color = Cyan, fontSize = 13.sp)
             if (technical) Text("Requested: ${ui.sync.requested} · Tracked: ${ui.sync.tracked} · Effect: ${ui.sync.observedGameEffect}", color = Muted, fontSize = 12.sp)
