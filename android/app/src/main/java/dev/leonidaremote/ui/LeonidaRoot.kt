@@ -188,14 +188,17 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         var details by remember { mutableStateOf(false) }
         var manualAddress by remember { mutableStateOf(false) }
         PageHeading(Icons.Outlined.Settings, "Setup")
-        Text(ui.banner, color = Muted, fontSize = 13.sp)
+        val legacyManagerBanner = ui.banner.startsWith("An older Payload Manager answered /version")
+        Text(if (legacyManagerBanner && !details) "Payload Manager ${ui.probe?.version ?: "detected"} connected." else ui.banner, color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton("Diagnostics", { model.setTab(Tab.RESEARCH) })
             GhostButton("Settings", { model.setTab(Tab.SETTINGS) })
         }
         Section("Connect your PS5") {
             NeonButton(if (ui.discovering) "Searching…" else "Find my PS5", model::discoverPs5, enabled = !ui.busy && !ui.discovering)
-            ui.discoveryMessage?.let { Text(it, color = Muted, fontSize = 12.sp) }
+            ui.discoveryMessage?.let { message ->
+                Text(if (ui.hostConfirmed && !ui.discovering && ui.host in ui.discoveredHosts) "PS5 found. Address saved." else message, color = Muted, fontSize = 12.sp)
+            }
             if (ui.savedHosts.isNotEmpty()) {
                 Text("Saved consoles", color = Purple, fontWeight = FontWeight.SemiBold)
                 ui.savedHosts.sorted().forEach { host ->
@@ -205,14 +208,16 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
                     }
                 }
             }
-            ui.discoveredHosts.forEach { host ->
+            val newHosts = ui.discoveredHosts.distinct().filterNot { it in ui.savedHosts }
+            if (newHosts.isNotEmpty() && ui.savedHosts.isNotEmpty()) Text("Newly discovered consoles", color = Purple, fontWeight = FontWeight.SemiBold)
+            newHosts.forEach { host ->
                 GhostButton(if (host == ui.host) "$host • Selected" else "Select $host", { model.setHost(host) }, enabled = !ui.busy && !ui.discovering)
             }
-            if (ui.host.isNotBlank() && ui.host !in ui.discoveredHosts) {
+            if (ui.host.isNotBlank() && ui.host !in ui.discoveredHosts && ui.host !in ui.savedHosts) {
                 Text("PS5 address: ${ui.host}", color = Cyan, fontSize = 13.sp)
             }
             if (ui.host.isNotBlank()) {
-                NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy && !ui.discovering)
+                NeonButton(if (ui.busy) "Connecting…" else if (ui.hostConfirmed) "Check connection" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy && !ui.discovering)
             }
             GhostButton(if (manualAddress) "Hide manual address" else "Enter IP manually", { manualAddress = !manualAddress })
             if (manualAddress) {
