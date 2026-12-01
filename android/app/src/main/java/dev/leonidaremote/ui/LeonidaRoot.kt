@@ -190,10 +190,11 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             Text("Find the IP address in your PS5 network settings. Your phone and console must be on the same network.", color = Muted, fontSize = 12.sp)
             NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy)
-            Text(ui.startupDetail, color = Color.White, fontSize = 13.sp)
+            Text(startupLabel(ui.startupDetail), color = Color.White, fontSize = 13.sp)
+            if (details) Text(ui.startupDetail, color = Muted, fontSize = 12.sp)
             if (ui.storyPrompt) {
-                Text("One confirmation for this game. It is not saved.", color = Warn, fontSize = 12.sp)
-                NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
+                Text("Confirm you can control your character and other game patches are off.", color = Warn, fontSize = 12.sp)
+                NeonButton("Confirm and continue", model::confirmStartupOnce, enabled = !ui.busy)
             }
         }
         Section("Connection status") {
@@ -244,12 +245,13 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         PageHeading(Icons.Outlined.GridView, "Dashboard")
         ConnectionCard(ui) { connect(model, ui) }
         Section("Automatic startup") {
-            Text(ui.startupDetail, color = Color.White)
+            Text(startupLabel(ui.startupDetail), color = Color.White)
+            ui.progress?.let { Text(it, color = Cyan, fontSize = 12.sp) }
             Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Waiting for GTA VI", color = Muted)
             if (ui.storyPrompt) Text("Enter story mode and disable other game patches before continuing.", color = Warn, fontSize = 12.sp)
             if (ui.storyPrompt) {
                 Text("Confirm once per session.", color = Muted, fontSize = 12.sp)
-                NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
+                NeonButton("Confirm and continue", model::confirmStartupOnce, enabled = !ui.busy)
             }
         }
         GhostButton(if (advanced) "Hide troubleshooting" else "Troubleshooting", { advanced = !advanced })
@@ -268,6 +270,7 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             GhostButton("Open diagnostics", { model.setTab(Tab.RESEARCH) })
         }
         if (advanced) Section("Debugger") {
+            Text(ui.startupDetail, color = Muted, fontSize = 12.sp)
             val d = ui.debugger
             Text(d?.detail ?: "No read-only debugger query yet.", color = Color.White)
             d?.firmwareLabel?.let { Text("Firmware reported $it", color = Cyan) }
@@ -369,7 +372,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Person, contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
-                Text("Player Mods", color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, modifier = Modifier.padding(start = 8.dp))
+                Text("Mods", color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, modifier = Modifier.padding(start = 8.dp))
                 Box(
                     Modifier.padding(start = 10.dp, top = 8.dp).weight(1f).height(3.dp).background(
                         Brush.horizontalGradient(listOf(Purple, Color.Transparent)),
@@ -382,7 +385,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(ui.modBanner, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp))
         }
         items(featured, key = { it.second.id }) { (action, mod) ->
-            QuickRow(action, mod, ui.modState[mod.id] == true, mod.id in ui.favorites, { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
+            QuickRow(action, mod, ui.modState[mod.id] == true, mod.id in ui.favorites, mod.onWire && ui.hostConfirmed && ui.bridgeToken.isNotBlank(), { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
         }
         item {
             Column(Modifier.padding(horizontal = 14.dp)) {
@@ -407,7 +410,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             },
             key = { it.id },
         ) { mod ->
-            MoreRow(mod, ui.modState[mod.id] == true, mod.id in ui.favorites, { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
+            MoreRow(mod, ui.modState[mod.id] == true, mod.id in ui.favorites, mod.onWire && ui.hostConfirmed && ui.bridgeToken.isNotBlank(), { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
         }
     }
 }
@@ -418,6 +421,7 @@ private fun QuickRow(
     mod: ModDefinition,
     on: Boolean,
     favorite: Boolean,
+    available: Boolean,
     onActivate: () -> Unit,
     onFavorite: () -> Unit,
 ) {
@@ -440,7 +444,9 @@ private fun QuickRow(
             Text(action.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(action.subtitle, color = Color(0xFF9A93B0), fontSize = 12.sp, maxLines = 2)
         }
-        if (mod.kind == ModKind.TOGGLE) {
+        if (!available) {
+            Text("Unavailable", color = Muted, fontSize = 11.sp)
+        } else if (mod.kind == ModKind.TOGGLE) {
             Switch(checked = on, onCheckedChange = { onActivate() }, colors = cyanSwitchColors())
         } else {
             TeleportButton(onActivate)
@@ -449,7 +455,7 @@ private fun QuickRow(
 }
 
 @Composable
-private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, onActivate: () -> Unit, onFavorite: () -> Unit) {
+private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, available: Boolean, onActivate: () -> Unit, onFavorite: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp).background(CardRaised, RoundedCornerShape(18.dp)).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -458,12 +464,14 @@ private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, onActiva
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(mod.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(mod.detail, color = Muted, fontSize = 12.sp)
-            Text("Requires verified remote control", color = Muted, fontSize = 11.sp)
+            if (!available) Text("Remote control not ready", color = Muted, fontSize = 11.sp)
         }
         IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
             Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Unpin favorite" else "Pin favorite", tint = if (favorite) Purple else Muted, modifier = Modifier.size(18.dp))
         }
-        if (mod.kind == ModKind.TOGGLE) {
+        if (!available) {
+            Text("Unavailable", color = Muted, fontSize = 11.sp)
+        } else if (mod.kind == ModKind.TOGGLE) {
             Switch(checked = on, onCheckedChange = { onActivate() }, colors = cyanSwitchColors())
         } else {
             NeonButton("Run", onActivate)
@@ -560,6 +568,19 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Favorites: ${ui.favorites.size}", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
     }
+}
+
+private fun startupLabel(detail: String): String = when {
+    detail.startsWith("Menu signature matched") -> "Leonida detected. Game connection ready."
+    detail.startsWith("Debugger check did not complete") -> "Waiting for ps5debug. Retrying automatically."
+    detail.startsWith("Debugger protocol confirmed, but") -> "Checking GTA VI. Retrying automatically."
+    detail.startsWith("Menu check failed") || detail.startsWith("The menu check did not finish") -> "Checking Leonida. Retrying automatically."
+    detail.startsWith("The game version matches") -> "Story mode confirmation needed."
+    detail.startsWith("Grand Theft Auto VI is not") -> "Open GTA VI and enter story mode."
+    detail.startsWith("Checks passed") -> "Starting Leonida…"
+    detail.startsWith("Leonida is not available") -> "Import Leonida or install it on your PS5."
+    detail.startsWith("Startup has not contacted") -> "Connect to your PS5 to get started."
+    else -> detail
 }
 
 private fun componentLabel(id: dev.leonidaremote.loader.ComponentId): String = when (id) {
