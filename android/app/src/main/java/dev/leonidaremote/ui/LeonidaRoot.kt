@@ -196,6 +196,15 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         Section("Connect your PS5") {
             NeonButton(if (ui.discovering) "Searching…" else "Find my PS5", model::discoverPs5, enabled = !ui.busy && !ui.discovering)
             ui.discoveryMessage?.let { Text(it, color = Muted, fontSize = 12.sp) }
+            if (ui.savedHosts.isNotEmpty()) {
+                Text("Saved consoles", color = Purple, fontWeight = FontWeight.SemiBold)
+                ui.savedHosts.sorted().forEach { host ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        GhostButton(if (host == ui.host) "$host • Selected" else "Select $host", { model.setHost(host) }, enabled = !ui.busy && !ui.discovering)
+                        if (host != ui.host) GhostButton("Forget", { model.forgetSavedHost(host) }, enabled = !ui.busy)
+                    }
+                }
+            }
             ui.discoveredHosts.forEach { host ->
                 GhostButton(if (host == ui.host) "$host • Selected" else "Select $host", { model.setHost(host) }, enabled = !ui.busy && !ui.discovering)
             }
@@ -309,6 +318,13 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         PageHeading(Icons.Outlined.Code, "Payloads")
+        if (ui.sharedPayload != null) {
+            Text("A shared file is ready to upload. Confirm the console before sending.", color = Cyan, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeonButton("Upload shared file", model::uploadSharedPayload, enabled = ui.hostConfirmed && !ui.busy && !ui.discovering)
+                GhostButton("Discard", model::discardSharedPayload)
+            }
+        }
         NeonButton("Open Payload Manager", model::openManager, enabled = !ui.busy && !ui.discovering)
         NeonButton(if (ui.uploading) "Uploading…" else "Upload ELF to PS5", uploadElf, enabled = !ui.busy)
         Text("Choose a file to store on your PS5. Existing files are kept. Upload does not launch the file.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
@@ -346,6 +362,11 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
         }
         ui.progress?.let { Text(it, color = Cyan, modifier = Modifier.padding(top = 6.dp)) }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ui.recentUploads.isNotEmpty()) item {
+                Text("Recent confirmed uploads", color = Purple, fontWeight = FontWeight.Bold)
+                ui.recentUploads.forEach { Text(it, color = Muted, fontSize = 12.sp) }
+                Text("History only; check stored payloads for current files.", color = Muted, fontSize = 11.sp)
+            }
             items(ui.payloads, key = { it.launchIdentity ?: it.filename }) { payload ->
                 val selected = payload.launchIdentity == ui.selectedIdentity
                 Column(
@@ -376,7 +397,18 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         }
         return
     }
+    val favoritesOnly = ui.query == "fav:"
+    fun matches(mod: ModDefinition): Boolean {
+        val terms = ui.query.trim().split(Regex("""\s+""")).filter { it.isNotBlank() }
+        return (category == null || mod.category == category) &&
+            if (favoritesOnly) mod.id in ui.favorites else terms.all { term ->
+                mod.title.contains(term, true) || mod.id.contains(term, true) || mod.category.name.contains(term, true)
+            }
+    }
     val featured = QuickActions.mapNotNull { action -> Catalog.find(action.id)?.let { action to it } }
+        .filter { matches(it.second) }
+        .sortedByDescending { it.second.id in ui.favorites }
+    val more = model.mods().filter { it.id !in QuickIds && matches(it) }.sortedByDescending { it.id in ui.favorites }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 12.dp),
@@ -411,6 +443,14 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
         }
         item {
+            Column(Modifier.padding(horizontal = 14.dp)) {
+                OutlinedTextField(ui.query, model::setQuery, label = { Text("Search all mods") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(favoritesOnly, { model.setQuery(if (favoritesOnly) "" else "fav:") }, { Text("Favorites (${ui.favorites.size})") }, colors = chipColors())
+                    if (ui.query.isNotBlank()) GhostButton("Clear", { model.setQuery(""); category = null })
+                }
+                if (featured.isEmpty() && more.isEmpty()) Text("No matching mods.", color = Muted)
+            }
             Text("Quick Actions", color = Color(0xFFC4BED6), fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 16.dp, top = 2.dp))
             Text(ui.modBanner, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp))
         }
@@ -421,23 +461,17 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Column(Modifier.padding(horizontal = 14.dp)) {
                 Text("More controls", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
                 Text("Browse available features. Remote controls are still being verified.", color = Muted, fontSize = 12.sp)
-                OutlinedTextField(ui.query, model::setQuery, label = { Text("Search mods") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, colors = fieldColors())
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(category == null, { category = null }, { Text("All") }, colors = chipColors())
                     ModCategory.entries.forEach { entry ->
                         FilterChip(category == entry, { category = entry }, { Text(entry.name.lowercase().replaceFirstChar { it.uppercase() }) }, colors = chipColors())
                     }
-                    FilterChip(ui.query == "fav:", { model.setQuery(if (ui.query == "fav:") "" else "fav:") }, { Text("Favorites ${ui.favorites.size}") }, colors = chipColors())
                 }
                 if (ui.bridgeToken.isNotBlank()) NeonButton("Refresh mod status", model::refreshBridge, modifier = Modifier.padding(top = 8.dp))
             }
         }
         items(
-            model.mods().filter { mod ->
-                mod.id !in QuickIds &&
-                    (category == null || mod.category == category) &&
-                    (if (ui.query.startsWith("fav:")) mod.id in ui.favorites else ui.query.isBlank() || mod.title.contains(ui.query, true) || mod.id.contains(ui.query, true))
-            },
+            more,
             key = { it.id },
         ) { mod ->
             MoreRow(mod, ui.modState[mod.id] == true, mod.id in ui.favorites, mod.onWire && ui.hostConfirmed && ui.bridgeToken.isNotBlank(), { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
@@ -539,8 +573,15 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PageHeading(Icons.Outlined.Download, "Updates")
+        val links = androidx.compose.ui.platform.LocalUriHandler.current
+        Section("App updates") {
+            Text(ui.appUpdate.message, color = Muted)
+            NeonButton(if (ui.appUpdate.checking) "Checking…" else "Check app version", model::checkAppRelease, enabled = !ui.appUpdate.checking)
+            GhostButton(if (ui.appUpdate.updateAvailable) "View update on GitHub" else "View releases", { links.openUri(dev.leonidaremote.AppReleaseChecker.releasesUrl) })
+        }
+        Text("Payload updates", color = Purple, fontWeight = FontWeight.Bold)
         CheckRow("Menu is in use", ui.menuInUse, model::setMenuInUse)
-        NeonButton("Check for updates", model::refreshUpdates)
+        NeonButton("Check payload updates", model::refreshUpdates)
         if (ui.offers.isEmpty()) Text("No update information yet. Checking does not install anything.", color = Muted)
         ui.offers.forEach { offer ->
             Section(offer.kind.name) {
@@ -571,6 +612,14 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     ) {
         PageHeading(Icons.Outlined.Settings, "Settings")
         GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
+        val context = androidx.compose.ui.platform.LocalContext.current
+        GhostButton("Share diagnostic summary", {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT, model.diagnosticReport())
+            }
+            context.startActivity(android.content.Intent.createChooser(send, "Share diagnostic summary"))
+        })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Haptics", color = Color.White, modifier = Modifier.weight(1f))
             Switch(ui.haptics, model::setHaptics, colors = cyanSwitchColors())

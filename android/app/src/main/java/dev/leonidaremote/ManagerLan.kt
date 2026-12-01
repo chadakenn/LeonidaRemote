@@ -81,6 +81,12 @@ internal object ManagerLan {
         }.getOrDefault(false)
     }
 
+    fun onSubnet(context: Context, host: String): Boolean {
+        val network = wifi(context) ?: return false
+        val address = literal(host) ?: return false
+        return address in network.first..network.last && address != network.local
+    }
+
     fun verified(context: Context, host: String, port: Int): Boolean {
         val wifi = wifi(context) ?: return false
         val client = client(wifi)

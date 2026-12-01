@@ -78,14 +78,38 @@ import java.util.concurrent.TimeUnit
 class LeonidaApp : Application()
 
 class MainActivity : ComponentActivity() {
+    private val incomingPayload = MutableStateFlow<Uri?>(null)
+
+    @Suppress("DEPRECATION")
+    private fun acceptShare(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND) return
+        val uri = intent.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM)
+        if (uri?.scheme == "content") incomingPayload.value = uri
+        // Do not replay the external intent after rotation or returning to the app.
+        setIntent(android.content.Intent(this, MainActivity::class.java))
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        acceptShare(intent)
+    }
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) acceptShare(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         setContent {
             val model: AppModel = viewModel()
+            androidx.compose.runtime.LaunchedEffect(model) {
+                incomingPayload.collect { uri ->
+                    if (uri != null) {
+                        model.queueSharedPayload(uri)
+                        incomingPayload.value = null
+                    }
+                }
+            }
             LeonidaRoot(model)
         }
     }
@@ -141,6 +165,10 @@ data class AppUi(
     val discovering: Boolean = false,
     val discoveredHosts: List<String> = emptyList(),
     val discoveryMessage: String? = null,
+    val savedHosts: Set<String> = emptySet(),
+    val recentUploads: List<String> = emptyList(),
+    val sharedPayload: Uri? = null,
+    val appUpdate: AppReleaseStatus = AppReleaseStatus(),
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -190,6 +218,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         bridgeToken = prefs.getString("token", "") ?: "",
         favorites = prefs.getStringSet("favorites", emptySet()) ?: emptySet(),
         haptics = prefs.getBoolean("haptics", true),
+        savedHosts = (prefs.getStringSet("savedHosts", emptySet()) ?: emptySet()).toSet() + listOfNotNull(prefs.getString("host", null)?.takeIf { it.isNotBlank() }),
+        recentUploads = recentFor(prefs.getString("host", "") ?: ""),
     )
 
     private fun edit(block: (AppUi) -> AppUi) {
@@ -304,6 +334,64 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun recentFor(host: String): List<String> =
+        (prefs.getString("recentUploads:$host", "") ?: "").lineSequence().filter { it.isNotBlank() }.take(8).toList()
+
+    fun forgetSavedHost(host: String) {
+        if (_ui.value.busy || host == _ui.value.host) return
+        val next = _ui.value.savedHosts - host
+        prefs.edit().putStringSet("savedHosts", next).apply()
+        edit { it.copy(savedHosts = next) }
+    }
+
+    fun queueSharedPayload(uri: Uri) {
+        if (uri.scheme != "content" || _ui.value.busy) return
+        edit { it.copy(sharedPayload = uri, tab = Tab.PAYLOADS, managerOpen = false) }
+    }
+
+    fun discardSharedPayload() = edit { it.copy(sharedPayload = null) }
+
+    fun uploadSharedPayload() {
+        val current = _ui.value
+        val uri = current.sharedPayload ?: return
+        if (!current.hostConfirmed || current.busy || current.discovering) return
+        if (!ManagerLan.onSubnet(getApplication<Application>(), current.host)) {
+            edit { it.copy(uploadMessage = "Connect to your PS5 Wi-Fi first.") }
+            return
+        }
+        discardSharedPayload()
+        uploadSelectedElf(uri)
+    }
+
+    fun checkAppRelease() {
+        if (_ui.value.appUpdate.checking) return
+        edit { it.copy(appUpdate = AppReleaseStatus(checking = true, message = "Checking GitHub releases…")) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { AppReleaseChecker.check(getApplication<Application>()) }
+            edit { it.copy(appUpdate = result) }
+        }
+    }
+
+    fun diagnosticReport(): String {
+        val s = _ui.value
+        return buildString {
+            appendLine("LeonidaRemote diagnostic summary")
+            appendLine("App: ${AppReleaseChecker.installedVersion(getApplication<Application>())}")
+            appendLine("Android API: ${Build.VERSION.SDK_INT}")
+            appendLine("Console address confirmed: ${s.hostConfirmed}")
+            appendLine("Manager detected: ${s.probe?.detected}")
+            appendLine("Manager version: ${s.probe?.version}")
+            appendLine("Debugger reachable: ${s.debugger?.reachable}")
+            appendLine("Debugger protocol: ${s.debugger?.protocolVersion}")
+            appendLine("Debugger version: ${s.debugger?.productVersion}")
+            appendLine("Game title: ${s.debugger?.foregroundTitle}")
+            appendLine("Startup state: ${s.startupAction ?: "UNKNOWN"}")
+            appendLine("Stored payload count: ${s.payloads.size}")
+            appendLine("Transfer in progress: ${s.uploading}")
+            appendLine("No IP addresses, tokens, file contents, or raw logs included.")
+        }
+    }
+
     fun setHost(value: String) {
         if (_ui.value.busy || value.trim() == _ui.value.host) return
         startupJob?.cancel()
@@ -318,6 +406,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 host = value.trim(),
                 hostConfirmed = false,
+                recentUploads = recentFor(value.trim()),
+                uploadMessage = null,
                 probe = null,
                 debugger = null,
                 loaderOpen = null,
@@ -443,6 +533,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (_ui.value.busy || _ui.value.discovering) return
+        if (!ManagerLan.onSubnet(getApplication<Application>(), host)) {
+            edit { it.copy(banner = "Connect to the same Wi-Fi network as your PS5 first.") }
+            return
+        }
         if (startupJob?.isActive == true && _ui.value.hostConfirmed) {
             edit { it.copy(banner = "Connection check in progress. See Dashboard for the latest status.", tab = Tab.DASHBOARD) }
             return
@@ -463,7 +557,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     selectedIdentity = it.selectedIdentity?.takeIf { id -> result.payloads.any { p -> p.launchIdentity == id } },
                 )
             }
-            prefs.edit().putString("host", host).apply()
+            val saved = (_ui.value.savedHosts + host).toSet()
+            prefs.edit().putString("host", host).putStringSet("savedHosts", saved).apply()
+            edit { it.copy(savedHosts = saved) }
             beginStartup()
         }
     }
@@ -485,6 +581,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 // Research diagnostics own the debugger while this screen is open.
                 if (_ui.value.busy || _ui.value.discovering || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
                     delay(1_000)
+                    continue
+                }
+                if (!ManagerLan.onSubnet(getApplication<Application>(), _ui.value.host)) {
+                    clearDisconnectedState()
+                    delay(3_000)
                     continue
                 }
                 val gathered = try {
@@ -562,13 +663,51 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                             openedMods = true
                             edit { it.copy(tab = Tab.MODS) }
                         }
-                        break
+                        // Once ready, avoid repeating expensive fingerprint/counter checks.
+                        // Check only the foreground identity until the session or network changes.
+                        while (isActive && _ui.value.hostConfirmed) {
+                            delay(15_000)
+                            val now = _ui.value
+                            if (now.busy || now.discovering || now.tab == Tab.PAYLOADS || now.tab == Tab.RESEARCH || research.ui.value.busy) continue
+                            val sameSession = withContext(Dispatchers.IO) {
+                                if (!ManagerLan.onSubnet(getApplication<Application>(), now.host)) false
+                                else synchronized(debuggerLock) {
+                                    runCatching {
+                                        SocketPipe(now.host, timeoutMs = 4000).use {
+                                            val identity = MenuDiagnostics(it).foreground()
+                                            identity.pid == gathered.pid && identity.title == LeonidaBuild.TITLE && identity.appVersion == LeonidaBuild.APP_VERSION
+                                        }
+                                    }.getOrDefault(false)
+                                }
+                            }
+                            if (!sameSession) {
+                                clearDisconnectedState()
+                                break
+                            }
+                        }
                     }
                     StartupAction.OFFLINE -> break
                     else -> delay(5_000)
                 }
                 if (action == StartupAction.LAUNCH) delay(3_000)
             }
+        }
+    }
+
+    private fun clearDisconnectedState() {
+        observedPid = null
+        storyPid = null
+        // Preserve the held launch PID so a transient network loss never
+        // authorizes a second launch into the same process.
+        edit {
+            it.copy(
+                probe = null, debugger = null, loaderOpen = null,
+                checklist = emptyList(), payloads = emptyList(), plan = null,
+                storyReady = false, patchAck = false, ps5debugAck = false,
+                storyPrompt = false, startupAction = StartupAction.WAIT_DEBUGGER,
+                startupDetail = "Waiting for your PS5 connection. Retrying automatically.",
+                modState = emptyMap(),
+            )
         }
     }
 
@@ -747,7 +886,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun uploadSelectedElf(uri: Uri) {
         val ui = _ui.value
         if (ui.busy) return
-        if (!ui.hostConfirmed || !dev.leonidaremote.loader.isPrivateLanHost(ui.host)) {
+        if (!ui.hostConfirmed || !ManagerLan.onSubnet(getApplication<Application>(), ui.host)) {
             edit { it.copy(uploadMessage = "Confirm your PS5 IP address in Setup first.") }
             return
         }
@@ -799,8 +938,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         .putString("residence", "ps5")
                         .putString("slot", stored.launchIdentity).apply()
                 }
+                val recent = if (stored != null) (listOf(stored.filename) + recentFor(ui.host)).distinct().take(8) else recentFor(ui.host)
+                if (stored != null) prefs.edit().putString("recentUploads:${ui.host}", recent.joinToString("\n")).apply()
                 edit {
                     it.copy(
+                        recentUploads = recent,
                         payloads = inventory?.items ?: it.payloads,
                         phoneLeonida = retained ?: it.phoneLeonida,
                         residence = if (retained != null) ElfResidence.PS5_STORAGE else it.residence,
