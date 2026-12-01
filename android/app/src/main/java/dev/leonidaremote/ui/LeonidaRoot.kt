@@ -121,7 +121,7 @@ fun LeonidaRoot(model: AppModel) {
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val barHeight = 63.dp
     val collapsePx = remember { mutableFloatStateOf(0f) }
-    val collapseMax = with(density) { (210.dp - 92.dp).toPx() }
+    val collapseMax = with(density) { (164.dp - 92.dp).toPx() }
     val collapseScroll = remember(collapseMax) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -146,7 +146,7 @@ fun LeonidaRoot(model: AppModel) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Cyan, background = Bg, surface = Card)) {
         Box(Modifier.fillMaxSize().background(Bg)) {
             Column(Modifier.fillMaxSize()) {
-                LeonidaHeader(ui.simulator, { model.setSimulator(!ui.simulator) }, collapsePx.floatValue / collapseMax)
+                LeonidaHeader(collapsePx.floatValue / collapseMax)
                 Box(
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
@@ -179,51 +179,54 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        var details by remember { mutableStateOf(false) }
         PageHeading(Icons.Outlined.Settings, "Setup")
         Text(ui.banner, color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonButton("Research", { model.setTab(Tab.RESEARCH) })
+            GhostButton("Diagnostics", { model.setTab(Tab.RESEARCH) })
             GhostButton("Settings", { model.setTab(Tab.SETTINGS) })
         }
-        Section("1 · Console") {
-            OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 LAN address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-            Text("Confirm a new address before the first probe. A saved private address is checked again when LAN mode opens. The install plan still does not launch Leonida.", color = Muted, fontSize = 12.sp)
-            NeonButton(if (ui.busy) "Working" else "Confirm and probe", model::confirmAndProbe, enabled = !ui.busy)
+        Section("Connect your PS5") {
+            OutlinedTextField(ui.host, model::setHost, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+            Text("Find the IP address in your PS5 network settings. Your phone and console must be on the same network.", color = Muted, fontSize = 12.sp)
+            NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy)
             Text(ui.startupDetail, color = Color.White, fontSize = 13.sp)
             if (ui.storyPrompt) {
                 Text("One confirmation for this game. It is not saved.", color = Warn, fontSize = 12.sp)
                 NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
             }
         }
-        Section("2 · Checklist") {
-            if (ui.checklist.isEmpty()) Text("No probe yet.", color = Muted)
-            ui.checklist.forEach { row ->
+        Section("Connection status") {
+            if (ui.checklist.isEmpty()) Text("Connect your PS5 to check its status.", color = Muted)
+            ui.checklist.filter { details || it.id != dev.leonidaremote.loader.ComponentId.OPTIONAL_BRIDGE }.forEach { row ->
                 val tone = when (row.presence) {
                     Presence.MISSING, Presence.INCOMPATIBLE -> Warn
                     Presence.NOT_REQUIRED, Presence.UNKNOWN -> Muted
                     else -> Cyan
                 }
-                Text("${row.id.name} · ${row.presence}", color = tone, fontWeight = FontWeight.Bold)
-                Text("Installed ${row.installed} · running ${row.running}", color = Muted, fontSize = 12.sp)
-                Text(row.detail, color = Color.White, fontSize = 13.sp)
-                row.version?.let { Text("Version $it", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
+                Text("${componentLabel(row.id)} · ${presenceLabel(row.presence)}", color = tone, fontWeight = FontWeight.Bold)
+                if (details) {
+                    Text(row.detail, color = Color.White, fontSize = 13.sp)
+                    row.version?.let { Text("Version $it", color = Muted, fontSize = 12.sp) }
+                }
             }
         }
-        Section("3 · Install plan") {
-            CheckRow("Also store the pinned elfldr build. It is not launched.", ui.storeElfldr, model::setStoreElfldr)
+        GhostButton(if (details) "Hide technical details" else "Show technical details", { details = !details })
+        Section("Install Leonida") {
+            if (details) CheckRow("Also store the compatible ELF loader", ui.storeElfldr, model::setStoreElfldr)
             NeonButton("Import Leonida ELF", importLeonida)
-            ui.phoneLeonida?.let { Text("${it.name} · ${it.size} bytes · ${it.sha256}", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+            ui.phoneLeonida?.let { Text("Imported: ${it.name}", color = Cyan, fontSize = 13.sp); if (details) Text(it.sha256, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             ui.plan?.steps?.forEach { step ->
-                Text("${step.action} · ${step.id.name}", color = Purple, fontWeight = FontWeight.SemiBold)
-                Text(step.detail, color = Color.White, fontSize = 13.sp)
-                step.asset?.let {
+                Text("${planLabel(step.action)} · ${componentLabel(step.id)}", color = Purple, fontWeight = FontWeight.SemiBold)
+                if (details) Text(step.detail, color = Color.White, fontSize = 13.sp)
+                if (details) step.asset?.let {
                     Text("${it.filename} · ${it.version} · ${it.license}", color = Muted, fontSize = 11.sp)
                     Text(it.httpsUrl, color = Cyan, fontSize = 11.sp)
                 }
             }
             ui.plan?.blockedReason?.let { Text(it, color = Warn) }
-            CheckRow("I confirm these transfers. Do not launch Leonida.", ui.planConfirmed, model::setPlanConfirmed)
-            NeonButton("Run confirmed plan", model::runConfirmedPlan, enabled = ui.planConfirmed && !ui.busy)
+            CheckRow("Allow the listed files to be stored on my PS5", ui.planConfirmed, model::setPlanConfirmed)
+            NeonButton("Install files", model::runConfirmedPlan, enabled = ui.planConfirmed && !ui.busy)
             if (ui.busy) GhostButton("Cancel transfer", model::cancelTransfer)
             ui.progress?.let { Text(it, color = Cyan) }
         }
@@ -237,18 +240,20 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        var advanced by remember { mutableStateOf(false) }
         PageHeading(Icons.Outlined.GridView, "Dashboard")
         ConnectionCard(ui) { connect(model, ui) }
-        Section("Startup") {
+        Section("Automatic startup") {
             Text(ui.startupDetail, color = Color.White)
-            Text("Foreground game: ${ui.debugger?.foregroundName ?: "not reported"} · ${ui.debugger?.foregroundTitle ?: ""}", color = Muted)
-            Text("Story mode is not detected from a foreground game. There is no Auto Launch switch.", color = Warn, fontSize = 12.sp)
+            Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Waiting for GTA VI", color = Muted)
+            if (ui.storyPrompt) Text("Enter story mode and disable other game patches before continuing.", color = Warn, fontSize = 12.sp)
             if (ui.storyPrompt) {
-                Text("Confirm once for this game process. It is forgotten when the app closes.", color = Warn, fontSize = 12.sp)
+                Text("Confirm once per session.", color = Muted, fontSize = 12.sp)
                 NeonButton("I can control the character", model::confirmStartupOnce, enabled = !ui.busy)
             }
         }
-        Section("Troubleshooting") {
+        GhostButton(if (advanced) "Hide troubleshooting" else "Troubleshooting", { advanced = !advanced })
+        if (advanced) Section("Manual controls") {
             Text("These buttons send a payload only when you press them.", color = Muted, fontSize = 12.sp)
             CheckRow("ps5debug answered with protocol 1.3", ui.ps5debugAck, model::setDebugAck)
             CheckRow("I can control the character in story mode", ui.storyReady, model::setStory)
@@ -260,13 +265,9 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
                 CheckRow("I confirm another phone transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
             }
             Text("Acceptance from Payload Manager is not the menu-loaded notice.", color = Muted, fontSize = 12.sp)
-            Text("Quick actions stay on this phone until a bridge confirms them.", color = Muted, fontSize = 12.sp)
-            val quick = ui.favorites.mapNotNull { Catalog.find(it) }.ifEmpty { ui.quickSlots.mapNotNull { Catalog.find(it) } }
-            quick.forEach { mod ->
-                NeonButton(mod.title, { model.activateMod(mod) }, enabled = !ui.busy)
-            }
+            GhostButton("Open diagnostics", { model.setTab(Tab.RESEARCH) })
         }
-        Section("Debugger") {
+        if (advanced) Section("Debugger") {
             val d = ui.debugger
             Text(d?.detail ?: "No read-only debugger query yet.", color = Color.White)
             d?.firmwareLabel?.let { Text("Firmware reported $it", color = Cyan) }
@@ -295,7 +296,7 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             )
         }
         Text(
-            "PS5 storage keeps the file on the console. Phone mode sends it from this device and does not confirm the game loaded it.",
+            "Use PS5 storage for normal startup. Phone storage is for direct file transfers.",
             color = Muted,
             fontSize = 12.sp,
             modifier = Modifier.padding(vertical = 8.dp),
@@ -304,8 +305,11 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             NeonButton("Import Leonida", importLeonida)
             GhostButton("Import debugger", importDebug)
         }
+        ui.phoneLeonida?.let { Text("Imported on phone: ${it.name}", color = Cyan, fontSize = 12.sp) }
+        ui.phoneDebugger?.let { Text("Imported on phone: ${it.name}", color = Cyan, fontSize = 12.sp) }
+        Text(ui.banner, color = Muted, fontSize = 12.sp)
         if (ui.residence == ElfResidence.PHONE_STORAGE && ui.sawPhoneBytes) {
-            CheckRow("Confirm a second phone send. The first one is not retried by itself.", ui.phoneResendAck, model::setPhoneResendAck)
+            CheckRow("Allow another transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
         }
         ui.progress?.let { Text(it, color = Cyan, modifier = Modifier.padding(top = 6.dp)) }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,8 +319,8 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
                     Modifier.fillMaxWidth().background(CardRaised, RoundedCornerShape(16.dp)).border(1.dp, if (selected) Cyan else Line, RoundedCornerShape(16.dp)).clickable { payload.launchIdentity?.let(model::selectPayload) }.padding(12.dp),
                 ) {
                     Text(payload.label, color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(payload.launchIdentity ?: "No identity", color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    Text("${payload.kind ?: "entry"} · ${payload.filename}", color = Muted, fontSize = 12.sp)
+                    Text(payload.filename, color = Muted, fontSize = 12.sp)
+                    if (selected) Text("Selected", color = Cyan, fontSize = 12.sp)
                 }
             }
         }
@@ -383,7 +387,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         item {
             Column(Modifier.padding(horizontal = 14.dp)) {
                 Text("More controls", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
-                Text("Search and favorites are below. Turning a row on here is not a PS5 result.", color = Muted, fontSize = 12.sp)
+                Text("Browse available features. Remote controls are still being verified.", color = Muted, fontSize = 12.sp)
                 OutlinedTextField(ui.query, model::setQuery, label = { Text("Search mods") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, colors = fieldColors())
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(category == null, { category = null }, { Text("All") }, colors = chipColors())
@@ -392,7 +396,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
                     }
                     FilterChip(ui.query == "fav:", { model.setQuery(if (ui.query == "fav:") "" else "fav:") }, { Text("Favorites ${ui.favorites.size}") }, colors = chipColors())
                 }
-                NeonButton("Refresh bridge status", model::refreshBridge, modifier = Modifier.padding(top = 8.dp))
+                if (ui.bridgeToken.isNotBlank()) NeonButton("Refresh mod status", model::refreshBridge, modifier = Modifier.padding(top = 8.dp))
             }
         }
         items(
@@ -454,7 +458,7 @@ private fun MoreRow(mod: ModDefinition, on: Boolean, favorite: Boolean, onActiva
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(mod.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(mod.detail, color = Muted, fontSize = 12.sp)
-            Text(if (mod.onWire) "Changes only after the bridge confirms" else "Demo only. Not sent", color = if (on) Cyan else Muted, fontSize = 11.sp)
+            Text("Requires verified remote control", color = Muted, fontSize = 11.sp)
         }
         IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
             Icon(if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (favorite) "Unpin favorite" else "Pin favorite", tint = if (favorite) Purple else Muted, modifier = Modifier.size(18.dp))
@@ -505,8 +509,8 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     ) {
         PageHeading(Icons.Outlined.Download, "Updates")
         CheckRow("Menu is in use", ui.menuInUse, model::setMenuInUse)
-        NeonButton("Check pinned updates", model::refreshUpdates)
-        if (ui.offers.isEmpty()) Text("No offers loaded. A check does not download or launch anything.", color = Muted)
+        NeonButton("Check for updates", model::refreshUpdates)
+        if (ui.offers.isEmpty()) Text("No update information yet. Checking does not install anything.", color = Muted)
         ui.offers.forEach { offer ->
             Section(offer.kind.name) {
                 Text(offer.detail, color = Color.White)
@@ -537,13 +541,12 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         PageHeading(Icons.Outlined.Settings, "Settings")
         GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Simulator", color = Color.White, modifier = Modifier.weight(1f))
-            Switch(ui.simulator, model::setSimulator, colors = cyanSwitchColors())
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Haptics", color = Color.White, modifier = Modifier.weight(1f))
             Switch(ui.haptics, model::setHaptics, colors = cyanSwitchColors())
         }
+        var advanced by remember { mutableStateOf(false) }
+        GhostButton(if (advanced) "Hide advanced settings" else "Advanced settings", { advanced = !advanced })
+        if (advanced) {
         OutlinedTextField(ui.bridgeToken, model::setToken, label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
         OutlinedTextField(managerPort, { managerPort = it }, label = { Text("Payload Manager port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         OutlinedTextField(loaderPort, { loaderPort = it }, label = { Text("ELF loader port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
@@ -552,10 +555,34 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             model.setLoaderPort(loaderPort)
         })
         Text("Bridge port stays 8765. Cleartext HTTP is for a trusted isolated LAN. Do not port-forward these services. Payload Manager's browser header is not a password. The pairing token is stored with encrypted preferences when the device keystore allows it.", color = Muted, fontSize = 12.sp)
-        Text("Startup in LAN mode checks a saved private address and can launch Leonida once per game process. There is no Auto Launch switch. The story confirmation is forgotten when the app process ends. Discovery does not replace confirming a new address.", color = Warn, fontSize = 12.sp)
-        Text("Favorites: ${ui.favorites.size}. Quick actions: ${ui.quickSlots.joinToString()}", color = Muted, fontSize = 12.sp)
+        }
+        Text("Leonida starts automatically when your PS5 and compatible game are ready.", color = Muted, fontSize = 12.sp)
+        Text("Favorites: ${ui.favorites.size}", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
     }
+}
+
+private fun componentLabel(id: dev.leonidaremote.loader.ComponentId): String = when (id) {
+    dev.leonidaremote.loader.ComponentId.ELF_LOADER -> "ELF loader"
+    dev.leonidaremote.loader.ComponentId.PAYLOAD_MANAGER -> "Payload Manager"
+    dev.leonidaremote.loader.ComponentId.PS5DEBUG_NG -> "ps5debug"
+    dev.leonidaremote.loader.ComponentId.LEONIDA_LOADER -> "Leonida"
+    dev.leonidaremote.loader.ComponentId.OPTIONAL_BRIDGE -> "Optional bridge"
+}
+private fun presenceLabel(presence: Presence): String = when (presence) {
+    Presence.MISSING -> "Not detected"
+    Presence.INSTALLED -> "Stored"
+    Presence.REACHABLE -> "Reachable"
+    Presence.SEEN -> "Detected"
+    Presence.INCOMPATIBLE -> "Incompatible"
+    Presence.UNKNOWN -> "Not confirmed"
+    Presence.NOT_REQUIRED -> "Not needed"
+}
+private fun planLabel(action: dev.leonidaremote.loader.PlanAction): String = when (action) {
+    dev.leonidaremote.loader.PlanAction.KEEP -> "Keep"
+    dev.leonidaremote.loader.PlanAction.IMPORT -> "Upload"
+    dev.leonidaremote.loader.PlanAction.DOWNLOAD_AND_UPLOAD -> "Download and store"
+    dev.leonidaremote.loader.PlanAction.BLOCKED -> "Needs attention"
 }
 
 private fun connect(model: AppModel, ui: dev.leonidaremote.AppUi) {
