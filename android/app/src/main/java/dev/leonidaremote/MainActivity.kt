@@ -476,7 +476,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        val matches = current.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
+        val matches = leonidaChoices(current)
         val remembered = prefs.getInt("startupPid", -1).takeIf {
             it > 0 && prefs.getString("startupHost", null) == host
         }
@@ -564,7 +564,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 processes = processes,
             ),
         )
-        val plan = buildInstallPlan(checklist, _ui.value.storeElfldr, _ui.value.phoneLeonida != null)
+        val local = _ui.value
+        val plan = buildInstallPlan(checklist, local.storeElfldr, local.phoneLeonida != null, needsV04bUpload(local.phoneLeonida, inventory?.items.orEmpty()))
         return ProbeBundle(snap, debugger, loaderOpen, checklist, inventory?.items.orEmpty(), plan, snap.detail)
     }
 
@@ -599,7 +600,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!debugger) prefs.edit().putString("phoneLeonida", file.name).apply()
             edit {
                 if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name} to your phone.")
-                else it.copy(phoneLeonida = file, banner = "Leonida imported to your phone. It has not been launched.")
+                else it.copy(phoneLeonida = file, planConfirmed = false, banner = if (file.sha256 == LeonidaBuild.V04B_LOADER_SHA256) "Leonida v0.4b recognized. Install the file on your PS5 in Setup." else "Leonida imported to your phone. It has not been launched.")
             }
             rebuildPlan()
         }
@@ -622,10 +623,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun needsV04bUpload(file: PhoneFile?, items: List<ManagedPayload>): Boolean =
+        file != null && file.sha256 == LeonidaBuild.V04B_LOADER_SHA256 && items.none { it.filename.equals(file.name, ignoreCase = true) }
+
+    private fun leonidaChoices(ui: AppUi): List<ManagedPayload> {
+        val candidates = ui.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
+        val imported = ui.phoneLeonida
+        return if (imported != null && imported.sha256 == LeonidaBuild.V04B_LOADER_SHA256) {
+            candidates.filter { it.filename.equals(imported.name, ignoreCase = true) }
+        } else candidates
+    }
+
     private fun rebuildPlan() {
         val ui = _ui.value
         if (ui.checklist.isEmpty()) return
-        edit { it.copy(plan = buildInstallPlan(it.checklist, it.storeElfldr, it.phoneLeonida != null)) }
+        edit { it.copy(plan = buildInstallPlan(it.checklist, it.storeElfldr, it.phoneLeonida != null, needsV04bUpload(it.phoneLeonida, it.payloads))) }
     }
 
     fun runConfirmedPlan() {
@@ -750,7 +762,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(progress = "Sending ${phone.name} $sent / $total") }
                 }
             } else {
-                val matches = ui.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
+                val matches = leonidaChoices(ui)
                 val selected = matches.firstOrNull { it.launchIdentity == ui.selectedIdentity }
                 val payload = when {
                     selected != null -> selected
@@ -784,7 +796,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             edit { it.copy(banner = "Simulator mode does not transmit payloads. Nothing was sent.") }
             return
         }
-        val matches = ui.payloads.filter { it.launchIdentity != null && dev.leonidaremote.loader.matchPayload(id, it) }
+        val matches = if (leonida) leonidaChoices(ui) else ui.payloads.filter { it.launchIdentity != null && dev.leonidaremote.loader.matchPayload(id, it) }
         val selected = matches.firstOrNull { it.launchIdentity == ui.selectedIdentity }
         val payload = when {
             selected != null -> selected
