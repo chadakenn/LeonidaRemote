@@ -22,6 +22,7 @@ data class LocateReport(
     val adapterReady: Boolean = false,
     val liveEnabled: Boolean = false,
     val error: String? = null,
+    val menuVersion: String? = null,
 )
 
 data class ReadinessReport(
@@ -127,6 +128,14 @@ object LeonidaBuild {
         CodeWindow(0x54a9, 48, "bfdb306c32aa32f48d6aef8944c9bd255a4ee7ed85b0a31c98dcf55f0d4e4be8"),
         CodeWindow(0x55b3, 34, "2dbd7579dfcc896c0096e0fd0ba80174e58859c5a1babfb01133ad7aba4b085e"),
     )
+    // v0.4b identity only: SHA-256 windows in the executable PT_LOAD of the supplied embedded ELF.
+    const val V04B_LOADER_SHA256 = "dc7b3da5306566134cdb43ee3382d3c8daa7b746a37c241fa5de10f55c907b12"
+    const val V04B_MENU_SHA256 = "006b3ac2e171a966dd83416099e9bdcba3d6b5d84178e4fbc23fc8c71673fe84"
+    val v04bSignatures = listOf(
+        CodeWindow(0x539b, 64, "af751c98f28d5347b51db80d6e9fb032d0cda3db2bc47f811049a3b8e4a99eee"),
+        CodeWindow(0x54a9, 48, "adc9724e318f41dd06c54b37a2b4923a376acf83c184d5a903baf3153fc12e7e"),
+        CodeWindow(0x55b3, 34, "6e074d296ed54b3d3af5985a00a4495ff95bd67a3539be022e803c9088b39850"),
+    )
     val godRequested = 0xa53e0 to 4
     val godTracked = 0xa53c0 to 1
     val godOverride = 0xa7f40 to 4
@@ -189,6 +198,7 @@ private fun u32(value: Long): Long = value and MASK
 class MenuDiagnostics(
     private val pipe: BytePipe,
     private val windows: List<CodeWindow> = LeonidaBuild.signatures,
+    private val newerWindows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04bSignatures else emptyList(),
 ) {
     internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
         if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
@@ -245,9 +255,10 @@ class MenuDiagnostics(
     fun locate(): LocateReport {
         version()
         val identity = foreground()
-        fun report(status: String) = LocateReport(
+        fun report(status: String, version: String? = null) = LocateReport(
             status = status,
             menuFingerprintMatch = status == "menu_identified",
+            menuVersion = version,
             adapterReady = false,
             liveEnabled = false,
         )
@@ -256,7 +267,24 @@ class MenuDiagnostics(
         ) {
             return report("unsupported_game")
         }
-        return report(verifyMenu(identity, maps(identity.pid)))
+        val ranges = maps(identity.pid)
+        val candidates = mutableListOf("v0.3 beta" to windows)
+        if (newerWindows.isNotEmpty() &&
+            newerWindows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.4b" to newerWindows)
+        }
+        if (windows.any { window ->
+                val addr = LeonidaBuild.imageBase + window.offset.toULong()
+                ranges.none { it.start <= addr && addr + window.size.toULong() <= it.end && it.prot and 5 == 5 }
+            }) return report("expected_code_mapping_missing")
+        for ((index, window) in windows.withIndex()) {
+            val digest = sha256(readWindow(identity.pid, LeonidaBuild.imageBase, window))
+            candidates.removeAll { (_, profile) -> profile[index].sha256 != digest }
+            if (candidates.isEmpty()) return report("menu_fingerprint_mismatch")
+        }
+        if (foreground() != identity) return report("session_changed")
+        if (candidates.size != 1) return report("menu_fingerprint_mismatch")
+        return report("menu_identified", candidates.single().first)
     }
 
     // Reuse the same fresh map for fingerprint and readiness field checks.
