@@ -134,6 +134,8 @@ data class AppUi(
     val haptics: Boolean = true,
     val startupDetail: String = "Startup has not contacted the console.",
     val storyPrompt: Boolean = false,
+    val uploadMessage: String? = null,
+    val uploading: Boolean = false,
     val startupAction: StartupAction? = null,
 )
 
@@ -142,7 +144,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val http = newBridgeClient()
     private val bridge = HttpBridgeApi(http)
     private val coordinator = LoaderCoordinator(
-        api = dev.leonidaremote.loader.HttpManagerApi(http),
+        api = dev.leonidaremote.loader.HttpManagerApi(dev.leonidaremote.loader.newManagerClient()),
         direct = dev.leonidaremote.loader.SocketDirectSender(),
         gate = { gate() },
         simulator = { _ui.value.simulator },
@@ -328,7 +330,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         startupJob = viewModelScope.launch {
             while (isActive && !_ui.value.simulator && _ui.value.hostConfirmed) {
                 // Research diagnostics own the debugger while this screen is open.
-                if (_ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
+                if (_ui.value.busy || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
                     delay(1_000)
                     continue
                 }
@@ -354,7 +356,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(storyReady = false, patchAck = false, storyPrompt = false) }
                     continue
                 }
-                if (!_ui.value.hostConfirmed || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
+                if (!_ui.value.hostConfirmed || _ui.value.busy || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
                 val action = gathered.decision.action
                 val detail = if (action == StartupAction.WAIT_MENU && launchHoldDetail != null) {
                     launchHoldDetail!!
@@ -585,6 +587,122 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     } catch (_: Exception) {
         false
+    }
+
+    // Picking a file through Upload ELF explicitly requests a storage transfer,
+    // not a launch. No game, debugger, or story-mode gate is needed.
+    fun uploadSelectedElf(uri: Uri) {
+        val ui = _ui.value
+        if (ui.busy) return
+        if (!ui.hostConfirmed || !dev.leonidaremote.loader.isPrivateLanHost(ui.host)) {
+            edit { it.copy(uploadMessage = "Confirm your PS5 IP address in Setup first.") }
+            return
+        }
+        edit { it.copy(busy = true, uploading = true, uploadMessage = "Preparing file…", progress = null) }
+        work = viewModelScope.launch {
+            var staged: PhoneFile? = null
+            try {
+                val file = withContext(Dispatchers.IO) { stageUpload(uri) }
+                staged = file
+                edit { it.copy(uploadMessage = "Connecting to Payload Manager…") }
+                val result = withContext(Dispatchers.IO) {
+                    val listed = coordinator.listStored(ui.host, ui.managerPort)
+                    if (listed !is LoaderCoordinator.Listed) {
+                        return@withContext listed to null
+                    }
+                    val slots = listed.inventory.items.mapNotNull { it.slot }.toSet()
+                    val source = ByteSource(file.size) { file.file.inputStream() }
+                    val progress: (Long, Long) -> Unit = { sent, total ->
+                        val percent = if (total > 0) sent * 100 / total else 0
+                        edit { it.copy(progress = "Uploading ${file.name}: $percent%") }
+                    }
+                    val first = coordinator.upload(ui.host, ui.managerPort, file.name, source, UploadMode.NEW, slots, progress)
+                    // A conflict from the preflight check sends no bytes.
+                    // Keep both files instead of overwriting or prompting.
+                    if (first.first is LoaderOutcome.NeedsReplace) {
+                        coordinator.upload(ui.host, ui.managerPort, file.name, source, UploadMode.KEEP_BOTH, slots, progress)
+                    } else first
+                }
+                val outcome = result.first
+                val inventory = result.second
+                val uploaded = outcome as? LoaderOutcome.Uploaded
+                val stored = inventory?.items?.singleOrNull {
+                    uploaded?.verifiedSlot != null && it.slot == uploaded.verifiedSlot
+                }
+                val recognized = stored != null && stored.filename.equals(file.name, ignoreCase = true) &&
+                    file.sha256 == LeonidaBuild.V04B_LOADER_SHA256
+                val retained = if (recognized) withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
+                        val dest = File(dir, file.name)
+                        file.file.copyTo(dest, overwrite = true)
+                        file.copy(file = dest)
+                    }.getOrNull()
+                } else null
+                if (retained != null && stored != null) {
+                    prefs.edit().putString("phoneLeonida", retained.name)
+                        .putString("residence", "ps5")
+                        .putString("slot", stored.launchIdentity).apply()
+                }
+                edit {
+                    it.copy(
+                        payloads = inventory?.items ?: it.payloads,
+                        phoneLeonida = retained ?: it.phoneLeonida,
+                        residence = if (retained != null) ElfResidence.PS5_STORAGE else it.residence,
+                        selectedIdentity = if (retained != null) stored?.launchIdentity else it.selectedIdentity,
+                        uploadMessage = if (stored != null) {
+                            "Uploaded ${stored.filename} to your PS5. It was not launched."
+                        } else outcome.detail,
+                        planConfirmed = false,
+                    )
+                }
+                rebuildPlan()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                edit { it.copy(uploadMessage = "Upload failed: ${e.message ?: "Unknown error"}. Check the PS5 payload list before retrying.") }
+            } finally {
+                staged?.file?.delete()
+                edit { it.copy(busy = false, uploading = false, progress = null) }
+            }
+        }
+    }
+
+    private fun stageUpload(uri: Uri): PhoneFile {
+        val app = getApplication<Application>()
+        val resolver = app.contentResolver
+        val raw = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        val name = raw?.let { dev.leonidaremote.loader.safeElfFilename(it) }
+            ?: throw IllegalArgumentException("Choose a valid .elf or .bin file")
+        val temp = File.createTempFile("payload-", ".tmp", app.cacheDir)
+        try {
+            val limit = 128L * 1024 * 1024
+            val input = resolver.openInputStream(uri) ?: throw IllegalArgumentException("Cannot open the selected file")
+            input.use { src ->
+                temp.outputStream().use { dest ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = src.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        if (total > limit) throw IllegalArgumentException("Payload exceeds the 128 MB upload limit")
+                        dest.write(buffer, 0, n)
+                    }
+                }
+            }
+            val header = ByteArray(4)
+            java.io.DataInputStream(temp.inputStream()).use { it.readFully(header) }
+            if (!header.contentEquals(byteArrayOf(0x7f, 0x45, 0x4c, 0x46))) {
+                throw IllegalArgumentException("Selected file is not an ELF executable")
+            }
+            val source = ByteSource(temp.length()) { temp.inputStream() }
+            return PhoneFile(name, source.size, sha256Hex(source), temp)
+        } catch (e: Exception) {
+            temp.delete()
+            throw e
+        }
     }
 
     fun importLeonida(uri: Uri) = import(uri, debugger = false)
