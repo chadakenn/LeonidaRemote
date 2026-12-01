@@ -49,13 +49,13 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            PageHeading(Icons.Outlined.Science, "Research")
+            PageHeading(Icons.Outlined.Science, "Diagnostics")
             GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
             Text(ui.banner, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Read only. A match does not turn mods on.", color = Warn, fontSize = 12.sp)
+            Text("These checks read data only. They do not change the game.", color = Warn, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
-                NeonButton("Sample readiness", model.research::sampleReadiness, enabled = !ui.busy)
+                NeonButton("Check readiness", model.research::sampleReadiness, enabled = !ui.busy)
             }
             ui.locate?.let { Text("Menu check: ${it.status}. A match does not change the game.", color = Color.White) }
             ui.readiness?.let { Text("Readiness: ${it.status}. Live controls stay off.", color = Color.White) }
@@ -63,14 +63,14 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
             Text("Stale or unknown is not OFF. Tracked state is not verified invulnerability.", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NeonButton("Import loader.log", { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy)
-                NeonButton("Observe God mode", model.research::observeGodMode, enabled = !ui.busy)
+                NeonButton("Read God Mode", model.research::observeGodMode, enabled = !ui.busy)
             }
             ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
-            Text("PS5 validation", color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            Text("God Mode validation", color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
             Text(ui.validationDetail, color = Color.White, fontSize = 13.sp)
             Text("Result: ${ui.validationStatus}. This does not enable live controls.", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                NeonButton("Record this stage", model.research::recordValidationStage, enabled = !ui.busy)
+                NeonButton("Record state", model.research::recordValidationStage, enabled = !ui.busy)
                 GhostButton("Reset", model.research::resetValidation, enabled = !ui.busy)
             }
             ui.validationJson?.let { json ->
@@ -81,28 +81,6 @@ fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
                     }
                     context.startActivity(Intent.createChooser(send, "Validation report"))
                 }, modifier = Modifier.padding(top = 6.dp))
-            }
-        }
-        item {
-            Text("Typed simulator", color = Purple, fontWeight = FontWeight.Bold)
-            Text(ui.simLine, color = Color.White, fontSize = 13.sp)
-            Text("These 13 controls update an in-phone session only. They are not bridge commands and not console writes.", color = Muted, fontSize = 12.sp)
-        }
-        items(model.research.specs(), key = { "spec-${it.id}" }) { spec ->
-            Column(
-                Modifier.fillMaxWidth().background(Card, CardShape).border(1.dp, Line, CardShape).clickable { model.research.simulate(spec) }.padding(10.dp),
-            ) {
-                Text(spec.id, color = Color.White, fontWeight = FontWeight.Bold)
-                Text(
-                    when (spec.kind) {
-                        "integer" -> "integer ${spec.minimum}–${spec.maximum} step ${spec.step}. Simulated."
-                        "choice" -> "choice preset, not a verified remote argument. Simulated."
-                        "action" -> "action. A value is rejected. Simulated."
-                        else -> "toggle. Simulated separately from player and vehicle god mode."
-                    },
-                    color = Muted,
-                    fontSize = 12.sp,
-                )
             }
         }
         item {
