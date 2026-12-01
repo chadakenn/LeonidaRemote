@@ -16,7 +16,6 @@ import dev.leonidaremote.bridge.Catalog
 import dev.leonidaremote.bridge.CommandEnvelope
 import dev.leonidaremote.bridge.HttpBridgeApi
 import dev.leonidaremote.bridge.ModDefinition
-import dev.leonidaremote.bridge.SimulatorEngine
 import dev.leonidaremote.bridge.bridgeMessage
 import dev.leonidaremote.bridge.newBridgeClient
 import dev.leonidaremote.loader.ByteSource
@@ -100,12 +99,12 @@ data class AppUi(
     val tab: Tab = Tab.SETUP,
     val host: String = "",
     val hostConfirmed: Boolean = false,
-    val simulator: Boolean = true,
+    val simulator: Boolean = false,
     val managerPort: Int = 8084,
     val loaderPort: Int = 9021,
     val residence: ElfResidence = ElfResidence.PS5_STORAGE,
     val busy: Boolean = false,
-    val banner: String = "Enter the PS5 address on your own LAN. Nothing is contacted until you confirm it.",
+    val banner: String = "Connect your phone and PS5 to the same Wi-Fi network.",
     val probe: ProbeSnapshot? = null,
     val debugger: DebuggerSnapshot? = null,
     val loaderOpen: Boolean? = null,
@@ -124,7 +123,7 @@ data class AppUi(
     val planConfirmed: Boolean = false,
     val offers: List<UpdateOffer> = emptyList(),
     val modState: Map<String, Boolean> = emptyMap(),
-    val modBanner: String = "Demo mode. These switches stay on this phone.",
+    val modBanner: String = "Remote controls are not yet available. You can browse the menu.",
     val bridgeToken: String = "",
     val bridgeBase: String = "",
     val quickSlots: List<String> = listOf("player.god", "player.never_wanted", "vehicle.repair", "world.teleport_waypoint"),
@@ -141,7 +140,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val prefs = securePrefs(app)
     private val http = newBridgeClient()
     private val bridge = HttpBridgeApi(http)
-    private val simulator = SimulatorEngine()
     private val coordinator = LoaderCoordinator(
         api = dev.leonidaremote.loader.HttpManagerApi(http),
         direct = dev.leonidaremote.loader.SocketDirectSender(),
@@ -170,17 +168,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var observedPid: Int? = null
 
     init {
-        if (!_ui.value.simulator) beginStartup()
+        if (_ui.value.hostConfirmed) beginStartup()
     }
 
     private fun load(): AppUi = AppUi(
         host = prefs.getString("host", "") ?: "",
-        simulator = prefs.getBoolean("simulator", true),
+        simulator = false,
+        hostConfirmed = prefs.getString("host", "")?.let { lanRefusal(it, false) == null } == true,
         managerPort = prefs.getInt("managerPort", 8084),
         loaderPort = prefs.getInt("loaderPort", 9021),
         residence = if (prefs.getString("residence", "ps5") == "phone") ElfResidence.PHONE_STORAGE else ElfResidence.PS5_STORAGE,
         selectedIdentity = prefs.getString("slot", null),
-        tab = if (prefs.getBoolean("wizardDone", false)) Tab.DASHBOARD else Tab.SETUP,
+        tab = if (!prefs.getString("host", "").isNullOrBlank()) Tab.DASHBOARD else Tab.SETUP,
         bridgeToken = prefs.getString("token", "") ?: "",
         favorites = prefs.getStringSet("favorites", emptySet()) ?: emptySet(),
         haptics = prefs.getBoolean("haptics", true),
@@ -193,6 +192,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
 
     fun setHost(value: String) {
+        startupJob?.cancel()
         heldLaunchPid = null
         launchHoldDetail = null
         storyPid = null
@@ -259,6 +259,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun confirmAndProbe() {
         val host = _ui.value.host
+        if (lanRefusal(host, false) != null && host.isNotBlank()) {
+            edit { it.copy(banner = "Enter a valid private PS5 IP address.") }
+            return
+        }
         if (host.isBlank()) {
             edit { it.copy(banner = "Enter the console address first. Nothing was contacted.") }
             return
@@ -299,9 +303,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun beginStartup() {
-        if (_ui.value.simulator || startupJob?.isActive == true) return
+        if (_ui.value.simulator || !_ui.value.hostConfirmed || startupJob?.isActive == true) return
         startupJob = viewModelScope.launch {
-            while (isActive && !_ui.value.simulator) {
+            while (isActive && !_ui.value.simulator && _ui.value.hostConfirmed) {
                 // Research diagnostics own the debugger while this screen is open.
                 if (_ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
                     delay(1_000)
@@ -328,7 +332,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(storyReady = false, patchAck = false, storyPrompt = false) }
                     continue
                 }
-                if (_ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
+                if (!_ui.value.hostConfirmed || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
                 val action = gathered.decision.action
                 val detail = if (action == StartupAction.WAIT_MENU && launchHoldDetail != null) {
                     launchHoldDetail!!
@@ -395,7 +399,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val ui = _ui.value
         ensurePhoneLeonida()
         val host = ui.host.trim()
-        val offline = ui.simulator || lanRefusal(host, false) != null
+        val offline = ui.simulator || !ui.hostConfirmed || lanRefusal(host, false) != null
         val bundle = if (offline) null else probe(host)
         if (bundle != null) {
             edit {
@@ -553,11 +557,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun import(uri: Uri, debugger: Boolean) {
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) { copyImport(uri) } ?: return@launch
+            val file = withContext(Dispatchers.IO) { copyImport(uri) }
+            if (file == null) {
+                edit { it.copy(banner = "Could not import the file. Select a readable .elf file and try again.") }
+                return@launch
+            }
             if (!debugger) prefs.edit().putString("phoneLeonida", file.name).apply()
             edit {
-                if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name}. SHA-256 ${file.sha256}. It has not been sent.")
-                else it.copy(phoneLeonida = file, banner = "Imported ${file.name}. SHA-256 ${file.sha256}. Leonida was not launched.")
+                if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name} to your phone.")
+                else it.copy(phoneLeonida = file, banner = "Leonida imported to your phone. It has not been launched.")
             }
             rebuildPlan()
         }
@@ -829,31 +837,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun activateMod(mod: ModDefinition) {
         viewModelScope.launch {
             val ui = _ui.value
-            if (!mod.onWire) {
-                if (ui.simulator && mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) {
-                    val next = ui.modState[mod.id] != true
-                    buzz()
-                    edit {
-                        it.copy(
-                            modState = it.modState + (mod.id to next),
-                            modBanner = "Phone demo only. Nothing was sent.",
-                        )
-                    }
-                } else if (ui.simulator) {
-                    buzz()
-                    edit { it.copy(modBanner = "Phone demo only. Nothing was sent.") }
-                } else {
-                    edit { it.copy(modBanner = "This control is not on the bridge list. Nothing was sent.") }
-                }
-                return@launch
-            }
-            if (ui.simulator || ui.bridgeToken.isBlank() || ui.host.isBlank()) {
-                val current = simulator.status().state[mod.id]
-                val status = simulator.execute(
-                    CommandEnvelope(mod.id, if (mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) current != true else null),
-                )
-                buzz()
-                edit { it.copy(modState = mergedModState(it.modState, status.state), modBanner = bridgeMessage(status, true)) }
+            if (!mod.onWire || ui.simulator || ui.bridgeToken.isBlank() || !ui.hostConfirmed || ui.host.isBlank()) {
+                edit { it.copy(modBanner = "Remote control is not available. No changes were made to the game.") }
                 return@launch
             }
             val body = if (mod.kind == dev.leonidaremote.bridge.ModKind.TOGGLE) {
@@ -882,13 +867,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshBridge() {
         val ui = _ui.value
-        if (ui.simulator || ui.bridgeToken.isBlank()) {
-            edit {
-                it.copy(
-                    modState = mergedModState(it.modState, simulator.status().state),
-                    modBanner = bridgeMessage(simulator.status(), true),
-                )
-            }
+        if (ui.simulator || ui.bridgeToken.isBlank() || !ui.hostConfirmed) {
+            edit { it.copy(modState = emptyMap(), modBanner = "Remote control is not available. No game state has been confirmed.") }
             return
         }
         viewModelScope.launch {
