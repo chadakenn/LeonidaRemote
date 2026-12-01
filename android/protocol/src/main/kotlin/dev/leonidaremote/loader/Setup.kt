@@ -320,7 +320,7 @@ fun evaluateChecklist(obs: SetupObservation): List<ComponentStatus> {
     return listOf(loader, manager, debugger, leonida, bridge)
 }
 
-fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leonidaImported: Boolean): InstallPlan {
+fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leonidaImported: Boolean, leonidaUpgrade: Boolean = false): InstallPlan {
     val manager = checklist.first { it.id == ComponentId.PAYLOAD_MANAGER }
     if (manager.presence == Presence.MISSING || manager.presence == Presence.INCOMPATIBLE) {
         return InstallPlan(
@@ -378,7 +378,7 @@ fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leo
                     null,
                 )
             }
-            ComponentId.LEONIDA_LOADER -> if (status.installed) {
+            ComponentId.LEONIDA_LOADER -> if (status.installed && !(leonidaImported && leonidaUpgrade)) {
                 PlanStep(
                     status.id,
                     PlanAction.KEEP,
@@ -393,7 +393,9 @@ fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leo
                 PlanStep(
                     status.id,
                     PlanAction.IMPORT,
-                    if (leonidaImported) {
+                    if (leonidaImported && leonidaUpgrade) {
+                        "Store the imported Leonida v0.4b alongside the existing version. No files are replaced or launched."
+                    } else if (leonidaImported) {
                         "The imported Leonida file will be uploaded after confirmation. It will not be launched. The local SHA-256 is not an independently published checksum."
                     } else {
                         "Import your own Leonida ELF. No authorized distribution endpoint is verified, so nothing is downloaded."
