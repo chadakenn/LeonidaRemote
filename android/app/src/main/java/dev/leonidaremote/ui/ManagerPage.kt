@@ -45,7 +45,7 @@ internal fun ManagerPage(ui: AppUi, onBack: () -> Unit, onSetup: () -> Unit) {
     var verified by remember(ui.host, ui.managerPort, attempt) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(ui.host, ui.managerPort, ui.hostConfirmed, attempt) {
         verified = if (!ui.hostConfirmed) false else withContext(Dispatchers.IO) {
-            ManagerLan.verified(context, ui.host, ui.managerPort)
+            runCatching { ManagerLan.verified(context, ui.host, ui.managerPort) }.getOrDefault(false)
         }
     }
     BackHandler { onBack() }
