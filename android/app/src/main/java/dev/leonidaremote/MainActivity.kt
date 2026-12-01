@@ -151,12 +151,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val debuggerClient = ReadOnlyDebugger()
     private val _ui = MutableStateFlow(load())
     val ui: StateFlow<AppUi> = _ui
+    private val debuggerLock = Any()
     val research = ResearchHub(
         app,
         viewModelScope,
         simulator = { _ui.value.simulator },
         host = { _ui.value.host },
         hostConfirmed = { _ui.value.hostConfirmed },
+        debuggerLock = debuggerLock,
     )
     private var work: Job? = null
     private var startupJob: Job? = null
@@ -267,7 +269,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         edit { it.copy(hostConfirmed = true, busy = true, banner = "Checking $host. This probe does not send an ELF. Startup may launch Leonida after the checks pass.") }
         work = viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { probe(host) }
+            val result = withContext(Dispatchers.IO) { synchronized(debuggerLock) { probe(host) } }
             edit {
                 it.copy(
                     busy = false,
@@ -300,8 +302,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.simulator || startupJob?.isActive == true) return
         startupJob = viewModelScope.launch {
             while (isActive && !_ui.value.simulator) {
+                // Research diagnostics own the debugger while this screen is open.
+                if (_ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
+                    delay(1_000)
+                    continue
+                }
                 val gathered = try {
-                    withContext(Dispatchers.IO) { gatherStartup() }
+                    withContext(Dispatchers.IO) { synchronized(debuggerLock) { gatherStartup() } }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -321,6 +328,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(storyReady = false, patchAck = false, storyPrompt = false) }
                     continue
                 }
+                if (_ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
                 val action = gathered.decision.action
                 val detail = if (action == StartupAction.WAIT_MENU && launchHoldDetail != null) {
                     launchHoldDetail!!
@@ -408,6 +416,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         var title: String? = null
         var version: String? = null
         var menuFailed = false
+        var menuError: String? = null
         var menuIdentified = false
         var hookReady = false
         if (debuggerUp) {
@@ -418,6 +427,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (title == LeonidaBuild.TITLE && version == LeonidaBuild.APP_VERSION) {
                 val locate = runCatching { SocketPipe(host).use { MenuDiagnostics(it).locate() } }
                 menuFailed = locate.isFailure
+                menuError = locate.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
                 menuIdentified = locate.getOrNull()?.status == "menu_identified"
                 if (menuIdentified) {
                     val samples = runCatching {
@@ -461,6 +471,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 " Leonida has not been sent by this check.")
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
+        } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
+            decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
         } else decision
         return GatheredStartup(detailedDecision, debuggerUp, pid)
     }
