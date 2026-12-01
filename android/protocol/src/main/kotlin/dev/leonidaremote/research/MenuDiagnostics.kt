@@ -73,12 +73,18 @@ class ScriptedPipe(data: ByteArray) : BytePipe {
     }
 }
 
-class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 3_000) : BytePipe, AutoCloseable {
+class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 10_000) : BytePipe, AutoCloseable {
     private val socket = Socket()
 
     init {
-        socket.connect(InetSocketAddress(host, port), timeoutMs)
-        socket.soTimeout = timeoutMs
+        try {
+            socket.tcpNoDelay = true
+            socket.connect(InetSocketAddress(host, port), timeoutMs)
+            socket.soTimeout = timeoutMs
+        } catch (e: Exception) {
+            runCatching { socket.close() }
+            throw e
+        }
     }
 
     override fun send(bytes: ByteArray) {
@@ -91,7 +97,13 @@ class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 3_000) : BytePi
         var off = 0
         val input = socket.getInputStream()
         while (off < n) {
-            val read = input.read(out, off, n - off)
+            val read = try {
+                input.read(out, off, n - off)
+            } catch (e: java.net.SocketTimeoutException) {
+                throw java.net.SocketTimeoutException("Read timed out after receiving $off of $n bytes").apply {
+                    initCause(e)
+                }
+            }
             if (read < 0) throw DebuggerClosed()
             off += read
         }
@@ -244,20 +256,25 @@ class MenuDiagnostics(
         ) {
             return report("unsupported_game")
         }
-        val ranges = maps(identity.pid)
+        return report(verifyMenu(identity, maps(identity.pid)))
+    }
+
+    // Reuse the same fresh map for fingerprint and readiness field checks.
+    // The caller verifies the pinned game identity first.
+    private fun verifyMenu(identity: ForegroundIdentity, ranges: List<MapRange>): String {
         for (window in windows) {
             val addr = LeonidaBuild.imageBase + window.offset.toULong()
             val covered = ranges.any { range ->
                 range.start <= addr && addr + window.size.toULong() <= range.end && range.prot and 5 == 5
             }
-            if (!covered) return report("expected_code_mapping_missing")
+            if (!covered) return "expected_code_mapping_missing"
         }
         for (window in windows) {
             val bytes = readWindow(identity.pid, LeonidaBuild.imageBase, window)
-            if (sha256(bytes) != window.sha256) return report("menu_fingerprint_mismatch")
+            if (sha256(bytes) != window.sha256) return "menu_fingerprint_mismatch"
         }
-        if (foreground() != identity) return report("session_changed")
-        return report("menu_identified")
+        if (foreground() != identity) return "session_changed"
+        return "menu_identified"
     }
 
     fun snapshot(pid: Int, title: String, base: ULong): ObservedGod {
@@ -280,12 +297,12 @@ class MenuDiagnostics(
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
-        if (ident.title != LeonidaBuild.TITLE || ident.appVersion != LeonidaBuild.APP_VERSION) {
+        if (ident.title != LeonidaBuild.TITLE || ident.appVersion != LeonidaBuild.APP_VERSION || ident.pid <= 0) {
             throw DiagnosticException("Unsupported foreground game")
         }
-        if (locate().status != "menu_identified") throw DiagnosticException("Menu identity not verified")
-        if (foreground() != ident) throw DiagnosticException("Session changed")
         val ranges = maps(ident.pid)
+        val initial = verifyMenu(ident, ranges)
+        if (initial != "menu_identified") throw DiagnosticException("Menu identity not verified: $initial")
         val values = LinkedHashMap<String, Long>()
         for ((name, off) in LeonidaBuild.readinessFields) {
             val addr = LeonidaBuild.imageBase + off.toULong()
@@ -296,7 +313,7 @@ class MenuDiagnostics(
             values[name] = u32Of(pipe.recvExact(4)).toLong() and 0xffffffffL
         }
         if (foreground() != ident) throw DiagnosticException("Session changed during sample")
-        if (locate().status != "menu_identified" || foreground() != ident) {
+        if (verifyMenu(ident, maps(ident.pid)) != "menu_identified") {
             throw DiagnosticException("Menu identity changed during sample")
         }
         return HookSample(
