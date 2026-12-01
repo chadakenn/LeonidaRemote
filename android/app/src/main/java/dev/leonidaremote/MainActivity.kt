@@ -137,6 +137,7 @@ data class AppUi(
     val uploadMessage: String? = null,
     val uploading: Boolean = false,
     val startupAction: StartupAction? = null,
+    val managerOpen: Boolean = false,
     val discovering: Boolean = false,
     val discoveredHosts: List<String> = emptyList(),
     val discoveryMessage: String? = null,
@@ -174,7 +175,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var observedPid: Int? = null
 
     init {
-        if (_ui.value.hostConfirmed) beginStartup() else discoverPs5()
+        if (_ui.value.hostConfirmed) beginStartup() else discoverPs5Internal(scanManager = false)
     }
 
     private fun load(): AppUi = AppUi(
@@ -197,18 +198,29 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
 
-    fun discoverPs5() {
+    fun discoverPs5() = discoverPs5Internal(scanManager = true)
+
+    private fun discoverPs5Internal(scanManager: Boolean) {
         if (_ui.value.busy || _ui.value.discovering) return
         edit { it.copy(discovering = true, discoveredHosts = emptyList(), discoveryMessage = "Looking for your PS5…") }
         viewModelScope.launch {
             try {
-                val hosts = withContext(Dispatchers.IO) { synchronized(debuggerLock) { findPs5OnWifi() } }
+                val hosts = withContext(Dispatchers.IO) {
+                    synchronized(debuggerLock) {
+                        val debuggerHosts = findPs5OnWifi()
+                        if (debuggerHosts.isNotEmpty() || !scanManager) debuggerHosts
+                        else {
+                            edit { it.copy(discoveryMessage = "Looking for Payload Manager on your Wi-Fi…") }
+                            ManagerLan.discover(getApplication<Application>(), _ui.value.managerPort)
+                        }
+                    }
+                }
                 edit {
                     it.copy(
                         discovering = false,
                         discoveredHosts = hosts,
                         discoveryMessage = when (hosts.size) {
-                            0 -> "No PS5 found. Start ps5debug and try again, or enter the IP manually."
+                            0 -> if (scanManager) "No PS5 found. Start Payload Manager or ps5debug, then try again. Manual IP entry is also available." else "No debugger found. Tap Find my PS5 to look for Payload Manager."
                             1 -> "PS5 found. Tap Save and connect."
                             else -> "Multiple PS5 addresses found. Choose your console."
                         },
@@ -328,7 +340,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     fun setToken(value: String) = edit { it.copy(bridgeToken = value.trim()) }
     fun setQuery(value: String) = edit { it.copy(query = value) }
-    fun setTab(tab: Tab) = edit { it.copy(tab = tab) }
+    fun setTab(tab: Tab) = edit { it.copy(tab = tab, managerOpen = false) }
+
+    fun openManager() {
+        if (_ui.value.busy || _ui.value.discovering) return
+        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = true) }
+    }
+
+    fun closeManager() {
+        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = false) }
+        // The official dashboard may have changed stored payloads.
+        // Force a fresh inventory on the next explicit refresh/startup check.
+    }
     fun setSimulator(on: Boolean) {
         edit { it.copy(simulator = on, modBanner = if (on) "Demo mode. These switches stay on this phone." else "LAN mode. A switch still waits for confirmation before anything changes.", startupDetail = if (on) "Demo mode stays on this phone. Startup does not contact the PS5." else it.startupDetail) }
         prefs.edit().putBoolean("simulator", on).apply()
