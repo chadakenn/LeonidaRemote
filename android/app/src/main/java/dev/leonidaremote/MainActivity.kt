@@ -207,21 +207,36 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.hostConfirmed) beginStartup() else discoverPs5Internal(scanManager = false)
     }
 
-    private fun load(): AppUi = AppUi(
+    // Preserve the previous single-console settings only for its original host.
+    private fun hostString(host: String, key: String, fallback: String? = null): String? {
+        val scoped = "$key:$host"
+        if (prefs.contains(scoped)) return prefs.getString(scoped, fallback)
+        return if (prefs.getString("host", "") == host) prefs.getString(key, fallback) else fallback
+    }
+    private fun hostInt(host: String, key: String, fallback: Int): Int {
+        val scoped = "$key:$host"
+        if (prefs.contains(scoped)) return prefs.getInt(scoped, fallback)
+        return if (prefs.getString("host", "") == host) prefs.getInt(key, fallback) else fallback
+    }
+
+    private fun load(): AppUi {
+        val host = prefs.getString("host", "") ?: ""
+        return AppUi(
         host = prefs.getString("host", "") ?: "",
         simulator = false,
         hostConfirmed = prefs.getString("host", "")?.let { lanRefusal(it, false) == null } == true,
-        managerPort = prefs.getInt("managerPort", 8084),
-        loaderPort = prefs.getInt("loaderPort", 9021),
-        residence = if (prefs.getString("residence", "ps5") == "phone") ElfResidence.PHONE_STORAGE else ElfResidence.PS5_STORAGE,
-        selectedIdentity = prefs.getString("slot", null),
+        managerPort = hostInt(host, "managerPort", 8084),
+        loaderPort = hostInt(host, "loaderPort", 9021),
+        residence = if (hostString(host, "residence", "ps5") == "phone") ElfResidence.PHONE_STORAGE else ElfResidence.PS5_STORAGE,
+        selectedIdentity = hostString(host, "slot"),
         tab = if (!prefs.getString("host", "").isNullOrBlank()) Tab.DASHBOARD else Tab.SETUP,
         bridgeToken = prefs.getString("token", "") ?: "",
         favorites = prefs.getStringSet("favorites", emptySet()) ?: emptySet(),
         haptics = prefs.getBoolean("haptics", true),
         savedHosts = (prefs.getStringSet("savedHosts", emptySet()) ?: emptySet()).toSet() + listOfNotNull(prefs.getString("host", null)?.takeIf { it.isNotBlank() }),
-        recentUploads = recentFor(prefs.getString("host", "") ?: ""),
-    )
+        recentUploads = recentFor(host),
+        )
+    }
 
     private fun edit(block: (AppUi) -> AppUi) {
         _ui.update(block)
@@ -394,7 +409,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setHost(value: String) {
-        if (_ui.value.busy || value.trim() == _ui.value.host) return
+        if (_ui.value.busy || research.ui.value.busy || value.trim() == _ui.value.host) return
+        val old = _ui.value
+        if (old.hostConfirmed) persistConsoleSettings(old)
         startupJob?.cancel()
         startupJob = null
         observedPid = null
@@ -408,6 +425,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 host = value.trim(),
                 hostConfirmed = false,
                 recentUploads = recentFor(value.trim()),
+                managerPort = hostInt(value.trim(), "managerPort", 8084),
+                loaderPort = hostInt(value.trim(), "loaderPort", 9021),
+                residence = if (hostString(value.trim(), "residence", "ps5") == "phone") ElfResidence.PHONE_STORAGE else ElfResidence.PS5_STORAGE,
+                bridgeToken = "",
+                menuInUse = false,
+                phoneResendAck = false,
+                sawPhoneBytes = false,
                 uploadMessage = null,
                 probe = null,
                 debugger = null,
@@ -415,7 +439,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 checklist = emptyList(),
                 plan = null,
                 payloads = emptyList(),
-                selectedIdentity = null,
+                selectedIdentity = hostString(value.trim(), "slot"),
                 planConfirmed = false,
                 ps5debugAck = false,
                 storyReady = false,
@@ -480,9 +504,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean("simulator", on).apply()
         if (on) startupJob?.cancel() else beginStartup()
     }
+    private fun persistConsoleSettings(state: AppUi) {
+        if (!state.hostConfirmed || state.host.isBlank()) return
+        val host = state.host
+        prefs.edit()
+            .putInt("managerPort:$host", state.managerPort)
+            .putInt("loaderPort:$host", state.loaderPort)
+            .putString("residence:$host", if (state.residence == ElfResidence.PHONE_STORAGE) "phone" else "ps5")
+            .putString("slot:$host", state.selectedIdentity ?: "")
+            .apply()
+    }
+
     fun setResidence(value: ElfResidence) {
+        if (_ui.value.busy) return
         edit { it.copy(residence = value) }
-        prefs.edit().putString("residence", if (value == ElfResidence.PHONE_STORAGE) "phone" else "ps5").apply()
+        persistConsoleSettings(_ui.value)
     }
     fun setStory(on: Boolean) = edit { it.copy(storyReady = on, menuInUse = on || it.menuInUse) }
     fun setDebugAck(on: Boolean) = edit { it.copy(ps5debugAck = on) }
@@ -499,13 +535,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val port = raw.toIntOrNull() ?: return
         if (port !in 1..65535) return
         edit { it.copy(managerPort = port) }
-        prefs.edit().putInt("managerPort", port).apply()
+        persistConsoleSettings(_ui.value)
     }
     fun setLoaderPort(raw: String) {
         val port = raw.toIntOrNull() ?: return
         if (port !in 1..65535) return
         edit { it.copy(loaderPort = port) }
-        prefs.edit().putInt("loaderPort", port).apply()
+        persistConsoleSettings(_ui.value)
     }
     fun cancelTransfer() {
         work?.cancel()
@@ -544,6 +580,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         edit { it.copy(hostConfirmed = true, busy = true, banner = "Connecting to your PS5…") }
         work = viewModelScope.launch {
+            try {
             val result = withContext(Dispatchers.IO) { synchronized(debuggerLock) { probe(host) } }
             edit {
                 it.copy(
@@ -559,15 +596,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             val saved = (_ui.value.savedHosts + host).toSet()
+            persistConsoleSettings(_ui.value)
             prefs.edit().putString("host", host).putStringSet("savedHosts", saved).apply()
             edit { it.copy(savedHosts = saved) }
             beginStartup()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                clearDisconnectedState()
+                edit { it.copy(hostConfirmed = false, banner = "Connection check failed. Check your PS5 and try again.") }
+            } finally {
+                edit { it.copy(busy = false) }
+            }
         }
     }
 
     fun confirmStartupOnce() {
         val pid = observedPid
-        if (pid == null || pid <= 0) {
+        if (pid == null || pid <= 0 || !_ui.value.hostConfirmed || !_ui.value.storyPrompt) {
             edit { it.copy(startupDetail = "Story mode was not confirmed because the game process is not known. Nothing was launched.", storyPrompt = false) }
             return
         }
@@ -632,8 +678,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 }
                 when (action) {
                     StartupAction.LAUNCH -> {
+                        val pid = gathered.pid ?: continue
+                        val current = _ui.value
+                        if (storyPid != pid || !current.storyReady || !current.patchAck ||
+                            !ManagerLan.onSubnet(getApplication<Application>(), current.host)) {
+                            clearDisconnectedState()
+                            continue
+                        }
+                        // Persist the attempt before transmission. A crash, timeout,
+                        // or cancellation must not authorize another launch on reopen.
+                        heldLaunchPid = pid
+                        val recorded = prefs.edit().putInt("startupPid:${current.host.trim()}", pid).commit()
+                        if (!recorded) {
+                            launchHoldDetail = "Could not record the launch attempt. Nothing was sent."
+                            edit { it.copy(startupAction = StartupAction.WAIT_MENU, startupDetail = launchHoldDetail!!) }
+                            continue
+                        }
                         edit { it.copy(busy = true, ps5debugAck = true) }
-                        val deferred = async(Dispatchers.IO) { deliverLeonida(_ui.value) }
+                        val deferred = async(Dispatchers.IO) { deliverLeonida(current.copy(ps5debugAck = true)) }
                         work = deferred
                         val outcome = try {
                             deferred.await()
@@ -707,6 +769,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 checklist = emptyList(), payloads = emptyList(), plan = null,
                 storyReady = false, patchAck = false, ps5debugAck = false,
                 storyPrompt = false, startupAction = StartupAction.WAIT_DEBUGGER,
+                planConfirmed = false,
                 startupDetail = "Waiting for your PS5 connection. Retrying automatically.",
                 modState = emptyMap(),
             )
@@ -787,7 +850,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 menuCheckFailed = menuFailed,
                 menuIdentified = menuIdentified,
                 hookReady = hookReady,
-                storyConfirmed = current.storyReady && current.patchAck,
+                storyConfirmed = current.storyReady && current.patchAck && pid != null && storyPid == pid,
                 residencePhone = current.residence == ElfResidence.PHONE_STORAGE,
                 phoneFile = current.phoneLeonida != null,
                 storedMatches = matches.size,
@@ -936,8 +999,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 } else null
                 if (retained != null && stored != null) {
                     prefs.edit().putString("phoneLeonida", retained.name)
-                        .putString("residence", "ps5")
-                        .putString("slot", stored.launchIdentity).apply()
+                        .putString("residence:${ui.host}", "ps5")
+                        .putString("slot:${ui.host}", stored.launchIdentity ?: "").apply()
                 }
                 val recent = if (stored != null) (listOf(stored.filename) + recentFor(ui.host)).distinct().take(8) else recentFor(ui.host)
                 if (stored != null) prefs.edit().putString("recentUploads:${ui.host}", recent.joinToString("\n")).apply()
@@ -1150,22 +1213,23 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val uploaded = outcome.first as? LoaderOutcome.Uploaded
         val slot = uploaded?.verifiedSlot
         if (slot != null) {
-            prefs.edit().putString("slot", slot).apply()
+            prefs.edit().putString("slot:$host", slot).apply()
             edit { it.copy(selectedIdentity = slot) }
         }
         return text
     }
 
     fun selectPayload(identity: String) {
+        if (_ui.value.busy || !_ui.value.hostConfirmed || _ui.value.payloads.none { it.launchIdentity == identity }) return
         edit { it.copy(selectedIdentity = identity) }
-        prefs.edit().putString("slot", identity).apply()
+        persistConsoleSettings(_ui.value)
     }
 
     fun launchDebugger() = launchStored(ComponentId.PS5DEBUG_NG, leonida = false)
     fun launchLeonida() = launchStored(ComponentId.LEONIDA_LOADER, leonida = true)
 
     private suspend fun deliverLeonida(ui: AppUi): LoaderOutcome {
-        if (ui.simulator) return LoaderOutcome.NotSent("Simulator mode does not transmit payloads. Nothing was sent.")
+        if (ui.simulator || !ui.hostConfirmed || !ManagerLan.onSubnet(getApplication<Application>(), ui.host)) return LoaderOutcome.NotSent("Console connection unavailable. Nothing was sent.")
         return try {
             if (ui.residence == ElfResidence.PHONE_STORAGE) {
                 val phone = ui.phoneLeonida
@@ -1210,6 +1274,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun launchStored(id: ComponentId, leonida: Boolean) {
         val ui = _ui.value
+        if (ui.busy || !ui.hostConfirmed || !ManagerLan.onSubnet(getApplication<Application>(), ui.host)) return
+        if (leonida) {
+            edit { it.copy(tab = Tab.DASHBOARD, banner = "Use automatic startup to verify the game and launch Leonida once.") }
+            beginStartup()
+            return
+        }
+        if (ui.debugger?.reachable == true) {
+            edit { it.copy(banner = "ps5debug is already responding. No second copy was sent.") }
+            return
+        }
         if (ui.simulator) {
             edit { it.copy(banner = "Simulator mode does not transmit payloads. Nothing was sent.") }
             return
