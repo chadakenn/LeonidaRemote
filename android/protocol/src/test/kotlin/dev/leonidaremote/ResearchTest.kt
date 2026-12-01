@@ -277,6 +277,30 @@ class MenuDiagnosticTest {
         assertTrue(closed.sent.isEmpty())
     }
 
+    @Test fun newerMenuIdentifiesButDoesNotEnableOldReadinessFields() {
+        val oldCode = byteArrayOf(1, 2, 3, 4)
+        val newCode = byteArrayOf(5, 6, 7, 8)
+        val old = listOf(CodeWindow(0x1000, oldCode.size, sha(oldCode)))
+        val newer = listOf(CodeWindow(0x1000, newCode.size, sha(newCode)))
+        val response = version() + foreground() + mapping() + statusAnd(newCode)
+        val locatePipe = ScriptedPipe(response + foreground())
+        val report = MenuDiagnostics(locatePipe, old, newer).locate()
+        assertEquals("menu_identified", report.status)
+        assertEquals("v0.4b", report.menuVersion)
+        assertFalse(report.adapterReady)
+        assertFalse(report.liveEnabled)
+        assertEquals(5, locatePipe.sent.size)
+
+        val readinessPipe = ScriptedPipe(response)
+        try {
+            MenuDiagnostics(readinessPipe, old, newer).readinessSample()
+            throw AssertionError("Newer menu must not use old hook counters")
+        } catch (e: dev.leonidaremote.research.DiagnosticException) {
+            assertTrue(e.message!!.contains("Menu identity not verified"))
+        }
+        assertEquals(4, readinessPipe.sent.size)
+    }
+
     @Test fun wrongTitleDoesNotReadMemory() {
         val pipe = ScriptedPipe(version() + foreground(title = "OTHER"))
         val report = MenuDiagnostics(pipe).locate()
