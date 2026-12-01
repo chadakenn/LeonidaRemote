@@ -137,6 +137,9 @@ data class AppUi(
     val uploadMessage: String? = null,
     val uploading: Boolean = false,
     val startupAction: StartupAction? = null,
+    val discovering: Boolean = false,
+    val discoveredHosts: List<String> = emptyList(),
+    val discoveryMessage: String? = null,
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -171,7 +174,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var observedPid: Int? = null
 
     init {
-        if (_ui.value.hostConfirmed) beginStartup()
+        if (_ui.value.hostConfirmed) beginStartup() else discoverPs5()
     }
 
     private fun load(): AppUi = AppUi(
@@ -193,6 +196,101 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
+
+    fun discoverPs5() {
+        if (_ui.value.busy || _ui.value.discovering) return
+        edit { it.copy(discovering = true, discoveredHosts = emptyList(), discoveryMessage = "Looking for your PS5…") }
+        viewModelScope.launch {
+            try {
+                val hosts = withContext(Dispatchers.IO) { findPs5OnWifi() }
+                edit {
+                    it.copy(
+                        discovering = false,
+                        discoveredHosts = hosts,
+                        discoveryMessage = when (hosts.size) {
+                            0 -> "No PS5 found. Start ps5debug and try again, or enter the IP manually."
+                            1 -> "PS5 found. Tap Save and connect."
+                            else -> "Multiple PS5 addresses found. Choose your console."
+                        },
+                    )
+                }
+                if (hosts.size == 1 && !_ui.value.hostConfirmed && !_ui.value.busy) setHost(hosts.single())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                edit { it.copy(discovering = false, discoveryMessage = e.message ?: "Discovery failed. Try again or enter the IP manually.") }
+            } finally {
+                edit { it.copy(discovering = false) }
+            }
+        }
+    }
+
+    // Use only Wi-Fi's directly connected IPv4 network. No public-IP scans,
+    // payload uploads, memory reads, or launch commands are performed here.
+    private fun findPs5OnWifi(): List<String> {
+        val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
+            ?: throw IllegalStateException("Network information is unavailable.")
+        val wifi = (listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()).distinct().firstOrNull {
+            cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+        } ?: throw IllegalStateException("Connect to your home Wi-Fi to find your PS5.")
+        val link = cm.getLinkProperties(wifi)?.linkAddresses?.firstOrNull {
+            it.address is java.net.Inet4Address && it.prefixLength in 1..30
+        } ?: throw IllegalStateException("Wi-Fi has no usable IPv4 address.")
+        val local = link.address as java.net.Inet4Address
+        fun number(address: java.net.InetAddress): Long = address.address.fold(0L) { n, b -> (n shl 8) or (b.toLong() and 255) }
+        val mask = (0xffffffffL shl (32 - link.prefixLength)) and 0xffffffffL
+        val subnet = number(local) and mask
+        val broadcast = subnet or (mask xor 0xffffffffL)
+        val directed = java.net.InetAddress.getByAddress(ByteArray(4) { i -> (broadcast shr (24 - i * 8)).toByte() })
+        val magic = byteArrayOf(0xAA.toByte(), 0xAA.toByte(), 0xFF.toByte(), 0xFF.toByte())
+        val candidates = linkedSetOf<String>()
+        java.net.DatagramSocket().use { socket ->
+            wifi.bindSocket(socket)
+            socket.broadcast = true
+            socket.soTimeout = 250
+            for (destination in listOf(directed, java.net.InetAddress.getByName("255.255.255.255")).distinct()) {
+                runCatching { socket.send(java.net.DatagramPacket(magic, magic.size, destination, 1010)) }
+            }
+            val deadline = android.os.SystemClock.elapsedRealtime() + 1800
+            while (android.os.SystemClock.elapsedRealtime() < deadline && candidates.size < 8) {
+                val data = ByteArray(16)
+                val packet = java.net.DatagramPacket(data, data.size)
+                try {
+                    socket.receive(packet)
+                } catch (_: java.net.SocketTimeoutException) {
+                    continue
+                }
+                val sender = packet.address
+                val ip = sender.hostAddress ?: continue
+                if (sender is java.net.Inet4Address && sender != local &&
+                    (number(sender) and mask) == subnet &&
+                    number(sender) != subnet && number(sender) != broadcast &&
+                    dev.leonidaremote.loader.isPrivateLanHost(ip) &&
+                    packet.length == magic.size && data.copyOf(packet.length).contentEquals(magic)) {
+                    candidates.add(ip)
+                }
+            }
+        }
+        // An echo is only a candidate. Confirm the debugger's read-only
+        // version response before showing it as a discovered address.
+        return candidates.filter { ip ->
+            runCatching {
+                wifi.socketFactory.createSocket().use { socket ->
+                    socket.connect(InetSocketAddress(ip, 744), 1200)
+                    socket.soTimeout = 1500
+                    socket.getOutputStream().write(dev.leonidaremote.loader.DebugCommands.packet(dev.leonidaremote.loader.DebugCommands.VERSION))
+                    socket.getOutputStream().flush()
+                    val input = java.io.DataInputStream(socket.getInputStream())
+                    val length = Integer.reverseBytes(input.readInt())
+                    if (length != 3) false else {
+                        val version = ByteArray(length)
+                        input.readFully(version)
+                        version.contentEquals("1.3".toByteArray(Charsets.US_ASCII))
+                    }
+                }
+            }.getOrDefault(false)
+        }
+    }
 
     fun setHost(value: String) {
         if (_ui.value.busy || value.trim() == _ui.value.host) return
@@ -289,7 +387,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             edit { it.copy(banner = "Enter the console address first. Nothing was contacted.") }
             return
         }
-        if (_ui.value.busy) return
+        if (_ui.value.busy || _ui.value.discovering) return
         if (startupJob?.isActive == true && _ui.value.hostConfirmed) {
             edit { it.copy(banner = "Connection check in progress. See Dashboard for the latest status.", tab = Tab.DASHBOARD) }
             return
