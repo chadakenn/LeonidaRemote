@@ -1,16 +1,23 @@
-# Android client
+# Android client implementation notes
 
-The native app lives in `android/` and follows [SETUP_WIZARD.md](SETUP_WIZARD.md), [STORED_PAYLOADS.md](STORED_PAYLOADS.md), and [LOADER_DASHBOARD.md](LOADER_DASHBOARD.md). Build steps are in [android/README.md](../android/README.md).
+For the current user-facing instructions, see the [README](../README.md), [quick start](QUICK_START.md), [troubleshooting](TROUBLESHOOTING.md) and [build guide](../android/README.md).
 
-Pinned download URLs, sizes, and SHA-256 values match the GitHub release asset digests queried while this client was written:
+The native app lives in `android/`. It uses Kotlin, Compose and a protocol module. Historical design documents ([SETUP_WIZARD.md](SETUP_WIZARD.md), [STORED_PAYLOADS.md](STORED_PAYLOADS.md), [LOADER_DASHBOARD.md](LOADER_DASHBOARD.md)) describe earlier implementation stages; where they differ from the current quick start, the current guide takes precedence.
 
-- ps5debug-NG 1.3.3 and rollback 1.3.2 from `Pharaoh2k/ps5debug-NG` (GPL-3.0)
-- optional elfldr v0.28 from `ps5-payload-dev/elfldr`
+## Transport
 
-Those pins are not "latest", and they are not bundled. Leonida has no download pin. Real console testing and any further upstream validation are still pending. This document does not claim a payload was accepted by a console.
+The existing PLDManager HTTP client handles storage and launch requests. The direct ELF loader is a separate path and is not an automatic fallback on manager failures. Pinned download URLs, sizes and digests are recorded in the component catalog. Imported files are hashed locally; a matching local fingerprint is not an independently published checksum.
 
-LAN mode starts Leonida once per foreground game process. There is no Auto Launch switch. On open, a saved private address is probed for Payload Manager and for ps5debug protocol 1.3 on port 744. If ps5debug does not answer, the app says to restart the PS5 with the autoloader that starts ps5debug first. It does not send a debugger ELF or start Payload Manager. It waits while Grand Theft Auto VI is not in the foreground, and it refuses a title or version other than PPSA38500 / 01.002.001. Story mode is not inferred from the foreground title. One confirmation in that process covers character control and the undetectable other-patch warning, and it is not stored. The imported or stored Leonida ELF is sent only after that confirmation, only when the menu is not already identified, and only once for that process id. Reopening the app or reconnecting Wi-Fi does not send it again. A failed menu check is not treated as "not loaded." After the signature matches and hook activity is observed, Mods opens once. Request acceptance is not a loaded menu, and `live_enabled` stays false. Manual launch controls remain under Troubleshooting. The setup install plan still does not launch Leonida. Phone mode does not fall back to port 9021 after a Payload Manager rejection, and a second phone send still needs an explicit confirmation. This startup path has not been tested on a console.
+The debugger client uses the read-only commands and bounded response framing described in [native/PS5DEBUG_NG.md](../native/PS5DEBUG_NG.md). Diagnostics are serialized with startup polling. The v0.3 beta menu identification and hook activity checks passed on a real Android-to-PS5 session. The v0.4b profile has separate executable fingerprints. Its new runtime fields remain unverified, so the old profile must not be reused.
 
-The Research tab follows [COMMAND_ADAPTER.md](COMMAND_ADAPTER.md), [AUTO_LOCATOR.md](AUTO_LOCATOR.md), [READINESS.md](READINESS.md), and [STATE_SYNC.md](STATE_SYNC.md). It shows the pinned v0.3 beta static catalog, character preview, and vehicle or weather labels. Every catalog row stays `live_enabled=false`. The 13-command typed simulator is in-process only (`applied_to_console=false`) and is not a bridge or console command. Menu identification, readiness samples, and the God Mode observer are explicit read-only debugger queries. They refuse memory-write opcodes. A fingerprint match or hook-counter sample does not mean a mod was applied. State sync ignores simulator snapshots and shows unknown, stale, or disconnected instead of a cached ON. None of the live diagnostic paths have been tested on a console.
+## UI
 
-Mods includes Character Studio, Animation Studio, Weapons Studio, and an All menus checklist of the 28 static Leonida tables in [MENU_PARITY_AUDIT.md](MENU_PARITY_AUDIT.md). Body-shape rows are preview metadata or explicitly labeled phone-demo choices. Presets are stored only on the phone. Weapon names and the animation list come from one user-imported pinned Leonida ELF and are not bundled. Favorites stay on the phone. Unmapped menu rows keep their original control type and stay disabled. The five bridge commands remain the only rows that can be sent, and only after confirmation. The Research tab can run the three-stage read-only God Mode validation from [CONSOLE_VALIDATION.md](CONSOLE_VALIDATION.md). A matching report does not enable writes.
+Setup prioritizes local discovery, with manual address entry as a fallback. Manager-only discovery uses the documented manager version/configuration responses on a bounded Wi-Fi subnet. Dashboard exposes startup status, story confirmation, and a route to Payload Manager. The Payloads page offers native file-picker storage upload and an embedded console-hosted manager dashboard. The latter uses the manager's own configuration rather than a duplicate autoload implementation.
+
+Mods includes static catalog browsing and studios. The user-facing simulator controls have been removed; the historical Python simulator remains for development. The original menu is not modified. The optional bridge prototype is not a validated remote adapter.
+
+## Validation
+
+See [COMMAND_ADAPTER.md](COMMAND_ADAPTER.md), [AUTO_LOCATOR.md](AUTO_LOCATOR.md), [READINESS.md](READINESS.md), [STATE_SYNC.md](STATE_SYNC.md), and [CONSOLE_VALIDATION.md](CONSOLE_VALIDATION.md) for historical research. Some of those documents refer specifically to the v0.3 beta build and are not applicable to v0.4b without new evidence.
+
+A menu match, a hook activity result, or a successful build never enables live remote commands by itself. The release checklist remains open for full automatic startup, manager autoload editing, file upload, local discovery, new build diagnostics, and actual game-state transitions. Keep the existing read-only safeguards and reject unknown builds.
