@@ -185,6 +185,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         var details by remember { mutableStateOf(false) }
+        var manualAddress by remember { mutableStateOf(false) }
         PageHeading(Icons.Outlined.Settings, "Setup")
         Text(ui.banner, color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,9 +193,22 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             GhostButton("Settings", { model.setTab(Tab.SETTINGS) })
         }
         Section("Connect your PS5") {
-            OutlinedTextField(ui.host, model::setHost, enabled = !ui.busy, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-            Text("Find the IP address in your PS5 network settings. Your phone and console must be on the same network.", color = Muted, fontSize = 12.sp)
-            NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy)
+            NeonButton(if (ui.discovering) "Searching…" else "Find my PS5", model::discoverPs5, enabled = !ui.busy && !ui.discovering)
+            ui.discoveryMessage?.let { Text(it, color = Muted, fontSize = 12.sp) }
+            ui.discoveredHosts.forEach { host ->
+                GhostButton(if (host == ui.host) "$host • Selected" else "Select $host", { model.setHost(host) }, enabled = !ui.busy && !ui.discovering)
+            }
+            if (ui.host.isNotBlank() && ui.host !in ui.discoveredHosts) {
+                Text("PS5 address: ${ui.host}", color = Cyan, fontSize = 13.sp)
+            }
+            if (ui.host.isNotBlank()) {
+                NeonButton(if (ui.busy) "Connecting…" else "Save and connect", model::confirmAndProbe, enabled = !ui.busy && !ui.discovering)
+            }
+            GhostButton(if (manualAddress) "Hide manual address" else "Enter IP manually", { manualAddress = !manualAddress })
+            if (manualAddress) {
+                OutlinedTextField(ui.host, model::setHost, enabled = !ui.busy && !ui.discovering, label = { Text("PS5 IP address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+                Text("Find the IP address in your PS5 network settings.", color = Muted, fontSize = 12.sp)
+            }
             Text(startupLabel(ui), color = Color.White, fontSize = 13.sp)
             if (details) Text(ui.startupDetail, color = Muted, fontSize = 12.sp)
             if (ui.storyPrompt) {
