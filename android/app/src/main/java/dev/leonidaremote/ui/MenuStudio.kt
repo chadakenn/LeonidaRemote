@@ -50,6 +50,11 @@ import dev.leonidaremote.research.parseMenuInventory
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MenuStudioPage(model: AppModel, ui: AppUi, onOpenWeapons: () -> Unit, onBack: () -> Unit) {
+    var v04b by remember { mutableStateOf(false) }
+    if (v04b) {
+        V04bCatalogPage { v04b = false }
+        return
+    }
     val context = LocalContext.current
     val inventory = remember {
         parseMenuInventory(context.assets.open("profiles/static-menu-inventory.json").bufferedReader().use { it.readText() })
@@ -78,6 +83,8 @@ internal fun MenuStudioPage(model: AppModel, ui: AppUi, onOpenWeapons: () -> Uni
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            GhostButton("Browse v0.4b catalog", { v04b = true })
+            Text("Current catalog: v0.3 beta", color = Muted, fontSize = 12.sp)
             Text(message, color = Warn, fontSize = 12.sp)
             Text(ui.modBanner, color = Cyan, fontSize = 12.sp)
             OutlinedTextField(

@@ -51,6 +51,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
 import dev.leonidaremote.loader.decideStartup
 import dev.leonidaremote.loader.lanRefusal
 import dev.leonidaremote.loader.matchPayload
@@ -650,7 +651,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                             if (gathered.pid != null) {
                                 heldLaunchPid = gathered.pid
                                 if (sent) {
-                                    prefs.edit().putString("startupHost", _ui.value.host.trim()).putInt("startupPid", gathered.pid).apply()
+                                    prefs.edit().putString("startupHost", _ui.value.host.trim()).putInt("startupPid", gathered.pid)
+                                        .putInt("startupPid:${_ui.value.host.trim()}", gathered.pid).apply()
                                 }
                             }
                             if (!sent) launchHoldDetail = outcome.detail
@@ -771,9 +773,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
         }
         val matches = leonidaChoices(current)
-        val remembered = prefs.getInt("startupPid", -1).takeIf {
-            it > 0 && prefs.getString("startupHost", null) == host
-        }
+        val remembered = prefs.getInt("startupPid:$host", -1).takeIf { it > 0 }
+            ?: prefs.getInt("startupPid", -1).takeIf { it > 0 && prefs.getString("startupHost", null) == host }
         val decision = decideStartup(
             StartupInput(
                 simulator = current.simulator,

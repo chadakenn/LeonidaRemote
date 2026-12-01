@@ -1,0 +1,95 @@
+package dev.leonidaremote.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.leonidaremote.V04bCatalog
+import dev.leonidaremote.V04bGroup
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun V04bCatalogPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Select your original v0.4b ELF. Nothing is sent to the PS5.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) {
+            busy = true
+            groups = emptyList()
+            message = "Reading static menu labels…"
+            scope.launch {
+                try {
+                    groups = withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openInputStream(uri)
+                            ?: throw IllegalArgumentException("Cannot open the selected file")
+                        V04bCatalog.read(stream)
+                    }
+                    message = "${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = e.message ?: "Unable to read v0.4b"
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            PageHeading(Icons.Outlined.GridView, "v0.4b catalog")
+            GhostButton("Back to menus", onBack)
+            NeonButton(if (busy) "Reading…" else "Import v0.4b ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
+            Text(message, color = Cyan, fontSize = 13.sp)
+            Text("Read-only static labels. Groups may contain adjacent menus. No remote commands or live state are inferred.", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(query, { query = it }, label = { Text("Search v0.4b labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+        }
+        groups.forEach { group ->
+            val visible = group.rows.filter { it.label.contains(query.trim(), ignoreCase = true) }
+            if (visible.isNotEmpty()) {
+                item(key = "group-${group.id}") {
+                    Text("Group ${group.id} · ${group.rows.first().label}", color = Purple, fontWeight = FontWeight.Bold)
+                }
+                items(visible.size, key = { index -> "row-${group.id}-$index" }) { index ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(visible[index].label, color = Color.White)
+                        Text("Browse only", color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        if (groups.isNotEmpty() && groups.none { group -> group.rows.any { it.label.contains(query.trim(), true) } }) {
+            item { Text("No matching labels.", color = Muted) }
+        }
+    }
+}

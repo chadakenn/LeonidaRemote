@@ -33,6 +33,10 @@ Exact labels observed in the v0.4b menu's strings (not proof of executable contr
 - Weapon Editor
 - Weapon Editor (held gun)
 
+## Candidate descriptor browser
+
+The offline scan of the pinned ELF found 33 consecutive groups (763 candidate rows) using 16-byte alignment, 64-byte descriptor stride, valid RELR label-pointer relocation locations, printable strings within the read-only data section, and a minimum group size of three. Groups can span adjacent tables and the heuristic excludes small or nonconforming groups; this is not full parity. The Android app can reproduce a bounded version of this scan when the user imports the exact original v0.4b ELF through Mods > All menus > Browse v0.4b catalog. The app reports its actual result count, and only shows labels. No extracted runtime offsets or command IDs are activated.
+
 ## Remaining work
 
 Reconstruct the actual menu table structures and match dispatch types to each verified label. Confirm the proposed frame counters, script-call counter, guard and hook-health fields on the correct running menu. Validate God Mode OFF/ON/OFF with the original controller menu before considering any remote activation. Keep the complete v0.3 profile separate. This is a partial static audit, not a complete v0.4b catalog.
