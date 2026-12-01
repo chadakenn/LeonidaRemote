@@ -29,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +59,7 @@ class ResearchHub(
     private val simulator: () -> Boolean,
     private val host: () -> String,
     private val hostConfirmed: () -> Boolean,
+    private val debuggerLock: Any,
 ) {
     private val _ui = MutableStateFlow(ResearchUi())
     val ui: StateFlow<ResearchUi> = _ui
@@ -167,8 +169,8 @@ class ResearchHub(
             return
         }
         scope.launch {
-            edit { it.copy(busy = true, banner = "Sampling hook counters. No command is being sent.") }
-            val report = withContext(Dispatchers.IO) {
+            edit { it.copy(busy = true, banner = "Sampling hook counters. No write command is being sent.") }
+            val report = debuggerRead {
                 try {
                     val samples = List(3) { index ->
                         SocketPipe(host().trim()).use { pipe -> MenuDiagnostics(pipe).readinessSample() }
@@ -209,7 +211,7 @@ class ResearchHub(
             edit { it.copy(busy = true) }
             val generation = sync.connect()
             startTicker()
-            val message = withContext(Dispatchers.IO) {
+            val message = debuggerRead {
                 try {
                     SocketPipe(host().trim()).use { pipe ->
                         val diagnostics = MenuDiagnostics(pipe)
@@ -236,7 +238,7 @@ class ResearchHub(
         }
         scope.launch {
             edit { it.copy(busy = true, banner = "$label is read-only. Leonida is not being launched.") }
-            withContext(Dispatchers.IO) {
+            debuggerRead {
                 try {
                     SocketPipe(host().trim()).use(block)
                 } catch (e: Exception) {
@@ -254,6 +256,10 @@ class ResearchHub(
             }
             edit { it.copy(busy = false) }
         }
+    }
+
+    private suspend fun <T> debuggerRead(block: () -> T): T = withContext(Dispatchers.IO) {
+        synchronized(debuggerLock) { block() }
     }
 
     private fun blocked(): String? {
@@ -305,7 +311,7 @@ class ResearchHub(
         }
         scope.launch {
             edit { it.copy(busy = true, validationDetail = "Reading ${stageLabel(next.first)}. The PS5 menu is not being changed.") }
-            val outcome = withContext(Dispatchers.IO) {
+            val outcome = debuggerRead {
                 runCatching {
                     List(3) { index ->
                         SocketPipe(host().trim()).use { pipe -> ConsoleValidation.collect(MenuDiagnostics(pipe)) }
@@ -358,6 +364,6 @@ class ResearchHub(
     }
 
     private fun edit(block: (ResearchUi) -> ResearchUi) {
-        _ui.value = block(_ui.value)
+        _ui.update(block)
     }
 }
