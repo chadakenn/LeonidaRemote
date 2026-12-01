@@ -279,7 +279,7 @@ fun evaluateChecklist(obs: SetupObservation): List<ComponentStatus> {
             debugRunning && debugInstalled -> "ps5debug is running (protocol ${dbg?.protocolVersion}, product ${dbg?.productVersion ?: "unknown"}) and a copy is stored. Running and installed are separate. No memory was written."
             debugRunning -> "ps5debug answered on port 744 (product ${dbg?.productVersion ?: "unknown"}). No stored copy was identified. A foreground title is not story-mode confirmation."
             debugInstalled && debugFiles.size > 1 -> "More than one stored ps5debug file was listed. Select one identity. Nothing was chosen or replaced automatically. The debugger port did not confirm it is running."
-            debugInstalled -> "A ps5debug file is stored. The debugger port did not confirm it is running."
+            debugInstalled -> "A ps5debug file is stored. " + (dbg?.detail ?: "The debugger query returned no result.")
             debugSeen -> "A process name matched ps5debug. That is not a readiness check and not a stored payload."
             else -> "ps5debug-NG was not stored and did not answer on port 744."
         },
