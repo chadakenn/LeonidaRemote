@@ -57,7 +57,7 @@ internal fun MenuStudioPage(model: AppModel, ui: AppUi, onOpenWeapons: () -> Uni
     val summary = remember(inventory) { MenuParity.audit(inventory) }
     var stack by remember { mutableStateOf(listOf("kMain")) }
     var query by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Original labels and control types. Unlisted lists are not in this checklist.") }
+    var message by remember { mutableStateOf("Browse the original Leonida menus.") }
     val table = stack.last()
     val page = inventory.page(table)
     val visible = page.rows.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
@@ -73,7 +73,7 @@ internal fun MenuStudioPage(model: AppModel, ui: AppUi, onOpenWeapons: () -> Uni
                 GhostButton("Back to mods", onBack)
             }
             Text(
-                "${summary.pages} menus, ${summary.rows} rows. ${summary.bridgeLinks} use the bridge list. The other ${summary.disabledRows} stay off.",
+                "${summary.pages} menus • ${summary.rows} entries",
                 color = Muted,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp),
@@ -130,22 +130,23 @@ private fun MenuRowCard(
     }
     val bridgeId = MenuParity.bridgeId(page.table, row)
     val mod = bridgeId?.let { Catalog.find(it) }
+    val available = mod?.onWire == true && ui.hostConfirmed && ui.bridgeToken.isNotBlank()
     Row(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(row.label, color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text(rowCaption(page.table, row, bridgeId != null), color = Muted, fontSize = 12.sp)
+            Text(rowCaption(page.table, row, available), color = Muted, fontSize = 12.sp)
         }
         when {
-            mod != null && mod.kind == ModKind.TOGGLE -> Switch(
+            available && mod != null && mod.kind == ModKind.TOGGLE -> Switch(
                 checked = ui.modState[mod.id] == true,
                 onCheckedChange = { model.activateMod(mod) },
                 colors = cyanSwitchColors(),
             )
-            mod != null -> NeonButton("Run", { model.activateMod(mod) })
-            row.kind == "toggle" -> Switch(checked = false, onCheckedChange = {}, enabled = false, colors = cyanSwitchColors())
+            available && mod != null -> NeonButton("Run", { model.activateMod(mod) })
+            row.kind == "toggle" || row.kind == "action" -> Text("Unavailable", color = Muted, fontSize = 11.sp)
             row.kind == "slider" -> Box(
                 Modifier.padding(start = 8.dp).width(72.dp).height(6.dp).background(Color(0xFF2A2444), RoundedCornerShape(4.dp)),
             )
@@ -153,7 +154,7 @@ private fun MenuRowCard(
                 when (val destination = MenuParity.destination(page.table, row)) {
                     is MenuDestination.Page -> onNavigate(destination.table, null)
                     MenuDestination.Weapons -> onOpenWeapons()
-                    null -> onNavigate(null, "That list is built on the console. No names were added here.")
+                    null -> onNavigate(null, "This list is available on the PS5 menu only.")
                 }
             })
         }
@@ -166,16 +167,16 @@ private fun rowCaption(table: String, row: MenuRow, bridged: Boolean): String {
         else -> ""
     }
     val kind = when (row.kind) {
-        "toggle" -> if (bridged) "Bridge switch. It still waits for confirmation." else "Switch. Not sent."
-        "action" -> if (bridged) "Bridge action. It still waits for confirmation." else "Action. Not sent."
-        "slider" -> "Slider. No range is in the checklist, so no value is shown."
-        "selector" -> "List. No choices are in the checklist."
+        "toggle" -> if (bridged) "Switch • waits for confirmation" else "Switch • remote control not ready"
+        "action" -> if (bridged) "Action • waits for confirmation" else "Action • remote control not ready"
+        "slider" -> "Adjustment range not verified"
+        "selector" -> "Choices not yet verified"
         "submenu" -> if (MenuParity.destination(table, row) == null) {
-            "Opens a console list that is not in this checklist."
+            "PS5 menu only"
         } else {
-            "Opens another original page. Nothing is sent."
+            "Open menu"
         }
-        else -> "Not sent."
+        else -> "Unavailable"
     }
     return kind + caution
 }
