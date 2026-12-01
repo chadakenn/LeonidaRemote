@@ -102,9 +102,9 @@ internal fun cyanSwitchColors() = SwitchDefaults.colors(
 )
 
 @Composable
-internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit, collapse: Float = 0f) {
+internal fun LeonidaHeader(collapse: Float = 0f) {
     val fraction = collapse.coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(lerp(210.dp, 92.dp, fraction)).clipToBounds()) {
+    Box(Modifier.fillMaxWidth().height(lerp(164.dp, 92.dp, fraction)).clipToBounds()) {
         Image(
             painterResource(R.drawable.header_city),
             contentDescription = null,
@@ -160,26 +160,7 @@ internal fun LeonidaHeader(simulator: Boolean, onToggleDemo: () -> Unit, collaps
             } else {
                 Spacer(Modifier.height(4.dp))
             }
-            DemoPill(simulator, onToggleDemo)
         }
-    }
-}
-
-@Composable
-private fun DemoPill(simulator: Boolean, onToggle: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    val edge = if (simulator) Brush.linearGradient(listOf(PurpleDeep, Purple)) else Brush.linearGradient(listOf(Cyan, Color(0xFF3D7CFF)))
-    Row(
-        Modifier.clip(shape).border(1.4.dp, edge, shape).clickable(onClick = onToggle).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(14.dp).border(1.4.dp, Color.White, CircleShape))
-        Text(
-            if (simulator) "Demo mode" else "LAN mode",
-            color = Color.White,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }
 
@@ -187,8 +168,8 @@ internal data class LinkStatus(val label: String, val color: Color)
 
 internal fun linkStatus(ui: AppUi): LinkStatus {
     if (ui.simulator) return LinkStatus("Not connected", Color(0xFF8E89A4))
-    if (ui.probe?.detected == true) return LinkStatus("Manager reachable", Cyan)
-    if (ui.debugger?.reachable == true) return LinkStatus("Debugger reachable", Cyan)
+    if (ui.debugger?.reachable == true && ui.debugger.compatibleProtocol) return LinkStatus("Connected", Cyan)
+    if (ui.probe?.detected == true) return LinkStatus("PS5 found", Cyan)
     return LinkStatus("Not connected", Color(0xFF8E89A4))
 }
 
@@ -200,7 +181,7 @@ internal fun ConnectionCard(ui: AppUi, onConnect: () -> Unit) {
             Image(
                 painterResource(R.drawable.ps5_console),
                 contentDescription = "PlayStation 5 console",
-                modifier = Modifier.width(112.dp).height(74.dp).clip(RoundedCornerShape(14.dp)),
+                modifier = Modifier.width(82.dp).height(64.dp).clip(RoundedCornerShape(14.dp)),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterStart,
             )
@@ -216,19 +197,19 @@ internal fun ConnectionCard(ui: AppUi, onConnect: () -> Unit) {
                     Text(status.label, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            ConnectChip(onConnect, enabled = !ui.busy)
+            ConnectChip(onConnect, enabled = !ui.busy, label = if (ui.hostConfirmed) "Refresh" else "Connect")
         }
     }
 }
 
 @Composable
-private fun ConnectChip(onClick: () -> Unit, enabled: Boolean) {
+private fun ConnectChip(onClick: () -> Unit, enabled: Boolean, label: String) {
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.clip(shape).border(1.6.dp, if (enabled) Cyan else Line, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Connect", color = if (enabled) Color.White else Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(label, color = if (enabled) Color.White else Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }
 
