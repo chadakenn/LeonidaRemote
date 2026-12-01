@@ -136,6 +136,19 @@ object LeonidaBuild {
         CodeWindow(0x54a9, 48, "adc9724e318f41dd06c54b37a2b4923a376acf83c184d5a903baf3153fc12e7e"),
         CodeWindow(0x55b3, 34, "6e074d296ed54b3d3af5985a00a4495ff95bd67a3539be022e803c9088b39850"),
     )
+    // Independently calculated from the original supplied v0.4b1 loader.
+    const val V04B1_LOADER_SHA256 = "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"
+    const val V04B1_MENU_SHA256 = "5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2"
+    val v04b1Signatures = listOf(
+        CodeWindow(0x539b, 64, "0bdb0276f35c4ef64a6ae6a1e392da14c349da13d822bb6b8d2de510d04d776f"),
+        CodeWindow(0x54a9, 48, "9cf1a541a028ec349cff162989431779ed36329b7bf0f27512b10a536ebfe523"),
+        CodeWindow(0x55b3, 34, "9af43d14cad6898612b65617233dd162ab7ea0644f56afc27565905ddf652dce"),
+    )
+    fun newerLoaderVersion(hash: String): String? = when (hash) {
+        V04B_LOADER_SHA256 -> "v0.4b"
+        V04B1_LOADER_SHA256 -> "v0.4b1"
+        else -> null
+    }
     val godRequested = 0xa53e0 to 4
     val godTracked = 0xa53c0 to 1
     val godOverride = 0xa7f40 to 4
@@ -199,6 +212,7 @@ class MenuDiagnostics(
     private val pipe: BytePipe,
     private val windows: List<CodeWindow> = LeonidaBuild.signatures,
     private val newerWindows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04bSignatures else emptyList(),
+    private val b1Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04b1Signatures else emptyList(),
 ) {
     internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
         if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
@@ -272,6 +286,9 @@ class MenuDiagnostics(
         if (newerWindows.isNotEmpty() &&
             newerWindows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
             candidates.add("v0.4b" to newerWindows)
+        }
+        if (b1Windows.isNotEmpty() && b1Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.4b1" to b1Windows)
         }
         if (windows.any { window ->
                 val addr = LeonidaBuild.imageBase + window.offset.toULong()

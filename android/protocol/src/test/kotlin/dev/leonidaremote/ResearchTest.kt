@@ -301,6 +301,25 @@ class MenuDiagnosticTest {
         assertEquals(4, readinessPipe.sent.size)
     }
 
+    @Test fun b1IdentityNeverUsesOlderReadinessFields() {
+        val a = byteArrayOf(1, 2, 3, 4)
+        val b = byteArrayOf(5, 6, 7, 8)
+        val c = byteArrayOf(9, 10, 11, 12)
+        val old = listOf(CodeWindow(0x1000, a.size, sha(a)))
+        val newer = listOf(CodeWindow(0x1000, b.size, sha(b)))
+        val b1 = listOf(CodeWindow(0x1000, c.size, sha(c)))
+        val response = version() + foreground() + mapping() + statusAnd(c)
+        val pipe = ScriptedPipe(response + foreground())
+        val report = MenuDiagnostics(pipe, old, newer, b1).locate()
+        assertEquals("v0.4b1", report.menuVersion)
+        assertFalse(report.adapterReady)
+        assertFalse(report.liveEnabled)
+        val readiness = ScriptedPipe(response)
+        assertTrue(runCatching { MenuDiagnostics(readiness, old, newer, b1).readinessSample() }.isFailure)
+        assertEquals(4, readiness.sent.size)
+        assertEquals("v0.4b1", LeonidaBuild.newerLoaderVersion(LeonidaBuild.V04B1_LOADER_SHA256))
+    }
+
     @Test fun wrongTitleDoesNotReadMemory() {
         val pipe = ScriptedPipe(version() + foreground(title = "OTHER"))
         val report = MenuDiagnostics(pipe).locate()

@@ -865,8 +865,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 " Leonida has not been sent by this check.")
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
-        } else if (decision.action == StartupAction.WAIT_MENU && menuVersion == "v0.4b") {
-            decision.copy(detail = "Leonida v0.4b identified. Hook validation is not available for this version yet. No new launch.")
+        } else if (decision.action == StartupAction.WAIT_MENU && menuVersion in listOf("v0.4b", "v0.4b1")) {
+            decision.copy(detail = "Leonida $menuVersion identified. Hook validation is not available for this version yet. No new launch.")
         } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
             decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
         } else decision
@@ -988,7 +988,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         it.slot !in result.third
                 }
                 val recognized = stored != null && stored.filename.equals(file.name, ignoreCase = true) &&
-                    file.sha256 == LeonidaBuild.V04B_LOADER_SHA256
+                    LeonidaBuild.newerLoaderVersion(file.sha256) != null
                 val retained = if (recognized) withContext(Dispatchers.IO) {
                     runCatching {
                         val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
@@ -1081,7 +1081,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!debugger) prefs.edit().putString("phoneLeonida", file.name).apply()
             edit {
                 if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name} to your phone.")
-                else it.copy(phoneLeonida = file, planConfirmed = false, banner = if (file.sha256 == LeonidaBuild.V04B_LOADER_SHA256) "Leonida v0.4b recognized. Install the file on your PS5 in Setup." else "Leonida imported to your phone. It has not been launched.")
+                else it.copy(phoneLeonida = file, planConfirmed = false, banner = if (LeonidaBuild.newerLoaderVersion(file.sha256) != null) "Leonida ${LeonidaBuild.newerLoaderVersion(file.sha256)} recognized. Install the file on your PS5 in Setup." else "Leonida imported to your phone. It has not been launched.")
             }
             rebuildPlan()
         }
@@ -1105,12 +1105,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun needsV04bUpload(file: PhoneFile?, items: List<ManagedPayload>): Boolean =
-        file != null && file.sha256 == LeonidaBuild.V04B_LOADER_SHA256 && items.none { it.filename.equals(file.name, ignoreCase = true) }
+        file != null && LeonidaBuild.newerLoaderVersion(file.sha256) != null && items.none { it.filename.equals(file.name, ignoreCase = true) }
 
     private fun leonidaChoices(ui: AppUi): List<ManagedPayload> {
         val candidates = ui.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
         val imported = ui.phoneLeonida
-        return if (imported != null && imported.sha256 == LeonidaBuild.V04B_LOADER_SHA256) {
+        return if (imported != null && LeonidaBuild.newerLoaderVersion(imported.sha256) != null) {
             candidates.filter { it.filename.equals(imported.name, ignoreCase = true) }
         } else candidates
     }

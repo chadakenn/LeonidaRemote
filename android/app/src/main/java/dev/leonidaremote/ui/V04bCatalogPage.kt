@@ -40,7 +40,7 @@ internal fun V04bCatalogPage(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Select your original v0.4b ELF. Nothing is sent to the PS5.") }
+    var message by remember { mutableStateOf("Select your original v0.4b or v0.4b1 ELF. Nothing is sent to the PS5.") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !busy) {
             busy = true
@@ -48,16 +48,17 @@ internal fun V04bCatalogPage(onBack: () -> Unit) {
             message = "Reading static menu labels…"
             scope.launch {
                 try {
-                    groups = withContext(Dispatchers.IO) {
+                    val result = withContext(Dispatchers.IO) {
                         val stream = context.contentResolver.openInputStream(uri)
                             ?: throw IllegalArgumentException("Cannot open the selected file")
                         V04bCatalog.read(stream)
                     }
-                    message = "${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
+                    groups = result.second
+                    message = "${result.first} · ${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = e.message ?: "Unable to read v0.4b"
+                    message = e.message ?: "Unable to read Leonida ELF"
                 } finally {
                     busy = false
                 }
@@ -67,12 +68,12 @@ internal fun V04bCatalogPage(onBack: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            PageHeading(Icons.Outlined.GridView, "v0.4b catalog")
+            PageHeading(Icons.Outlined.GridView, "Leonida catalog")
             GhostButton("Back to menus", onBack)
-            NeonButton(if (busy) "Reading…" else "Import v0.4b ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
+            NeonButton(if (busy) "Reading…" else "Import v0.4b / v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
             Text("Read-only static labels. Groups may contain adjacent menus. No remote commands or live state are inferred.", color = Muted, fontSize = 12.sp)
-            OutlinedTextField(query, { query = it }, label = { Text("Search v0.4b labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+            OutlinedTextField(query, { query = it }, label = { Text("Search menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
         groups.forEach { group ->
             val visible = group.rows.filter { it.label.contains(query.trim(), ignoreCase = true) }
