@@ -316,6 +316,33 @@ class MenuDiagnosticTest {
         )
     }
 
+    @Test fun readinessUsesTwoFreshMapsAndRechecksFingerprint() {
+        val code = "synthetic readiness fingerprint".toByteArray()
+        val window = CodeWindow(0x1000, code.size, sha(code))
+        val fullMap = mapping(endOffset = 0x100000uL)
+        val values = listOf(150663, 150663, 88891, 1, 0)
+            .fold(ByteArray(0)) { acc, value -> acc + statusAnd(le(4) { putInt(value) }) }
+        val prefix = version() + foreground() + fullMap + statusAnd(code) + foreground()
+        val tail = foreground() + fullMap + statusAnd(code) + foreground()
+        val pipe = ScriptedPipe(prefix + values + tail)
+        val sample = MenuDiagnostics(pipe, listOf(window)).readinessSample()
+        assertEquals(150663L, sample.frame)
+        assertEquals(150663L, sample.scriptFrame)
+        assertEquals(88891L, sample.scriptCalls)
+        assertEquals(1L, sample.hookOk)
+        assertEquals(0L, sample.guard)
+        assertEquals(2, pipe.sent.count { opcode(it) == LeonidaBuild.MAPS })
+        assertEquals(7, pipe.sent.count { opcode(it) == LeonidaBuild.MEM_READ })
+        assertTrue(pipe.sent.none { opcode(it) in LeonidaBuild.refusedWrites })
+        val changed = ScriptedPipe(prefix + values + foreground() + fullMap + statusAnd(ByteArray(code.size)))
+        try {
+            MenuDiagnostics(changed, listOf(window)).readinessSample()
+            throw AssertionError("Changed fingerprint accepted")
+        } catch (e: dev.leonidaremote.research.DiagnosticException) {
+            assertTrue(e.message!!.contains("identity changed"))
+        }
+    }
+
     @Test fun snapshotStopsBeforeGodFieldsWhenTheSignatureFails() {
         val code = "test-only synthetic code bytes".toByteArray()
         val window = CodeWindow(0x1000, code.size, sha(code))
@@ -346,12 +373,12 @@ private fun foreground(pid: Int = 42, title: String = LeonidaBuild.TITLE, versio
     return le(4) { putInt(DebugCommands.WIRE_SUCCESS) } + body
 }
 
-private fun mapping(prot: Int = 5): ByteArray {
+private fun mapping(prot: Int = 5, endOffset: ULong = 0x10000uL): ByteArray {
     val record = ByteArray(58)
     val buf = ByteBuffer.wrap(record).order(ByteOrder.LITTLE_ENDIAN)
     buf.position(32)
     buf.putLong(LeonidaBuild.imageBase.toLong())
-    buf.putLong((LeonidaBuild.imageBase + 0x10000uL).toLong())
+    buf.putLong((LeonidaBuild.imageBase + endOffset).toLong())
     buf.putLong(0)
     buf.putShort(prot.toShort())
     return le(4) { putInt(DebugCommands.WIRE_SUCCESS) } + le(4) { putInt(1) } + record
