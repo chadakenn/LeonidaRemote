@@ -269,7 +269,7 @@ class ResearchHub(
     }
 
     private fun locateText(report: LocateReport): String = when (report.status) {
-        "menu_identified" -> "Code windows matched the pinned v0.3 beta image. That is not hook health, not a loaded-menu notice, and not permission to run a mod."
+        "menu_identified" -> "Leonida ${report.menuVersion ?: "version unknown"} identified. Hook health and remote controls are separate checks."
         "unsupported_game" -> "Foreground title or game version is not the pinned PPSA38500 01.002.001 pair. No signature was read."
         "expected_code_mapping_missing" -> "The expected executable mapping was not listed. That does not prove the menu is absent."
         "menu_fingerprint_mismatch" -> "A mapped window did not match the pinned code hash. No god-mode field was read."
