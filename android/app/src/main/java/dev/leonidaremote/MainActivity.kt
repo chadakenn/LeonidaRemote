@@ -608,7 +608,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val result = withContext(Dispatchers.IO) {
                     val listed = coordinator.listStored(ui.host, ui.managerPort)
                     if (listed !is LoaderCoordinator.Listed) {
-                        return@withContext listed to null
+                        return@withContext Triple<LoaderOutcome, dev.leonidaremote.loader.PayloadInventory?, Set<String>>(listed, null, emptySet())
                     }
                     val slots = listed.inventory.items.mapNotNull { it.slot }.toSet()
                     val source = ByteSource(file.size) { file.file.inputStream() }
@@ -619,15 +619,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     val first = coordinator.upload(ui.host, ui.managerPort, file.name, source, UploadMode.NEW, slots, progress)
                     // A conflict from the preflight check sends no bytes.
                     // Keep both files instead of overwriting or prompting.
-                    if (first.first is LoaderOutcome.NeedsReplace) {
+                    val completed = if (first.first is LoaderOutcome.NeedsReplace) {
                         coordinator.upload(ui.host, ui.managerPort, file.name, source, UploadMode.KEEP_BOTH, slots, progress)
                     } else first
+                    Triple(completed.first, completed.second, slots)
                 }
                 val outcome = result.first
                 val inventory = result.second
                 val uploaded = outcome as? LoaderOutcome.Uploaded
                 val stored = inventory?.items?.singleOrNull {
-                    uploaded?.verifiedSlot != null && it.slot == uploaded.verifiedSlot
+                    uploaded?.verifiedSlot != null && it.slot == uploaded.verifiedSlot &&
+                        it.slot !in result.third
                 }
                 val recognized = stored != null && stored.filename.equals(file.name, ignoreCase = true) &&
                     file.sha256 == LeonidaBuild.V04B_LOADER_SHA256
@@ -652,6 +654,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         selectedIdentity = if (retained != null) stored?.launchIdentity else it.selectedIdentity,
                         uploadMessage = if (stored != null) {
                             "Uploaded ${stored.filename} to your PS5. It was not launched."
+                        } else if (uploaded != null) {
+                            "Upload accepted, but a new stored file could not be confirmed. Check the PS5 payload list before retrying."
                         } else outcome.detail,
                         planConfirmed = false,
                     )
