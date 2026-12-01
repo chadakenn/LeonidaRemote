@@ -202,7 +202,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         edit { it.copy(discovering = true, discoveredHosts = emptyList(), discoveryMessage = "Looking for your PS5…") }
         viewModelScope.launch {
             try {
-                val hosts = withContext(Dispatchers.IO) { findPs5OnWifi() }
+                val hosts = withContext(Dispatchers.IO) { synchronized(debuggerLock) { findPs5OnWifi() } }
                 edit {
                     it.copy(
                         discovering = false,
@@ -428,7 +428,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         startupJob = viewModelScope.launch {
             while (isActive && !_ui.value.simulator && _ui.value.hostConfirmed) {
                 // Research diagnostics own the debugger while this screen is open.
-                if (_ui.value.busy || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
+                if (_ui.value.busy || _ui.value.discovering || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) {
                     delay(1_000)
                     continue
                 }
@@ -454,7 +454,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(storyReady = false, patchAck = false, storyPrompt = false) }
                     continue
                 }
-                if (!_ui.value.hostConfirmed || _ui.value.busy || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
+                if (!_ui.value.hostConfirmed || _ui.value.busy || _ui.value.discovering || _ui.value.tab == Tab.PAYLOADS || _ui.value.tab == Tab.RESEARCH || research.ui.value.busy) continue
                 val action = gathered.decision.action
                 val detail = if (action == StartupAction.WAIT_MENU && launchHoldDetail != null) {
                     launchHoldDetail!!
