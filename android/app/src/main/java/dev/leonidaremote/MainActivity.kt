@@ -134,6 +134,7 @@ data class AppUi(
     val haptics: Boolean = true,
     val startupDetail: String = "Startup has not contacted the console.",
     val storyPrompt: Boolean = false,
+    val startupAction: StartupAction? = null,
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -192,7 +193,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun gate() = LaunchGate(_ui.value.ps5debugAck, _ui.value.storyReady, _ui.value.patchAck)
 
     fun setHost(value: String) {
+        if (_ui.value.busy || value.trim() == _ui.value.host) return
         startupJob?.cancel()
+        startupJob = null
+        observedPid = null
+        openedMods = false
+        movedForStory = false
         heldLaunchPid = null
         launchHoldDetail = null
         storyPid = null
@@ -200,9 +206,23 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 host = value.trim(),
                 hostConfirmed = false,
+                probe = null,
+                debugger = null,
+                loaderOpen = null,
+                checklist = emptyList(),
+                plan = null,
+                payloads = emptyList(),
+                selectedIdentity = null,
+                planConfirmed = false,
+                ps5debugAck = false,
                 storyReady = false,
                 patchAck = false,
                 storyPrompt = false,
+                startupAction = null,
+                startupDetail = "Startup has not contacted the console.",
+                modState = emptyMap(),
+                modBanner = "Remote controls are not yet available. You can browse the menu.",
+                banner = "Save and connect to confirm the new IP address.",
             )
         }
     }
@@ -267,11 +287,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             edit { it.copy(banner = "Enter the console address first. Nothing was contacted.") }
             return
         }
+        if (_ui.value.busy) return
         if (startupJob?.isActive == true && _ui.value.hostConfirmed) {
-            edit { it.copy(banner = "Automatic startup is already checking the console. See Dashboard for the latest result.") }
+            edit { it.copy(banner = "Connection check in progress. See Dashboard for the latest status.", tab = Tab.DASHBOARD) }
             return
         }
-        edit { it.copy(hostConfirmed = true, busy = true, banner = "Checking $host. This probe does not send an ELF. Startup may launch Leonida after the checks pass.") }
+        edit { it.copy(hostConfirmed = true, busy = true, banner = "Connecting to your PS5…") }
         work = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { synchronized(debuggerLock) { probe(host) } }
             edit {
@@ -319,6 +340,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit {
                         it.copy(
                             startupDetail = "Startup check failed (${e.message ?: "error"}). It will try again. Nothing was launched.",
+                            startupAction = null,
                             storyPrompt = false,
                         )
                     }
@@ -345,6 +367,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 edit {
                     it.copy(
                         startupDetail = detail,
+                        startupAction = action,
                         storyPrompt = action == StartupAction.ASK_STORY,
                         ps5debugAck = gathered.debuggerUp,
                         tab = if (switchForStory) Tab.DASHBOARD else it.tab,
@@ -403,6 +426,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val bundle = if (offline) null else probe(host)
         if (bundle != null) {
             edit {
+                if (it.host != host || !it.hostConfirmed) return@edit it
                 it.copy(
                     hostConfirmed = true,
                     probe = bundle.probe,
@@ -468,7 +492,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 launchPid = heldLaunchPid ?: remembered,
             ),
         )
-        observedPid = pid
+        if (_ui.value.host == host && _ui.value.hostConfirmed) observedPid = pid
         val detailedDecision = if (decision.action == StartupAction.WAIT_DEBUGGER) {
             decision.copy(detail = "Debugger check did not complete. Retrying automatically. " +
                 (bundle?.debugger?.detail ?: "No debugger reply was recorded.") +
