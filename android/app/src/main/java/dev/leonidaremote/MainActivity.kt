@@ -446,6 +446,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         var menuFailed = false
         var menuError: String? = null
         var menuIdentified = false
+        var menuVersion: String? = null
         var hookReady = false
         if (debuggerUp) {
             val identity = runCatching { SocketPipe(host).use { MenuDiagnostics(it).foreground() } }.getOrNull()
@@ -456,8 +457,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val locate = runCatching { SocketPipe(host).use { MenuDiagnostics(it).locate() } }
                 menuFailed = locate.isFailure
                 menuError = locate.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" }
-                menuIdentified = locate.getOrNull()?.status == "menu_identified"
-                if (menuIdentified) {
+                val report = locate.getOrNull()
+                menuIdentified = report?.status == "menu_identified"
+                menuVersion = report?.menuVersion
+                if (report != null && report.status !in listOf("menu_identified", "expected_code_mapping_missing")) {
+                    menuFailed = true
+                    menuError = report.status
+                }
+                // Only v0.3 has validated hook-counter offsets.
+                if (menuIdentified && menuVersion == "v0.3 beta") {
                     val samples = runCatching {
                         List(3) { index ->
                             SocketPipe(host).use { MenuDiagnostics(it).readinessSample() }
@@ -499,6 +507,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 " Leonida has not been sent by this check.")
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
+        } else if (decision.action == StartupAction.WAIT_MENU && menuVersion == "v0.4b") {
+            decision.copy(detail = "Leonida v0.4b identified. Hook validation is not available for this version yet. No new launch.")
         } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
             decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
         } else decision
