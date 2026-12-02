@@ -200,6 +200,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         host = { _ui.value.host },
         hostConfirmed = { _ui.value.hostConfirmed },
         debuggerLock = debuggerLock,
+        canLiveGod = { !_ui.value.busy && !_ui.value.discovering && _ui.value.tab == Tab.MODS },
     )
     private var releasePackage: dev.leonidaremote.research.ReleaseZip? = null
     private var work: Job? = null
@@ -439,6 +440,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun setHost(value: String) {
         if (_ui.value.busy || research.ui.value.busy || value.trim() == _ui.value.host) return
         val old = _ui.value
+        research.clearLiveGod()
         if (old.hostConfirmed) persistConsoleSettings(old)
         startupJob?.cancel()
         startupJob = null

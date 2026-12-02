@@ -40,6 +40,9 @@ data class ResearchUi(
     val b1GodStage: Int = 0,
     val b1GodMessage: String = "Turn God Mode OFF in the original menu, close it, then record OFF.",
     val b1GodValues: String = "",
+    val liveGod: dev.leonidaremote.research.B1GodSample? = null,
+    val liveGodHost: String? = null,
+    val liveGodMessage: String = "Confirm story mode and read the current state first.",
     val validationStatus: String = "Not started",
     val validationDetail: String = "Use the original Leonida menu on the PS5. This phone only reads.",
     val validationJson: String? = null,
@@ -63,6 +66,7 @@ class ResearchHub(
     private val host: () -> String,
     private val hostConfirmed: () -> Boolean,
     private val debuggerLock: Any,
+    private val canLiveGod: () -> Boolean = { false },
 ) {
     private val _ui = MutableStateFlow(ResearchUi())
     val ui: StateFlow<ResearchUi> = _ui
@@ -147,6 +151,49 @@ class ResearchHub(
     fun identifyMenu() = live("Menu identification") { pipe ->
         val report = MenuDiagnostics(pipe).locate()
         edit { it.copy(locate = report, banner = locateText(report)) }
+    }
+
+    fun clearLiveGod() {
+        edit { it.copy(liveGod = null, liveGodHost = null, liveGodMessage = "Read current state before changing God Mode.") }
+    }
+
+    fun readLiveGod() = liveGodOperation(null)
+    fun setLiveGod(enabled: Boolean) = liveGodOperation(enabled)
+
+    private fun liveGodOperation(enabled: Boolean?) {
+        if (_ui.value.busy) return
+        val target = host().trim()
+        fun allowed() = !simulator() && hostConfirmed() && host().trim() == target &&
+            canLiveGod() && ManagerLan.onSubnet(app, target)
+        val old = _ui.value
+        val expected = old.liveGod
+        if (!allowed() || (enabled != null && (old.liveGodHost != target || expected == null))) {
+            clearLiveGod()
+            return
+        }
+        edit { it.copy(busy = true, liveGod = null, liveGodMessage = if (enabled == null)
+            "Reading current game state…" else "Changing requested state; checking original mod…") }
+        scope.launch {
+            try {
+                val sample = debuggerRead {
+                    if (!allowed()) error("Console session changed")
+                    val wifi = ManagerLan.wifi(app) ?: error("Wi-Fi unavailable")
+                    SocketPipe(target, socket = wifi.network.socketFactory.createSocket()).use { pipe ->
+                        val diagnostics = MenuDiagnostics(pipe)
+                        if (enabled == null) diagnostics.b1GodSample()
+                        else diagnostics.setB1God(requireNotNull(expected), enabled, ::allowed)
+                    }
+                }
+                if (!allowed()) error("Session changed")
+                if (sample.requested != sample.tracked) error("Requested and tracked state disagree")
+                edit { it.copy(liveGod = sample, liveGodHost = target,
+                    liveGodMessage = if (enabled == null) "Current state read from mod." else "Both mod state fields confirmed. Check the effect on your PS5.") }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                edit { it.copy(liveGod = null, liveGodHost = null, liveGodMessage =
+                    "${e.message ?: "Communication failed"}. State unknown. Check original menu before reading again.") }
+            } finally { edit { it.copy(busy = false) } }
+        }
     }
 
     fun resetB1God() {

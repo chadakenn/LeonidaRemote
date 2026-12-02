@@ -81,8 +81,8 @@ class ScriptedPipe(data: ByteArray) : BytePipe {
     }
 }
 
-class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 10_000) : BytePipe, AutoCloseable {
-    private val socket = Socket()
+class SocketPipe(host: String, port: Int = 744, timeoutMs: Int = 10_000,
+    private val socket: Socket = Socket()) : BytePipe, AutoCloseable {
 
     init {
         try {
@@ -214,7 +214,7 @@ fun classifyReadiness(samples: List<HookSample>): ReadinessReport {
 
 private fun u32(value: Long): Long = value and MASK
 
-/** Read-only session. Memory writes and unknown opcodes are refused before any send. */
+/** Read-only dispatcher; the separately gated v0.4b1 God Mode operation is the sole experimental mutation. */
 class MenuDiagnostics(
     private val pipe: BytePipe,
     private val windows: List<CodeWindow> = LeonidaBuild.signatures,
@@ -380,6 +380,33 @@ class MenuDiagnostics(
         verify(maps(identity.pid))
         if (requested !in 0..1 || tracked !in 0..1) throw DiagnosticException("Unexpected candidate state")
         return B1GodSample(identity, requested, tracked)
+    }
+
+    /** Experimental, one typed setting only. No retries of the write, no writes to tracked state. */
+    fun setB1God(expected: B1GodSample, enabled: Boolean, stillAllowed: () -> Boolean): B1GodSample {
+        val target = if (enabled) 1 else 0
+        if (!stillAllowed()) throw DiagnosticException("Local session no longer authorized")
+        val before = b1GodSample()
+        if (before != expected || before.requested != before.tracked)
+            throw DiagnosticException("State or session changed. Read again before trying.")
+        if (before.requested == target) return before
+        val addr = LeonidaBuild.imageBase + 0xbfcd0uL
+        if (maps(before.identity.pid).none { it.start <= addr && addr + 4uL <= it.end && it.prot and 3 == 3 })
+            throw DiagnosticException("Requested field not mapped writable")
+        if (foreground() != before.identity || !stillAllowed())
+            throw DiagnosticException("Session changed before write")
+        // This fixed-size, fixed-address operation is deliberately outside the read-only request dispatcher.
+        sendB1GodRequested(pipe, before.identity, enabled)
+        // Acknowledged transfer is not proof of applied state. Only the original mod updates tracked.
+        repeat(2) {
+            Thread.sleep(750)
+            if (!stillAllowed()) throw DiagnosticException("Write sent; session no longer authorized for readback")
+            val after = b1GodSample()
+            if (after.identity != before.identity) throw DiagnosticException("Write sent; game session changed")
+            if (after.requested == target && after.tracked == target) return after
+            if (after.requested != target) throw DiagnosticException("Requested state did not persist")
+        }
+        throw DiagnosticException("Write sent; tracked state did not confirm. Check original menu.")
     }
 
     fun readinessSample(): HookSample {
