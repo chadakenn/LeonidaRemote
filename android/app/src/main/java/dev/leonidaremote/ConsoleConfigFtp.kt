@@ -13,7 +13,7 @@ import java.time.Duration
 
 /** Explicit, private-LAN FTP connection. No automatic login scans or payload starts. */
 internal object ConsoleConfigFtp {
-    private fun <T> session(context: Context, host: String, port: Int, action: (ConfigFiles) -> T): T {
+    private fun <T> withFtp(context: Context, host: String, port: Int, action: (FTPClient) -> T): T {
         require(port == 1337 || port == 2121) { "Select etaHEN or ftpsrv" }
         val wifi = ManagerLan.wifi(context) ?: error("Connect to PS5 Wi-Fi first")
         require(ManagerLan.onSubnet(context, host)) { "Console must be on your local Wi-Fi subnet" }
@@ -32,6 +32,14 @@ internal object ConsoleConfigFtp {
             require(ftp.login("anonymous", "anonymous")) { "FTP login failed" }
             ftp.enterLocalPassiveMode()
             require(ftp.setFileType(FTP.BINARY_FILE_TYPE)) { "FTP binary mode refused" }
+            return action(ftp)
+        } finally {
+            if (ftp.isConnected) runCatching { ftp.disconnect() }
+        }
+    }
+
+    private fun <T> session(context: Context, host: String, port: Int, action: (ConfigFiles) -> T): T =
+        withFtp(context, host, port) { ftp ->
             val remote = object : ConfigFiles {
                 override fun read(path: String): ByteArray {
                     val input = ftp.retrieveFileStream(path) ?: error("Cannot read $path. Save settings in the original menu first.")
@@ -56,11 +64,48 @@ internal object ConsoleConfigFtp {
                     require(ftp.rename(from, to)) { "FTP server refused replacement" }
                 }
             }
-            return action(remote)
-        } finally {
-            if (ftp.isConnected) runCatching { ftp.disconnect() }
+            action(remote)
         }
-    }
+
+    /** Install the original language template only when absent. Game must be closed.
+     * Never touches config.json or the crash marker. FTP is not a transaction lock.
+     */
+    fun installLanguageIfMissing(context: Context, host: String, port: Int, bytes: ByteArray): String =
+        withFtp(context, host, port) { ftp ->
+            require(bytes.size in 1..1_048_576) { "Invalid language template size" }
+            val directory = "/data/leonida"
+            if (!ftp.changeWorkingDirectory(directory)) {
+                require(ftp.makeDirectory(directory) && ftp.changeWorkingDirectory(directory)) { "Cannot access $directory" }
+            }
+            fun absent(): Boolean {
+                val listing = ftp.listFiles()
+                require(FTPReply.isPositiveCompletion(ftp.replyCode)) { "Cannot verify whether language.json already exists" }
+                return listing.none { it.name.equals("language.json", ignoreCase = true) }
+            }
+            fun matches(name: String): Boolean {
+                val input = ftp.retrieveFileStream(name) ?: return false
+                val actual = input.use {
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val n = it.read(buffer)
+                        if (n < 0) break
+                        require(out.size() + n <= 1_048_576) { "Language readback exceeds limit" }
+                        out.write(buffer, 0, n)
+                    }
+                    out.toByteArray()
+                }
+                return ftp.completePendingCommand() && actual.contentEquals(bytes)
+            }
+            if (!absent()) return@withFtp "Existing language.json preserved."
+            val temp = ".leonidaremote-language-${java.util.UUID.randomUUID()}.tmp"
+            require(ftp.storeFile(temp, ByteArrayInputStream(bytes))) { "Language staging failed" }
+            require(matches(temp)) { "Language staging could not be verified" }
+            if (!absent()) return@withFtp "Existing language.json preserved. Staged template left at $directory/$temp."
+            require(ftp.rename(temp, "language.json")) { "Language installation not confirmed; staged file remains" }
+            require(matches("language.json")) { "Language installation readback failed; check the PS5 before retrying" }
+            "Language template installed and read back at $directory/language.json."
+        }
 
     fun read(context: Context, host: String, port: Int): ByteArray =
         session(context, host, port) { ConfigTransfer.read(it) }
