@@ -156,7 +156,8 @@ fun LeonidaRoot(model: AppModel) {
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
+                    if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
+                    else if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
                     else when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
                         Tab.DASHBOARD -> DashboardPage(model, ui)
@@ -248,6 +249,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         }
         GhostButton(if (details) "Hide technical details" else "Show technical details", { details = !details })
         Section("Install Leonida") {
+            NeonButton("Install from ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
             if (details) CheckRow("Also store the compatible ELF loader", ui.storeElfldr, model::setStoreElfldr)
             NeonButton("Import Leonida v0.4b1 ELF", importLeonida)
             ui.phoneLeonida?.let { Text("Imported: ${it.name}", color = Cyan, fontSize = 13.sp); if (details) Text(it.sha256, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
@@ -323,6 +325,7 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         PageHeading(Icons.Outlined.Code, "Payloads")
+        NeonButton("Install Leonida ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
         if (ui.sharedPayload != null) {
             Text("A shared file is ready to upload. Confirm the console before sending.", color = Cyan, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

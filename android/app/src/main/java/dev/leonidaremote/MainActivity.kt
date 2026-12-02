@@ -165,6 +165,11 @@ data class AppUi(
     val startupAction: StartupAction? = null,
     val managerOpen: Boolean = false,
     val configTransferBusy: Boolean = false,
+    val releaseInstallerOpen: Boolean = false,
+    val releaseReady: Boolean = false,
+    val releaseHasLanguage: Boolean = false,
+    val releaseIgnored: List<String> = emptyList(),
+    val releaseMessage: String = "Choose the original Leonida release ZIP.",
     val discovering: Boolean = false,
     val discoveredHosts: List<String> = emptyList(),
     val discoveryMessage: String? = null,
@@ -196,6 +201,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         hostConfirmed = { _ui.value.hostConfirmed },
         debuggerLock = debuggerLock,
     )
+    private var releasePackage: dev.leonidaremote.research.ReleaseZip? = null
     private var work: Job? = null
     private var startupJob: Job? = null
     private var storyPid: Int? = null
@@ -364,7 +370,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun queueSharedPayload(uri: Uri) {
         if (uri.scheme != "content" || _ui.value.busy) return
-        edit { it.copy(sharedPayload = uri, tab = Tab.PAYLOADS, managerOpen = false) }
+        edit { it.copy(sharedPayload = uri, tab = Tab.PAYLOADS, managerOpen = false, releaseInstallerOpen = false) }
     }
 
     fun discardSharedPayload() = edit { it.copy(sharedPayload = null) }
@@ -468,16 +474,115 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.configTransferBusy) edit { it.copy(busy = false, configTransferBusy = false) }
     }
 
+    fun openReleaseInstaller() {
+        if (_ui.value.busy || _ui.value.discovering) return
+        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = false, releaseInstallerOpen = true) }
+    }
+
+    fun closeReleaseInstaller() = setTab(Tab.PAYLOADS)
+
+    fun inspectReleaseZip(uri: Uri) {
+        if (_ui.value.busy || !_ui.value.releaseInstallerOpen) return
+        releasePackage = null
+        edit { it.copy(busy = true, configTransferBusy = true, releaseReady = false,
+            releaseHasLanguage = false, releaseIgnored = emptyList(), releaseMessage = "Checking ZIP contents…") }
+        viewModelScope.launch {
+            try {
+                val pkg = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val input = app.contentResolver.openInputStream(uri) ?: error("Cannot open ZIP")
+                    input.use { dev.leonidaremote.research.ReleaseZip.read(it) }
+                }
+                val phone = withContext(Dispatchers.IO) {
+                    val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
+                    val target = File(dir, SupportedRelease.filename)
+                    val staged = File.createTempFile("verified-release-", ".elf", dir)
+                    try {
+                        staged.writeBytes(pkg.loader)
+                        require(staged.renameTo(target)) { "Could not save verified loader on phone" }
+                    } finally { staged.delete() }
+                    PhoneFile(SupportedRelease.filename, pkg.loader.size.toLong(), LeonidaBuild.V04B1_LOADER_SHA256, target)
+                }
+                prefs.edit().putString("phoneLeonida", phone.name).apply()
+                releasePackage = pkg
+                edit { it.copy(releaseReady = true, releaseHasLanguage = pkg.language != null,
+                    releaseIgnored = pkg.ignored, phoneLeonida = phone, planConfirmed = false,
+                    releaseMessage = "ZIP verified. Loader saved on phone. Nothing sent to PS5 yet.") }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                edit { it.copy(releaseMessage = "ZIP rejected: ${e.message ?: "Cannot read archive"}") }
+            } finally { endConfigTransfer() }
+        }
+    }
+
+    fun installReleaseZip(language: Boolean, ftpPort: Int, gameClosed: Boolean) {
+        val pkg = releasePackage ?: return
+        val current = _ui.value
+        if (!current.releaseInstallerOpen || !current.releaseReady || !current.hostConfirmed ||
+            !ManagerLan.onSubnet(getApplication<Application>(), current.host)) {
+            edit { it.copy(releaseMessage = "Connect to your confirmed PS5 on home Wi-Fi first.") }
+            return
+        }
+        if (language && (!gameClosed || pkg.language == null || ftpPort !in listOf(1337, 2121))) return
+        if (!beginConfigTransfer()) return
+        edit { it.copy(releaseMessage = "Checking stored payloads…", plan = null, planConfirmed = false) }
+        viewModelScope.launch {
+            var loaderNote = ""
+            try {
+                val inventory = withContext(Dispatchers.IO) {
+                    val listed = coordinator.listStored(current.host, current.managerPort)
+                    require(listed is LoaderCoordinator.Listed) { listed.detail }
+                    val old = listed.inventory
+                    val existing = old.items.filter { SupportedRelease.acceptsStoredName(it.filename) }
+                    if (existing.isNotEmpty()) {
+                        loaderNote = "Existing v0.4b1 filename preserved (console hash not checked)."
+                        old
+                    } else {
+                        val slots = old.items.mapNotNull { it.slot }.toSet()
+                        val result = coordinator.upload(current.host, current.managerPort, SupportedRelease.filename,
+                            ByteSource.of(pkg.loader), UploadMode.NEW, slots) { sent, total ->
+                            edit { it.copy(releaseMessage = "Uploading loader: ${if (total > 0) sent * 100 / total else 0}%") }
+                        }
+                        val uploaded = result.first as? LoaderOutcome.Uploaded
+                        val fresh = result.second
+                        val stored = fresh?.items?.singleOrNull { it.slot != null && it.slot == uploaded?.verifiedSlot &&
+                            it.slot !in slots && SupportedRelease.acceptsStoredName(it.filename) }
+                        require(stored != null && fresh != null) { "Loader storage not confirmed. ${result.first.detail} Check manager before retrying." }
+                        prefs.edit().putString("slot:${current.host}", stored.launchIdentity ?: "")
+                            .putString("residence:${current.host}", "ps5").apply()
+                        edit { it.copy(selectedIdentity = stored.launchIdentity, residence = ElfResidence.PS5_STORAGE) }
+                        loaderNote = "Loader stored and new manager entry confirmed."
+                        fresh
+                    }
+                }
+                edit { it.copy(payloads = inventory.items, releaseMessage = loaderNote) }
+                if (language) {
+                    edit { it.copy(releaseMessage = "$loaderNote Installing optional language template…") }
+                    val note = withContext(Dispatchers.IO) {
+                        ConsoleConfigFtp.installLanguageIfMissing(getApplication<Application>(), current.host, ftpPort, pkg.language!!)
+                    }
+                    edit { it.copy(releaseMessage = "$loaderNote $note Config untouched. Nothing launched.") }
+                } else {
+                    edit { it.copy(releaseMessage = "$loaderNote Language skipped; config untouched. Nothing launched.") }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                edit { it.copy(releaseMessage = (if (loaderNote.isBlank()) "" else "$loaderNote ") +
+                    "Install incomplete: ${e.message ?: "Transfer failed"}. Check console before retrying. Nothing launched by installer.") }
+            } finally { endConfigTransfer() }
+        }
+    }
+
     fun setTab(tab: Tab) {
         if (_ui.value.configTransferBusy) return
         val leavingManager = _ui.value.managerOpen
-        edit { it.copy(tab = tab, managerOpen = false) }
+        edit { it.copy(tab = tab, managerOpen = false, releaseInstallerOpen = false) }
         if (leavingManager) refreshManagerInventory()
     }
 
     fun openManager() {
         if (_ui.value.busy || _ui.value.discovering) return
-        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = true) }
+        edit { it.copy(tab = Tab.PAYLOADS, managerOpen = true, releaseInstallerOpen = false) }
     }
 
     fun closeManager() = setTab(Tab.PAYLOADS)
