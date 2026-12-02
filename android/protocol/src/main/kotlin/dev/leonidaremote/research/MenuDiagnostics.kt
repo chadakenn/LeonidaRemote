@@ -47,6 +47,13 @@ data class ObservedGod(
     val adapterReady: Boolean = false,
 )
 
+data class B1GodSample(val identity: ForegroundIdentity, val requested: Int, val tracked: Int)
+
+fun validateB1GodRoundtrip(samples: List<B1GodSample>): Boolean =
+    samples.size == 3 && samples.all { it.identity == samples.first().identity } &&
+        samples.map { it.requested } == listOf(0, 1, 0) &&
+        samples.map { it.tracked } == listOf(0, 1, 0)
+
 class DiagnosticException(message: String) : IllegalStateException(message)
 
 class DebuggerClosed(message: String = "Debugger disconnected") : RuntimeException(message)
@@ -337,6 +344,42 @@ class MenuDiagnostics(
             GodObservation("read-only", requested, tracked, override),
             adapterReady = false,
         )
+    }
+
+    /** Pinned v0.4b1 only. Reads two display-independent candidate state fields.
+     * The original controller must establish their semantics before any write is considered.
+     */
+    fun b1GodSample(): B1GodSample {
+        version()
+        val identity = foreground()
+        if (identity.title != LeonidaBuild.TITLE || identity.appVersion != LeonidaBuild.APP_VERSION || identity.pid <= 0)
+            throw DiagnosticException("Unsupported foreground game")
+        val signatures = LeonidaBuild.v04b1Signatures + listOf(
+            CodeWindow(0x6f96, 64, "2269fbcad86637bfa7edc29e75a0360c135d40c9c41859dee00ad554b09fc4d7"),
+            CodeWindow(0x702d, 7, "a9d7415db01b0331d3f6c067c44221ce3166291b05d3a93b76cf93d91aa21e00"),
+        )
+        fun read(offset: Int, size: Int, ranges: List<MapRange>, protection: Int): ByteArray {
+            val address = LeonidaBuild.imageBase + offset.toULong()
+            if (ranges.none { it.start <= address && address + size.toULong() <= it.end && it.prot and protection == protection })
+                throw DiagnosticException("Candidate field not mapped")
+            request(LeonidaBuild.MEM_READ, packRead(identity.pid, address, size))
+            status()
+            return pipe.recvExact(size)
+        }
+        fun verify(ranges: List<MapRange>) {
+            for (window in signatures) {
+                if (sha256(read(window.offset, window.size, ranges, 5)) != window.sha256)
+                    throw DiagnosticException("v0.4b1 code fingerprint mismatch")
+            }
+            if (foreground() != identity) throw DiagnosticException("Foreground session changed")
+        }
+        val ranges = maps(identity.pid)
+        verify(ranges)
+        val requested = u32Of(read(0xbfcd0, 4, ranges, 1))
+        val tracked = read(0xbfcb0, 1, ranges, 1)[0].toInt() and 255
+        verify(maps(identity.pid))
+        if (requested !in 0..1 || tracked !in 0..1) throw DiagnosticException("Unexpected candidate state")
+        return B1GodSample(identity, requested, tracked)
     }
 
     fun readinessSample(): HookSample {

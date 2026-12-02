@@ -37,6 +37,9 @@ import java.util.UUID
 
 data class ResearchUi(
     val banner: String = "Preview data only. Demo results stay on this phone. Live commands are off.",
+    val b1GodStage: Int = 0,
+    val b1GodMessage: String = "Turn God Mode OFF in the original menu, close it, then record OFF.",
+    val b1GodValues: String = "",
     val validationStatus: String = "Not started",
     val validationDetail: String = "Use the original Leonida menu on the PS5. This phone only reads.",
     val validationJson: String? = null,
@@ -67,6 +70,8 @@ class ResearchHub(
     private val adapter = SimulatorAdapter()
     private var logSession: dev.leonidaremote.research.LoaderSession? = null
     private var ticker: Job? = null
+    private val b1GodSamples = mutableListOf<dev.leonidaremote.research.B1GodSample>()
+    private var b1GodHost: String? = null
     private val validationObserved = linkedMapOf<String, List<ValidationSample>>()
 
     init {
@@ -142,6 +147,64 @@ class ResearchHub(
     fun identifyMenu() = live("Menu identification") { pipe ->
         val report = MenuDiagnostics(pipe).locate()
         edit { it.copy(locate = report, banner = locateText(report)) }
+    }
+
+    fun resetB1God() {
+        if (_ui.value.busy) return
+        b1GodSamples.clear()
+        b1GodHost = null
+        edit { it.copy(b1GodStage = 0, b1GodValues = "", b1GodMessage = "Turn God Mode OFF in the original menu, close it, then record OFF.") }
+    }
+
+    fun recordB1God() {
+        if (_ui.value.busy || b1GodSamples.size >= 3) return
+        val refusal = blocked()
+        if (refusal != null) {
+            edit { it.copy(b1GodMessage = refusal) }
+            return
+        }
+        val target = host().trim()
+        if (b1GodHost != null && b1GodHost != target) {
+            resetB1God()
+            edit { it.copy(b1GodMessage = "Console changed. Start the OFF test again.") }
+            return
+        }
+        val stage = b1GodSamples.size
+        edit { it.copy(busy = true, b1GodMessage = "Reading candidate state. No writes or launches.") }
+        scope.launch {
+            try {
+                val sample = debuggerRead {
+                    SocketPipe(target).use { MenuDiagnostics(it).b1GodSample() }
+                }
+                if (!hostConfirmed() || host().trim() != target ||
+                    b1GodSamples.firstOrNull()?.let { it.identity != sample.identity } == true) {
+                    b1GodSamples.clear()
+                    b1GodHost = null
+                    edit { it.copy(b1GodStage = 0, b1GodValues = "", b1GodMessage = "Session changed. Restart OFF test.") }
+                    return@launch
+                }
+                val expected = if (stage == 1) 1 else 0
+                val observed = "requested=${sample.requested}, tracked=${sample.tracked}"
+                if (sample.requested != expected || sample.tracked != expected) {
+                    edit { it.copy(b1GodMessage = "Expected $expected/$expected, observed $observed. Check the original menu, close it, and retry this step.") }
+                    return@launch
+                }
+                b1GodHost = target
+                b1GodSamples.add(sample)
+                val next = b1GodSamples.size
+                val message = when (next) {
+                    1 -> "OFF confirmed. Turn God Mode ON in the original menu, close it, then record ON."
+                    2 -> "ON confirmed. Turn God Mode OFF again, close the menu, then record final OFF."
+                    else -> if (dev.leonidaremote.research.validateB1GodRoundtrip(b1GodSamples))
+                        "OFF → ON → OFF observed in one session. Candidate fields verified for this test; phone writes are not enabled."
+                        else "Round trip did not validate."
+                }
+                edit { it.copy(b1GodStage = next, b1GodMessage = message,
+                    b1GodValues = b1GodSamples.joinToString(" → ") { "${it.requested}/${it.tracked}" }) }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { edit { it.copy(b1GodMessage = e.message ?: "Read failed. Retry this step.") } }
+            finally { edit { it.copy(busy = false) } }
+        }
     }
 
     fun sampleReadiness() {
