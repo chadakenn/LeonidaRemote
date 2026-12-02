@@ -10,7 +10,11 @@
 
 ![Real Android screenshots of the ZIP installer, Mods, Weapons Studio, Animation Studio and All menus](docs/images/android-screenshots.webp)
 
-Actual offline tests on Android, captured on build #79. Cropped for privacy; the newer layout and Character/Vehicle Studio are not pictured yet.
+Actual offline tests on Android, captured on build #79. Cropped for privacy.
+
+![Updated Mods homepage, Character Studio and Vehicle Studio](docs/images/android-studios-preview.webp)
+
+Newer Android screenshots confirm both model studios load offline. The first gallery still shows the earlier menu and animation layouts.
 
 ## Start here
 
@@ -40,9 +44,9 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Weapons Studio | 111 labels, 14 categories; passed on Android #79 |
 | Animation Studio | 70,119 entries; passed on Android #79 |
 | All menus | 33 candidate groups, 766 labels; passed on Android #79 |
-| Character Studio | 1,664 labels statically checked; new screen needs Android test |
-| Vehicle Studio | 327 records, 24 classes, 41 static names; new screen needs Android test |
-| Recent animations and persistent package | New; Android testing pending |
+| Character Studio | 1,664 labels loaded on a real Android phone |
+| Vehicle Studio | 327 records and 24 classes displayed on Android; 41 static names available |
+| Recent animations and persistent package | Implemented; restart/history testing pending |
 | Stored payload transfer / ZIP install to PS5 | Hardware test pending |
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
 | Live mod commands / Android radio streaming | Not available |

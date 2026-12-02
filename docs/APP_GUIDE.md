@@ -23,4 +23,6 @@ Use Install from ZIP in Setup. The verified loader is stored privately on the ph
 - Vehicle: expand 24 classes (327 total records); 41 static names are available. The remaining 286 names need runtime resolution, so the app shows counts instead of invented names.
 - Saved mod settings: choose On/Off/Default for documented config rows and store named presets on the phone. Export JSON or use the experimental FTP transfer while the game is closed.
 
-The new screens, persistence, animation history and categories require Android testing. Existing screenshots show the earlier #79 layout. They do not prove console-side transfer or live mod control.
+![Updated Mods and model studios](images/android-studios-preview.webp)
+
+The updated Mods homepage, Character Studio (1,664 labels) and Vehicle Studio (327 records, 24 classes) were observed on a real Android phone offline on December 2, 2026. Earlier screenshots show build #79. Package restoration after force-stop, category expansion, search and animation history still need explicit testing. These screenshots do not prove console-side transfer or live mod control.

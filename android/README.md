@@ -19,6 +19,6 @@ Windows: run gradlew.bat :protocol:test :app:assembleDebug after setting up the 
 
 The protocol module handles pinned-file resource parsing, PLDManager storage and read-only debugger queries. The app caches the verified release subset locally and restores it independently of console connectivity. Catalog groups are provisional. Character and Vehicle Studio parse display labels only. No third-party binary is bundled, and no live game commands are enabled.
 
-Real Android #79 tests confirmed ZIP import, 111 weapons, 70,119 animations, and 766 candidate menu labels. Real console testing confirmed PS5 discovery and v0.4b1 fingerprint recognition. The newer model libraries, persistence, animation history, ZIP console install, FTP and embedded manager require testing. Mock/CI success is not hardware validation.
+Real Android #79 tests confirmed ZIP import, 111 weapons, 70,119 animations, and 766 candidate menu labels. Real console testing confirmed PS5 discovery and v0.4b1 fingerprint recognition. Builds #80–83 passed CI; both new model studio screens loaded their expected counts on Android. Persistence across restart, animation history, search, ZIP console install, FTP and embedded manager still require testing. Mock/CI success is not hardware validation.
 
 See [release checklist](../docs/RELEASE_CHECKLIST.md), [technical notes](../docs/android-client.md), and [radio research](../docs/RADIO.md). Legacy v0.3 research remains for historical tests, not active compatibility.
