@@ -1,95 +1,68 @@
-![LeonidaRemote city skyline and car header](android/app/src/main/res/drawable-nodpi/header_city.jpg)
+![LeonidaRemote header](android/app/src/main/res/drawable-nodpi/header_city.jpg)
 
 # LeonidaRemote
 
-**An independent Android companion for the original Leonida PS5 story-mode mod menu.**
+**An Android companion for the original Leonida story-mode menu.** Install from a ZIP, manage your PS5 payloads, browse the menu and create saved mod presets from your phone.
 
-Manage payloads, discover your PS5 on Wi-Fi, view the console's Payload Manager dashboard, and explore the original menu's features from your phone. No PC is needed for the intended everyday workflow after initial console setup.
-
-> **Supported release: Leonida v0.4b1 (loader 1.7) only.** Development preview: real-console discovery and v0.4b1 fingerprint identification have been observed. Hook readiness and live remote mod commands remain unverified. Earlier releases are preserved in [the archived development snapshot](https://github.com/chadakenn/LeonidaRemote/tree/c3bab17425b9799211546ad5a7f5611afacc4240).
+> Development preview. Supports **Leonida v0.4b1 (loader 1.7)** and game profile PPSA38500 / 01.002.001 only. Live remote mod activation is not available. This is an independent project, not the original mod.
 
 ## Screenshots
 
-![Actual Android screenshots of Setup, Dashboard, Payloads, Mods and Updates](docs/images/android-screenshots.webp)
+![Real Android screenshots of the ZIP installer, Mods, Weapons Studio, Animation Studio and All menus](docs/images/android-screenshots.webp)
 
-*Earlier development screenshots, captured while disconnected. The current Mods and Diagnostics screens have since been simplified for v0.4b1.*
+Actual offline tests on Android, captured on build #79. Cropped for privacy; the newer layout and Character/Vehicle Studio are not pictured yet.
 
-## Getting started
+## Start here
 
-**Easy installation:** [Install from the original release ZIP](docs/RELEASE_ZIP.md) directly in LeonidaRemote. No manual extraction. The installer checks the archive, stores the loader, and optionally installs a missing language template without changing saved settings.
+**Already have a compatible jailbroken PS5 and Payload Manager?** Download the development APK from [GitHub Actions](https://github.com/chadakenn/LeonidaRemote/actions?query=branch%3Afeature%2Fandroid-polish-v04b), install it, and open **Setup > Install from ZIP**. Pick the original LeonidaMenu_v0.4b1.zip, confirm the console, and tap Install to PS5. No manual extraction.
 
-- [Download a development APK](https://github.com/chadakenn/LeonidaRemote/actions?query=branch%3Afeature%2Fandroid-polish-v04b): open a successful **Android debug APK** run and download the `leonida-remote-debug-apk` artifact. A GitHub sign-in and repository access may be needed. Extract the ZIP and install the APK on Android 8.0 or newer. This is not a signed public release.
-- [Full PS5 setup and loading order](docs/QUICK_START.md): start here if setting up a console for the first time.
-- [Troubleshooting and validation](docs/TROUBLESHOOTING.md): connection problems, payload uploads, versions and diagnostics.
-- [Android development](android/README.md): build the APK and run the protocol tests.
-
-## At a glance: the loading order
+**New to the setup?** Read the [complete beginner guide](docs/QUICK_START.md) first. The APK does not jailbreak your console.
 
 ```text
-Firmware-compatible jailbreak
-        |
-        v
-Persistent ELF loader (elfldr, TCP 9021)
-        |
-        v
-PLDManager (HTTP 8084)
-        |
-        v
-ps5debug-NG (TCP 744)
-        |
-        v
-Compatible game -> Story mode -> Character controllable
-        |
-        v
-LeonidaRemote -> Confirm and continue -> Original Leonida menu
+Your firmware-compatible jailbreak
+  -> persistent elfldr service
+  -> PLDManager
+  -> ps5debug-NG
+  -> compatible game in story mode
+  -> LeonidaRemote: confirm story mode
+  -> original Leonida menu (R3 + D-pad Right)
 ```
 
-If your existing jailbreak/game setup needs additional compatible runtime components, follow those components' own instructions and complete them before opening the game. They are not universal LeonidaRemote dependencies. **Do not put Leonida in boot autoload.** It must wait for the compatible game and story-mode confirmation. Do not start a second copy of a running debugger or menu.
+Keep Leonida out of boot autoload. Only launch after the game is ready. Use your existing working prerequisites, not extra bundled payloads blindly.
 
-On the same trusted Wi-Fi network, open **Setup > Find my PS5**, select your console and tap **Save and connect**. In **Payloads > Upload ELF to PS5**, select your original Leonida ELF. When the game is ready, return to **Dashboard** and confirm story mode. The app is designed to launch the stored menu once per game session and avoid launching a second copy.
-
-## Compatibility and current status
-
-| Component | Version / requirement |
-| --- | --- |
-| Android | 8.0+ (API 26); native Kotlin / Jetpack Compose |
-| PS5 jailbreak | User-provided, compatible with the console firmware |
-| Persistent ELF loader | elfldr v0.28 pinned; port 9021 |
-| Payload Manager | PLDManager v0.6.3 reference; port 8084 |
-| Debugger | ps5debug-NG 1.3.3 pinned, wire protocol 1.3; port 744 |
-| Game profile | Title PPSA38500, app version 01.002.001 |
-| Leonida v0.4b1 | Loader 1.7; original `LeonidaLoader_v0.4b1.elf` only |
+## Features and testing
 
 | Feature | Status |
 | --- | --- |
-| Android interface | Installed and viewed on a real phone |
-| Read-only v0.4b1 identification | Observed on a real PS5 |
-| Native ELF storage upload | Implemented; end-to-end transfer test pending |
-| PS5 discovery | Observed on a real local network |
-| In-app PLDManager dashboard | Implemented; live settings/autoload test pending |
-| Automatic Leonida startup | Implemented; full clean-boot validation pending |
-| Named presets and config editor | 26 documented settings; direct FTP transfer needs hardware testing |
-| God Mode / other remote mod actions | Not validated or ready for general use |
-| Static menu browser and studios | Browse-only; some libraries require imported resources |
+| Local PS5 discovery / connection | Observed on a real PS5 |
+| v0.4b1 menu fingerprint | Observed on a real PS5 |
+| ZIP extraction and local ELF import | Passed on Android #79 |
+| Weapons Studio | 111 labels, 14 categories; passed on Android #79 |
+| Animation Studio | 70,119 entries; passed on Android #79 |
+| All menus | 33 candidate groups, 766 labels; passed on Android #79 |
+| Character Studio | 1,664 labels statically checked; new screen needs Android test |
+| Vehicle Studio | 327 records, 24 classes, 41 static names; new screen needs Android test |
+| Recent animations and persistent package | New; Android testing pending |
+| Stored payload transfer / ZIP install to PS5 | Hardware test pending |
+| Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
+| Live mod commands / Android radio streaming | Not available |
 
-## Mods and settings
+Menu groups are provisional, not a verified in-game hierarchy. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
-The active Mods page offers **Saved mod settings**, **All menus**, **Weapons Studio**, and **Animation Studio**. Import the extracted original v0.4b1 ELF for resource browsing. Legacy placeholder switches and the older Character Studio are hidden until their v0.4b1 implementations can be validated. Saved presets edit config.json, not live game state. See [configuration instructions](docs/V04B1_CONFIG.md). Keep the game fully closed for FTP config replacement.
+## Documentation
 
-## Important
+- [First-time setup and payload order](docs/QUICK_START.md)
+- [ZIP installer](docs/RELEASE_ZIP.md)
+- [App navigation and resource browsing](docs/APP_GUIDE.md)
+- [Saved settings and presets](docs/V04B1_CONFIG.md)
+- [Radio and Android feasibility](docs/RADIO.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Android development](android/README.md)
+- [Historical technical research](docs/android-client.md)
 
-Use only on a console you own or are authorized to manage, with a lawfully obtained compatible game and payloads. Intended for offline story mode only. Never expose PS5 payload services or the development bridge to the public internet. Keep backups of your saves. This repository does not supply a jailbreak, game dump, third-party ELF, or game assets.
+## Requirements
 
-This project is independent and is not affiliated with the Leonida author, Sony, or Rockstar. Original payloads remain the property of their respective authors.
+Android 8.0+ (API 26); a trusted local network; your own authorized console and compatible game; user-provided original Leonida v0.4b1 ZIP. Reference components: [elfldr v0.28](https://github.com/ps5-payload-dev/elfldr), [PLDManager v0.6.3](https://github.com/itsPLK/ps5-payload-manager), [ps5debug-NG 1.3.3](https://github.com/Pharaoh2k/ps5debug-NG). FTP is optional for configuration and translation transfer. Never forward these services to the public internet.
 
-## Upstream projects
-
-- [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager)
-- [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG)
-- [elfldr](https://github.com/ps5-payload-dev/elfldr)
-
-Historical Python simulator and integration research remain in the repository for developers; they are not required for the Android companion. See [integration notes](docs/integration.md).
-
-## Release readiness
-
-This branch is a development preview. Before a public release, confirm the full console workflow, finish version-specific live control validation, audit third-party asset permissions, choose a distribution license, and produce a properly signed APK. Do not interpret screenshots or CI results as proof of remote mod functionality.
+Original mod by its author; support the author at [Ko-fi](https://ko-fi.com/alex0sh). No affiliation with Sony or Rockstar. Use only offline story mode, back up your saves, and respect the original author's distribution terms. No public signed APK or project license has been selected yet. Earlier versions remain in [GitHub history](https://github.com/chadakenn/LeonidaRemote/tree/c3bab17425b9799211546ad5a7f5611afacc4240).
