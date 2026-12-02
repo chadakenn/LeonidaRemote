@@ -9,7 +9,7 @@
 | Find my PS5 says connect to Wi-Fi | Join the same trusted LAN as your PS5. The app does not discover your home console over cellular data. |
 | No console found | Confirm the console is awake, the appropriate services are running, and Wi-Fi client isolation is off. Try manual IPv4 entry. Manager-only discovery is a bounded fallback, not a universal network scanner. |
 | PLDManager found but debugger missing | Start the configured compatible debugger before launching the game. You can still manage stored payloads through the manager. |
-| Manager dashboard will not open | Check PLDManager is running on the saved address and port 8084. The in-app dashboard verifies the manager on the current Wi-Fi before opening. |
+| Manager dashboard will not open | Check PLDManager is running on the saved address and port 8084. The in-app dashboard verifies the manager on the current Wi-Fi before opening. Try Open in browser if that verification fails. |
 | Debugger timeout | Avoid simultaneous debugger clients. Recheck the local connection and use Diagnostics; a timeout is not proof the menu is absent. |
 | Wrong game version | Use the exact supported title/build. Do not bypass the fingerprint or title/version checks. |
 
@@ -23,7 +23,15 @@ Services: UDP 1010 debugger discovery, TCP 744 debugger, HTTP 8084 PLDManager, T
 - If the game is in a loading screen or the character is not controllable, do not confirm story mode.
 - If the menu fingerprint check fails, do not reload the payload repeatedly. A mismatched signature can indicate an unsupported build or other changes. Restart the game or use your existing recovery procedure only when necessary.
 - The app's automatic launch is intended to prevent duplicate loads; the full clean-boot workflow is still awaiting hardware validation. Do not use a separate autoload entry for Leonida or manually launch it concurrently.
-- Only the original v0.4b1 loader is supported for active use. Import the extracted ELF, not the ZIP. Older stored filenames are excluded from automatic startup; other payloads remain untouched.
+- Only the original v0.4b1 loader is supported. Use Install from ZIP for the release archive; use the standalone ELF picker only for extracted ELF files. Older stored filenames are excluded from automatic startup; other payloads remain untouched.
+
+## Offline resources and ZIP
+
+- ZIP verified while on 5G is expected. Actual PS5 installation needs the same local network.
+- If the ZIP is rejected, use the original v0.4b1 package, not an altered loader or language file.
+- If the package was imported on build #79, select it once more to create the newer persistent cache. The saved ELF is restored separately.
+- If Vehicle Studio shows a class count but no names, the missing names require the running game to resolve them. This is not a failed import.
+- All menus groups are provisional. Search labels or expand the group; the screen cannot apply mods.
 
 ## Diagnostic checks
 
