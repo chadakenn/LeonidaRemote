@@ -109,12 +109,18 @@ internal fun AnimationStudioPage(
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var favoritesOnly by remember { mutableStateOf(false) }
+    var recentOnly by remember { mutableStateOf(false) }
+    var recent by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var categoryPicker by remember { mutableStateOf(false) }
+    var viewed by remember { mutableStateOf<dev.leonidaremote.research.AnimationEntry?>(null) }
     var offset by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val current = libraries?.animations
     LaunchedEffect(current?.fingerprint) {
         favorites = if (current == null) emptySet() else loadFavorites(context, current)
+        recent = if (current == null) emptyList() else context.getSharedPreferences("animation-recent", 0)
+            .getString(current.fingerprint, "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.filter { current.contains(it) }.distinct().take(50)
         offset = 0
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -144,13 +150,30 @@ internal fun AnimationStudioPage(
     } else {
         "${libraries.animations.size} animations · ready to browse."
     }
-    val page = remember(current, query, category, favoritesOnly, favorites, offset) { current?.search(
+    val page = remember(current, query, category, favoritesOnly, favorites, recentOnly, recent, offset) { if (recentOnly) current?.recent(recent, query, offset, 40) else current?.search(
         query = query,
         category = category,
         favorites = if (favoritesOnly) favorites else null,
         offset = offset,
         limit = 40,
     ) }
+    viewed?.let { entry ->
+        AlertDialog(onDismissRequest = { viewed = null }, title = { Text(entry.label.replace('_', ' ')) },
+            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nBrowse only; no playback.") },
+            confirmButton = { TextButton(onClick = { viewed = null }) { Text("Close") } })
+    }
+    if (categoryPicker && current != null) AlertDialog(onDismissRequest = { categoryPicker = false },
+        title = { Text("Animation categories") },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth()) {
+                items(current.categories.keys.sorted()) { name ->
+                    GhostButton("$name (${current.categories.getValue(name)})", {
+                        category = name; favoritesOnly = false; recentOnly = false; offset = 0; categoryPicker = false
+                    })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { categoryPicker = false }) { Text("Close") } })
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
@@ -177,11 +200,10 @@ internal fun AnimationStudioPage(
                     colors = fieldColors(),
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(category == null && !favoritesOnly, { category = null; favoritesOnly = false; offset = 0 }, { Text("All") }, colors = chipColors())
-                    FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly; offset = 0 }, { Text("Favorites ${favorites.size}") }, colors = chipColors())
-                    current.categories.keys.sorted().forEach { name ->
-                        FilterChip(category == name && !favoritesOnly, { category = name; favoritesOnly = false; offset = 0 }, { Text(name) }, colors = chipColors())
-                    }
+                    FilterChip(category == null && !favoritesOnly && !recentOnly, { category = null; favoritesOnly = false; recentOnly = false; offset = 0 }, { Text("All") }, colors = chipColors())
+                    FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly; recentOnly = false; category = null; offset = 0 }, { Text("Favorites ${favorites.size}") }, colors = chipColors())
+                    FilterChip(recentOnly, { recentOnly = !recentOnly; favoritesOnly = false; category = null; offset = 0 }, { Text("Recent ${recent.size}") }, colors = chipColors())
+                    GhostButton(category ?: "Categories", { categoryPicker = true })
                 }
                 Text("${page.total} matches", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
@@ -191,7 +213,11 @@ internal fun AnimationStudioPage(
                     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).clickable {
+                        viewed = entry
+                        recent = (listOf(entry.id) + recent).distinct().take(50)
+                        context.getSharedPreferences("animation-recent", 0).edit().putString(current.fingerprint, recent.joinToString(",")).apply()
+                    }) {
                         Text(entry.label.replace('_', ' '), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(entry.path, color = Muted, fontSize = 11.sp, maxLines = 2)
                     }

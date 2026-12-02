@@ -14,16 +14,22 @@ data class AnimationPage(val rows: List<AnimationEntry>, val total: Int)
 /** Local display data only. IDs are tree node ordinals, never game command values. */
 class AnimationLibrary private constructor(val fingerprint: String, private val entries: List<AnimationEntry>) {
     private fun norm(s: String) = s.lowercase(Locale.ROOT)
-    private val index = entries.map { it to norm(it.path) }
+    private val index = entries.map { it to norm(it.path).replace('_', ' ') }
     private val byId = entries.associateBy { it.id }
     val categories = entries.groupingBy { it.category }.eachCount()
     val size = entries.size
     val liveEnabled = false
     fun contains(id: Int) = id in byId
+    fun recent(ids: List<Int>, query: String = "", offset: Int = 0, limit: Int = 40): AnimationPage {
+        require(query.length <= 256 && offset >= 0 && limit in 1..200)
+        val terms = norm(query).replace('_', ' ').trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val rows = ids.distinct().mapNotNull { byId[it] }.filter { entry -> terms.all { it in norm(entry.path).replace('_', ' ') } }
+        return AnimationPage(rows.drop(offset).take(limit), rows.size)
+    }
     fun search(query: String = "", category: String? = null, favorites: Set<Int>? = null,
                offset: Int = 0, limit: Int = 50): AnimationPage {
         require(query.length <= 256 && offset >= 0 && limit in 1..200)
-        val terms = norm(query).trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val terms = norm(query).replace('_', ' ').trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val rows = ArrayList<AnimationEntry>(); var total = 0
         for ((entry, text) in index) {
             if (category != null && entry.category != category) continue

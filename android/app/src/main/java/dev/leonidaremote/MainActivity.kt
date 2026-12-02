@@ -216,7 +216,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    ensurePhoneLeonida()
+                    runCatching { ensurePhoneLeonida() }
                     val cached = File(getApplication<Application>().filesDir, "imports/verified-release.zip")
                     if (cached.isFile && cached.length() <= 16L * 1024 * 1024) {
                         val pkg = runCatching { cached.inputStream().use { dev.leonidaremote.research.ReleaseZip.read(it) } }.getOrNull()
