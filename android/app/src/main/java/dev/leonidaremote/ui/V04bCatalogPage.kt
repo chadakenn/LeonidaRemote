@@ -34,13 +34,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun V04bCatalogPage(onBack: () -> Unit) {
+internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
+    androidx.compose.runtime.LaunchedEffect(localElf) {
+        if (localElf != null && groups.isEmpty() && !busy) {
+            busy = true
+            try {
+                val result = withContext(Dispatchers.IO) { localElf.inputStream().use { V04bCatalog.read(it) } }
+                groups = result.second
+                message = "${result.first} · ${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { message = "Saved ELF could not be read. Select the original ELF." }
+            finally { busy = false }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !busy) {
             busy = true

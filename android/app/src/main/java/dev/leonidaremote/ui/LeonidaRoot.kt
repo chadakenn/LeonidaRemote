@@ -395,6 +395,15 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
+    // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
+    androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
+        val file = ui.phoneLeonida?.file
+        if (file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION)) {
+            libraries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) } }.getOrNull()
+            }
+        }
+    }
     if (savedSettings) {
         SavedSettingsPage(model, ui.host, ui.hostConfirmed) { savedSettings = false }
         return
@@ -403,7 +412,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         when (studio) {
             StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
             StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
-            StudioPage.MENU -> V04bCatalogPage { studio = StudioPage.NONE }
+            StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.CHARACTER, StudioPage.NONE -> Unit
         }
         return

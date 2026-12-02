@@ -16,6 +16,8 @@ Manage payloads, discover your PS5 on Wi-Fi, view the console's Payload Manager 
 
 ## Getting started
 
+**Easy installation:** [Install from the original release ZIP](docs/RELEASE_ZIP.md) directly in LeonidaRemote. No manual extraction. The installer checks the archive, stores the loader, and optionally installs a missing language template without changing saved settings.
+
 - [Download a development APK](https://github.com/chadakenn/LeonidaRemote/actions?query=branch%3Afeature%2Fandroid-polish-v04b): open a successful **Android debug APK** run and download the `leonida-remote-debug-apk` artifact. A GitHub sign-in and repository access may be needed. Extract the ZIP and install the APK on Android 8.0 or newer. This is not a signed public release.
 - [Full PS5 setup and loading order](docs/QUICK_START.md): start here if setting up a console for the first time.
 - [Troubleshooting and validation](docs/TROUBLESHOOTING.md): connection problems, payload uploads, versions and diagnostics.
