@@ -140,7 +140,7 @@ internal fun AnimationStudioPage(
         }
     }
     val message = note ?: if (libraries == null) {
-        "Import the extracted original Leonida v0.3, v0.4b or v0.4b1 ELF."
+        "Import the extracted original Leonida v0.4b1 ELF."
     } else {
         "${libraries.animations.size} animations from the same import as weapons. Playing one is not available."
     }
@@ -256,7 +256,7 @@ internal fun WeaponsStudioPage(
     val weapons = libraries?.weapons
     val rows = weapons?.search(query, category).orEmpty()
     val message = note ?: if (weapons == null) {
-        "Import the extracted original Leonida v0.3, v0.4b or v0.4b1 ELF."
+        "Import the extracted original Leonida v0.4b1 ELF."
     } else {
         "${weapons.entries.size} weapon names in ${weapons.categories.size} categories. Choosing one does not give it."
     }

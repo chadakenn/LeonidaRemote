@@ -39,5 +39,6 @@ class DisplayLibraries(val weapons: WeaponLibrary, val animations: AnimationLibr
 }
 fun importDisplayLibraries(stream: InputStream): DisplayLibraries {
     val (bytes, layout) = DisplayProfiles.read(stream)
+    require(SupportedRelease.acceptsHash(layout.hash)) { "Only Leonida v0.4b1 is supported in the app." }
     return DisplayLibraries(WeaponLibrary.parse(bytes, layout), AnimationLibrary.parse(bytes, layout))
 }

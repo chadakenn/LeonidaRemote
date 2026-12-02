@@ -24,8 +24,6 @@ internal object V04bCatalog {
         val relrStart: Int, val relrEnd: Int, val stringsStart: Int, val stringsEnd: Int,
     )
     private val layouts = mapOf(
-        LeonidaBuild.V04B_LOADER_SHA256 to Layout("v0.4b", 8_781_776, 0x299c0, 0x960b0,
-            LeonidaBuild.V04B_MENU_SHA256, 0x5cfc0, 0x6ccf0, 0x94218, 0x94638, 0x6cd00, 0x920a8),
         LeonidaBuild.V04B1_LOADER_SHA256 to Layout("v0.4b1", 8_952_896, 0x40ee0, 0x9e0d0,
             LeonidaBuild.V04B1_MENU_SHA256, 0x61b20, 0x719d0, 0x9c218, 0x9c640, 0x719e0, 0x9ad34),
     )
@@ -41,7 +39,7 @@ internal object V04bCatalog {
             }
             out.toByteArray()
         }
-        val layout = layouts[sha256Hex(loader)] ?: throw IllegalArgumentException("Expected the pinned v0.4b or v0.4b1 ELF")
+        val layout = layouts[sha256Hex(loader)] ?: throw IllegalArgumentException("Expected the original Leonida v0.4b1 ELF")
         require(loader.size == layout.size) { "Unexpected loader size" }
         val menu = loader.copyOfRange(layout.menuStart, layout.menuStart + layout.menuSize)
         require(sha256Hex(menu) == layout.menuHash) { "Embedded menu hash mismatch" }
