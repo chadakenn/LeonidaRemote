@@ -20,44 +20,32 @@ class WeaponLibrary private constructor(val entries: List<WeaponDisplay>) {
     }
     companion object {
         const val LOADER_HASH = "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c"
-        private const val SIZE = 8568568
-        private const val MENU_FILE_START = 0x19720
-        private const val CLASS_FILE = MENU_FILE_START + 0x1000 + 0x70fb0
-        private const val WEAPON_FILE = MENU_FILE_START + 0x1000 + 0x6e5c0
-        private const val TEXT_FILE = MENU_FILE_START + 0x1000 + 0x708d0
-        private const val TEXT_SIZE = 1601
         fun importElf(stream: InputStream): WeaponLibrary {
-            val bytes = ByteArray(SIZE)
-            var position = 0
-            while (position < SIZE) {
-                val count = stream.read(bytes, position, SIZE - position)
-                require(count > 0) { "Incomplete ELF" }
-                position += count
-            }
-            require(stream.read() == -1) { "Unexpected ELF size" }
-            val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
-            require(hash == LOADER_HASH) { "Unsupported Leonida release" }
+            val (bytes, layout) = DisplayProfiles.read(stream)
+            return parse(bytes, layout)
+        }
+        internal fun parse(bytes: ByteArray, layout: DisplayLayout): WeaponLibrary {
             val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             fun u16(at: Int) = b.getShort(at).toInt() and 65535
             fun label(offset: Int): String {
-                require(offset in 1 until TEXT_SIZE && bytes[TEXT_FILE + offset - 1] == 0.toByte())
-                val start = TEXT_FILE + offset
+                require(offset in 1 until layout.textSize && bytes[layout.text + offset - 1] == 0.toByte())
+                val start = layout.text + offset
                 var end = start
-                while (end < TEXT_FILE + TEXT_SIZE && bytes[end] != 0.toByte()) end++
-                require(end < TEXT_FILE + TEXT_SIZE && end > start)
+                while (end < layout.text + layout.textSize && bytes[end] != 0.toByte()) end++
+                require(end < layout.text + layout.textSize && end > start)
                 return String(bytes, start, end - start, Charsets.UTF_8).replace("&amp;", "&")
             }
-            val rows = ArrayList<WeaponDisplay>(106)
+            val rows = ArrayList<WeaponDisplay>(layout.weaponCount)
             for (category in 0 until 14) {
-                val at = CLASS_FILE + category * 12
+                val at = layout.classes + category * 12
                 val first = u16(at); val count = u16(at + 2)
-                require(first == rows.size && count in 1..(106 - first))
+                require(first == rows.size && count in 1..(layout.weaponCount - first))
                 val name = label(b.getInt(at + 4))
                 for (i in first until first + count) {
-                    rows.add(WeaponDisplay(i, name, label(u16(WEAPON_FILE + i * 28 + 22))))
+                    rows.add(WeaponDisplay(i, name, label(u16(layout.weapons + i * 28 + 22))))
                 }
             }
-            require(rows.size == 106 && rows.map { it.name }.distinct().size == 106 && rows.map { it.category }.distinct().size == 14)
+            require(rows.size == layout.weaponCount && rows.map { it.name }.distinct().size == layout.weaponCount && rows.map { it.category }.distinct().size == 14)
             return WeaponLibrary(rows.toList())
         }
     }

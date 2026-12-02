@@ -36,19 +36,14 @@ class AnimationLibrary private constructor(val fingerprint: String, private val 
     }
     companion object {
         const val HASH = "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c"
-        private const val SIZE = 8568568
         fun importElf(stream: InputStream): AnimationLibrary {
-            val data = ByteArray(SIZE)
-            var pos = 0
-            while (pos < SIZE) {
-                val count = stream.read(data, pos, SIZE-pos)
-                require(count > 0) { "Incomplete ELF" }; pos += count
-            }
-            require(stream.read() == -1) { "Unexpected ELF size" }
-            val hash = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it.toInt() and 255) }
-            require(hash == HASH) { "Unsupported Leonida release" }
-            val start = 0xacc10
-            val length = 0x70db85-start
+            val (data, layout) = DisplayProfiles.read(stream)
+            return parse(data, layout)
+        }
+        internal fun parse(data: ByteArray, layout: DisplayLayout): AnimationLibrary {
+            val start = layout.animation
+            val length = 0x70db85 - 0xacc10
+            val hash = layout.hash
             val b = ByteBuffer.wrap(data, start, length).slice().order(ByteOrder.LITTLE_ENDIAN)
             require(b.getInt(0) == 0x314e414c && b.getInt(4) == 1)
             val n = b.getInt(8); val off = b.getInt(12)

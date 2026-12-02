@@ -140,7 +140,7 @@ internal fun AnimationStudioPage(
         }
     }
     val message = note ?: if (libraries == null) {
-        "Import the original Leonida loader. It is not included in this app."
+        "Import the extracted original Leonida v0.3, v0.4b or v0.4b1 ELF."
     } else {
         "${libraries.animations.size} animations from the same import as weapons. Playing one is not available."
     }
@@ -161,7 +161,7 @@ internal fun AnimationStudioPage(
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Browse and save favorites. Remote playback is not available yet.", color = Warn, fontSize = 12.sp)
-            NeonButton(if (busy) "Reading" else "Import Leonida ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
+            NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (current != null && page != null) {
             item {
@@ -256,7 +256,7 @@ internal fun WeaponsStudioPage(
     val weapons = libraries?.weapons
     val rows = weapons?.search(query, category).orEmpty()
     val message = note ?: if (weapons == null) {
-        "Import the original Leonida loader once. Weapon names are not included in this app."
+        "Import the extracted original Leonida v0.3, v0.4b or v0.4b1 ELF."
     } else {
         "${weapons.entries.size} weapon names in ${weapons.categories.size} categories. Choosing one does not give it."
     }
@@ -270,7 +270,7 @@ internal fun WeaponsStudioPage(
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Browse original weapons. Remote selection is not available yet.", color = Warn, fontSize = 12.sp)
-            NeonButton(if (busy) "Reading" else "Import Leonida ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
+            NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
             item {
