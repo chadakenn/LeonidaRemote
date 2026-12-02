@@ -413,7 +413,9 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
             StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
             StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.CHARACTER, StudioPage.NONE -> Unit
+            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller) { studio = StudioPage.NONE }
+            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller) { studio = StudioPage.NONE }
+            StudioPage.NONE -> Unit
         }
         return
     }
@@ -429,7 +431,11 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
             NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
         }
-        Text("Browse original ELF resources. Live controls and the character studio need v0.4b1-specific validation before they return.", color = Muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
+            NeonButton("Vehicle Studio", { studio = StudioPage.VEHICLES }, Modifier.weight(1f))
+        }
+        Text("Browse original resources offline. Live control is not available yet.", color = Muted, fontSize = 13.sp)
     }
 }
 

@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal enum class StudioPage { NONE, CHARACTER, ANIMATION, WEAPONS, MENU }
+internal enum class StudioPage { NONE, CHARACTER, VEHICLES, ANIMATION, WEAPONS, MENU }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,15 +142,15 @@ internal fun AnimationStudioPage(
     val message = note ?: if (libraries == null) {
         "Import the extracted original Leonida v0.4b1 ELF."
     } else {
-        "${libraries.animations.size} animations from the same import as weapons. Playing one is not available."
+        "${libraries.animations.size} animations · ready to browse."
     }
-    val page = current?.search(
+    val page = remember(current, query, category, favoritesOnly, favorites, offset) { current?.search(
         query = query,
         category = category,
         favorites = if (favoritesOnly) favorites else null,
         offset = offset,
         limit = 40,
-    )
+    ) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
@@ -161,7 +161,7 @@ internal fun AnimationStudioPage(
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Browse and save favorites. Remote playback is not available yet.", color = Warn, fontSize = 12.sp)
-            NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
+            if (current == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (current != null && page != null) {
             item {
@@ -192,7 +192,7 @@ internal fun AnimationStudioPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.label, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(entry.label.replace('_', ' '), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(entry.path, color = Muted, fontSize = 11.sp, maxLines = 2)
                     }
                     IconButton(onClick = {
@@ -258,7 +258,7 @@ internal fun WeaponsStudioPage(
     val message = note ?: if (weapons == null) {
         "Import the extracted original Leonida v0.4b1 ELF."
     } else {
-        "${weapons.entries.size} weapon names in ${weapons.categories.size} categories. Choosing one does not give it."
+        "${weapons.entries.size} weapon names · ${weapons.categories.size} categories."
     }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -270,7 +270,7 @@ internal fun WeaponsStudioPage(
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Browse original weapons. Remote selection is not available yet.", color = Warn, fontSize = 12.sp)
-            NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
+            if (weapons == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
             item {
