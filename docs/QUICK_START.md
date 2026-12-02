@@ -15,7 +15,7 @@ Reference components:
 | elfldr | [v0.28](https://github.com/ps5-payload-dev/elfldr/releases/tag/v0.28) | Persistent payload loader |
 | PLDManager | [v0.6.3](https://github.com/itsPLK/ps5-payload-manager/releases/tag/v0.6.3) | Store, manage and load payloads |
 | ps5debug-NG | [1.3.3](https://github.com/Pharaoh2k/ps5debug-NG/releases/tag/1.3.3) | Read-only diagnostics transport, protocol 1.3 |
-| Leonida | Original v0.3 beta or v0.4b supplied by the user | Story-mode menu |
+| Leonida | Original v0.4b1 (loader 1.7) supplied by the user | Story-mode menu |
 | LeonidaRemote | Development APK from the branch's Actions workflow | Android companion |
 
 The only game identity currently pinned in the client is PPSA38500 / 01.002.001. Do not assume that other title IDs, game versions or payload versions are compatible.
@@ -44,7 +44,7 @@ PLDManager's dashboard controls its own autoload configuration; LeonidaRemote do
 
 ## 4. Install and connect LeonidaRemote
 
-1. Open the [Android debug APK workflow](https://github.com/chadakenn/LeonidaRemote/actions?query=branch%3Afeature%2Fleonida-v04b). Select a successful run for the desired commit.
+1. Open the [Android debug APK workflow](https://github.com/chadakenn/LeonidaRemote/actions?query=branch%3Afeature%2Fandroid-polish-v04b). Select a successful run for the desired commit.
 2. Download its `leonida-remote-debug-apk` artifact, extract the ZIP, and install the APK. Android may ask you to allow installation from the app that opened the file. Install only builds you trust; the debug APK is not a public signed release.
 3. Connect the phone to the same trusted network as the PS5. Open LeonidaRemote.
 4. In **Setup**, tap **Find my PS5**. On first open, the app attempts debugger discovery; the manual search also falls back to a bounded local PLDManager search when debugger discovery returns no results. Select the discovered address and tap **Save and connect**.
@@ -55,11 +55,11 @@ The manual manager-only discovery fallback is limited to Wi-Fi subnets with at m
 
 ## 5. Upload the original Leonida payload
 
-1. Obtain your original compatible Leonida ELF from its authorized source and save it on the Android phone.
+1. Obtain your original `LeonidaLoader_v0.4b1.elf` from its authorized source and save it on the Android phone.
 2. Open **Payloads > Upload ELF to PS5** and pick the ELF from Downloads or another folder.
 3. The app stages the file, checks its ELF header, and requests storage through PLDManager. It shows upload progress and refreshes the manager's list to identify the new slot. The current upload limit is 128 MB.
 4. Check that the file appears in the stored list or the manager dashboard. A duplicate filename uses keep-both rather than replacing the old file. A response without a verified new slot is not proof of storage; check the list before retrying.
-5. Use PS5 storage for the normal automatic-startup workflow. If multiple Leonida entries exist, select the correct entry in Payloads. The app recognizes the supplied v0.4b fingerprint and prefers its matching stored filename when the imported file is retained.
+5. Use PS5 storage for the normal automatic-startup workflow. If multiple Leonida entries exist, select the correct entry in Payloads. Only the exact v0.4b1 filename is eligible for automatic startup. Stored filenames are not proof of the remote file hash; use the original file. Older and renamed files are not selected automatically.
 
 Uploading **stores** the ELF. It does not execute the menu or add it to autoload. Do not switch to direct-send mode merely because a storage request fails. Native upload is implemented but not yet confirmed end-to-end on the PS5.
 
@@ -72,7 +72,7 @@ Uploading **stores** the ELF. It does not execute the menu or add it to autoload
 5. The app is designed to launch the selected stored Leonida payload once for that game process. Return to the TV and verify the original menu actually opens using the menu author's controls. If the original menu is already running, the app should identify it rather than launch it again.
 6. If the menu is not verified or a launch result is uncertain, stop and troubleshoot. Do not repeatedly send the payload.
 
-For v0.3 beta, read-only fingerprint and hook activity checks have passed on real hardware. For v0.4b, menu recognition code exists, but the new hook counters and God Mode state mapping are not verified. The app will not treat v0.3 addresses as v0.4b fields. You may see v0.4b identified with hook validation unavailable; this is expected at this stage.
+The v0.4b1 fingerprint has been identified on real console hardware. Hook counters and live mod state are not yet mapped. Older fingerprints are recognized only to refuse another launch; older offsets are never sampled by automatic startup.
 
 The original PS5 menu remains usable independently. Phone mod switches remain unavailable until their actual remote operations are validated.
 

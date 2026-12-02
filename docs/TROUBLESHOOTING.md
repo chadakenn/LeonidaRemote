@@ -23,13 +23,13 @@ Services: UDP 1010 debugger discovery, TCP 744 debugger, HTTP 8084 PLDManager, T
 - If the game is in a loading screen or the character is not controllable, do not confirm story mode.
 - If the menu fingerprint check fails, do not reload the payload repeatedly. A mismatched signature can indicate an unsupported build or other changes. Restart the game or use your existing recovery procedure only when necessary.
 - The app's automatic launch is intended to prevent duplicate loads; the full clean-boot workflow is still awaiting hardware validation. Do not use a separate autoload entry for Leonida or manually launch it concurrently.
-- v0.4b identification does not enable v0.3 hook counters, God Mode observation or live writes.
+- Only the original v0.4b1 loader is supported for active use. Import the extracted ELF, not the ZIP. Older stored filenames are excluded from automatic startup; other payloads remain untouched.
 
 ## Diagnostic checks
 
-Open **Setup > Diagnostics**. With the known v0.3 beta menu running and the compatible game in story mode, tap **Identify menu**, then **Check readiness**. The raw results are `menu_identified` and `hook_activity_observed` respectively, displayed in friendlier wording. The latter means counters indicate hook activity, not that a mod has been applied.
+Open **Setup > Diagnostics** and tap **Identify menu**. A matching v0.4b1 fingerprint was observed on a real console. Identification does not prove hook health or live mod state. If an older menu is detected, the app refuses another automatic launch. Older hook sampling and God Mode validation have been removed from the active diagnostics interface. Prior research is preserved in the [archived snapshot](https://github.com/chadakenn/LeonidaRemote/tree/c3bab17425b9799211546ad5a7f5611afacc4240).
 
-On the original v0.3 beta, both checks passed in an actual Android-to-PS5 session. A separate manual OFF/ON/OFF God Mode validation is still pending. Keep the game in a controlled offline story-mode session. Use the original TV menu to set God Mode OFF, record a stage under **God Mode validation**, then ON and record, then OFF and record. This is read-only observation; even a matching report is not permission to enable remote writes. Do not run this test against v0.4b until its field mapping is verified.
+For the documented saved settings, see [configuration instructions](V04B1_CONFIG.md). Direct FTP transfer remains experimental and requires the game to be fully closed.
 
 ## Reporting issues
 
