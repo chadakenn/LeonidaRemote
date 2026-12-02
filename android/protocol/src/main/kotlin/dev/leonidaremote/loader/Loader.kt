@@ -361,6 +361,7 @@ interface ManagerApi {
 }
 
 fun newManagerClient(): OkHttpClient = OkHttpClient.Builder()
+    .proxy(java.net.Proxy.NO_PROXY)
     .connectTimeout(4, TimeUnit.SECONDS)
     .readTimeout(30, TimeUnit.SECONDS)
     .writeTimeout(120, TimeUnit.SECONDS)
@@ -448,11 +449,16 @@ class HttpManagerApi(private val client: OkHttpClient) : ManagerApi {
         decode: (String) -> T,
     ): ManagerCall<T> {
         val root = baseUrl.trimEnd('/')
-        val builder = Request.Builder().url(root + path).header("Accept", "*/*")
+        val builder = Request.Builder().url(root + path).header("Accept", "*/*").header("Connection", "close")
         if (marker) builder.header("X-PLDMGR-Request", "1")
         if (body == null) builder.get() else builder.post(body)
-        return try {
-            client.newCall(builder.build()).execute().use { response ->
+        val request = builder.build()
+        // A stale keep-alive socket can be aborted by the console. Only retry GETs.
+        // Uploads and launch POSTs are never automatically repeated.
+        val attempts = if (body == null) 2 else 1
+        for (attempt in 0 until attempts) {
+            try {
+            return client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     ManagerCall.HttpFailure(response.code, errorCodeOf(text), text.take(400))
@@ -464,9 +470,13 @@ class HttpManagerApi(private val client: OkHttpClient) : ManagerApi {
                     }
                 }
             }
-        } catch (e: Exception) {
-            ManagerCall.Transport(e.message ?: "Payload Manager did not answer")
+            } catch (e: java.io.IOException) {
+                if (attempt + 1 == attempts) return ManagerCall.Transport(e.message ?: "Payload Manager did not answer")
+            } catch (e: Exception) {
+                return ManagerCall.Transport(e.message ?: "Payload Manager did not answer")
+            }
         }
+        return ManagerCall.Transport("Payload Manager did not answer")
     }
 }
 

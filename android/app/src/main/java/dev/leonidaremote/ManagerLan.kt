@@ -46,12 +46,12 @@ internal object ManagerLan {
         return Wifi(network, local, subnet + 1, broadcast - 1)
     }
 
-    private fun client(wifi: Wifi) = OkHttpClient.Builder()
+    private fun client(wifi: Wifi, interactive: Boolean = false) = OkHttpClient.Builder()
         .socketFactory(wifi.network.socketFactory)
         .proxy(Proxy.NO_PROXY)
-        .connectTimeout(450, TimeUnit.MILLISECONDS)
-        .readTimeout(900, TimeUnit.MILLISECONDS)
-        .callTimeout(1400, TimeUnit.MILLISECONDS)
+        .connectTimeout(if (interactive) 3000 else 450, TimeUnit.MILLISECONDS)
+        .readTimeout(if (interactive) 5000 else 900, TimeUnit.MILLISECONDS)
+        .callTimeout(if (interactive) 8000 else 1400, TimeUnit.MILLISECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
@@ -62,7 +62,7 @@ internal object ManagerLan {
         if (n !in wifi.first..wifi.last || n == wifi.local || port !in 1..65535) return false
         val base = "http://$host:$port"
         fun read(path: String, max: Long): String? =
-            client.newCall(Request.Builder().url(base + path).get().build()).execute().use {
+            client.newCall(Request.Builder().url(base + path).header("Connection", "close").get().build()).execute().use {
                 if (!it.isSuccessful) null else {
                     val body = it.peekBody(max + 1).bytes()
                     if (body.size.toLong() > max) null else body.toString(Charsets.UTF_8)
@@ -89,8 +89,8 @@ internal object ManagerLan {
 
     fun verified(context: Context, host: String, port: Int): Boolean {
         val wifi = wifi(context) ?: return false
-        val client = client(wifi)
-        return try { verify(wifi, client, host, port) }
+        val client = client(wifi, interactive = true)
+        return try { verify(wifi, client, host, port) || verify(wifi, client, host, port) }
         finally { client.connectionPool.evictAll() }
     }
 

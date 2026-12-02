@@ -42,7 +42,7 @@ import java.io.ByteArrayInputStream
 internal fun ManagerPage(ui: AppUi, onBack: () -> Unit, onSetup: () -> Unit) {
     val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
-    var verified by remember(ui.host, ui.managerPort, attempt) { mutableStateOf<Boolean?>(null) }
+    var verified by remember(ui.host, ui.managerPort, ui.hostConfirmed, attempt) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(ui.host, ui.managerPort, ui.hostConfirmed, attempt) {
         verified = if (!ui.hostConfirmed) false else withContext(Dispatchers.IO) {
             runCatching { ManagerLan.verified(context, ui.host, ui.managerPort) }.getOrDefault(false)
@@ -55,10 +55,18 @@ internal fun ManagerPage(ui: AppUi, onBack: () -> Unit, onSetup: () -> Unit) {
             GhostButton("Back to payloads", onBack)
             GhostButton("Reload", { attempt++ })
         }
+        val localAddress = ui.hostConfirmed && ui.managerPort in 1..65535 && ManagerLan.onSubnet(context, ui.host)
+        if (localAddress) {
+            GhostButton("Open in browser", {
+                if (ManagerLan.onSubnet(context, ui.host)) {
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("http://${ui.host}:${ui.managerPort}/#/"))) }
+                }
+            })
+        }
         when (verified) {
             null -> Text("Connecting to your PS5…", color = Muted)
             false -> {
-                Text("Payload Manager is not verified on your current Wi-Fi. Start it on your PS5 and check the connection.", color = Warn, fontSize = 13.sp)
+                Text("Could not verify the manager API. If the browser works, the manager may still be running. Tap Reload or Open in browser.", color = Warn, fontSize = 13.sp)
                 NeonButton("Connection setup", onSetup)
             }
             true -> {
@@ -74,7 +82,7 @@ internal fun ManagerPage(ui: AppUi, onBack: () -> Unit, onSetup: () -> Unit) {
 @Composable
 private fun ManagerWebView(host: String, port: Int, modifier: Modifier) {
     val context = LocalContext.current
-    val base = "http://$host:$port/"
+    val base = "http://$host:$port/#/"
     var notice by remember { mutableStateOf<String?>(null) }
     fun sameOrigin(uri: Uri): Boolean = uri.scheme == "http" && uri.host == host &&
         uri.port == port && uri.userInfo == null
@@ -109,7 +117,7 @@ private fun ManagerWebView(host: String, port: Int, modifier: Modifier) {
                 }
 
                 override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    if (request.isForMainFrame) notice = "Could not load Payload Manager. Check the PS5 and tap Reload."
+                    if (request.isForMainFrame) notice = "Dashboard load failed (${error.errorCode}): ${error.description}. Tap Reload or use the browser."
                 }
                 override fun onReceivedHttpError(v: WebView, request: WebResourceRequest, error: WebResourceResponse) {
                     if (request.isForMainFrame) notice = "Payload Manager returned HTTP ${error.statusCode}. Tap Reload to try again."
