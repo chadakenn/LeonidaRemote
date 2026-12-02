@@ -396,7 +396,7 @@ class MenuDiagnostics(
         if (foreground() != before.identity || !stillAllowed())
             throw DiagnosticException("Session changed before write")
         // This fixed-size, fixed-address operation is deliberately outside the read-only request dispatcher.
-        sendB1GodRequested(pipe, before.identity, enabled)
+        sendB1GodRequested(pipe, before.identity, enabled, stillAllowed)
         // Acknowledged transfer is not proof of applied state. Only the original mod updates tracked.
         repeat(2) {
             Thread.sleep(750)

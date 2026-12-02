@@ -1,0 +1,15 @@
+# Experimental v0.4b1 live God Mode test
+
+Build #85 confirmed the controller-driven read-only round trip 0/0 → 1/1 → 0/0 on real PS5 hardware. The supplied original loader digest matches the pinned release. Static disassembly shows the menu consumes the requested word and separately updates the tracked byte.
+
+The new experimental command is only for the pinned game and menu, offline story mode, on the confirmed private Wi-Fi subnet. It checks the executable fingerprint, current identity and state, and writable mapping before sending one typed request. It writes only the requested word; the mod itself changes the tracked byte. Both debugger write statuses are consumed and both fields are read back. No automatic mutation retry. Communication errors leave the UI state unknown; this cannot guarantee rollback of a write that was already sent.
+
+## On console
+
+1. Keep the original mod running in story mode, God Mode OFF, and close its menu.
+2. Open Mods > Live God Mode. Confirm offline story mode and tap Read current state. Expect OFF (0/0).
+3. Tap Turn ON. Expect ON (1/1). Check the original menu on the TV and verify the effect safely in-game.
+4. Close the original menu, tap Turn OFF. Expect OFF (0/0). Confirm on the TV. Do not use the original menu concurrently with a phone command.
+5. If any step fails, do not repeatedly send commands. Check the original menu, restore OFF manually if needed, and report the screen.
+
+No fresh payload launch, FTP, game restart, or repeated manual roundtrip is required. Readback confirms two mod fields, not actual damage immunity. Hardware write test pending. Other commands remain unavailable.

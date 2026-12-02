@@ -153,17 +153,24 @@ class ResearchHub(
         edit { it.copy(locate = report, banner = locateText(report)) }
     }
 
+    @Volatile private var liveGodConsent = false
+
     fun clearLiveGod() {
+        liveGodConsent = false
         edit { it.copy(liveGod = null, liveGodHost = null, liveGodMessage = "Read current state before changing God Mode.") }
     }
 
-    fun readLiveGod() = liveGodOperation(null)
+    fun readLiveGod() {
+        if (_ui.value.busy) return
+        liveGodConsent = true
+        liveGodOperation(null)
+    }
     fun setLiveGod(enabled: Boolean) = liveGodOperation(enabled)
 
     private fun liveGodOperation(enabled: Boolean?) {
         if (_ui.value.busy) return
         val target = host().trim()
-        fun allowed() = !simulator() && hostConfirmed() && host().trim() == target &&
+        fun allowed() = liveGodConsent && !simulator() && hostConfirmed() && host().trim() == target &&
             canLiveGod() && ManagerLan.onSubnet(app, target)
         val old = _ui.value
         val expected = old.liveGod
@@ -190,6 +197,7 @@ class ResearchHub(
                     liveGodMessage = if (enabled == null) "Current state read from mod." else "Both mod state fields confirmed. Check the effect on your PS5.") }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) {
+                liveGodConsent = false
                 edit { it.copy(liveGod = null, liveGodHost = null, liveGodMessage =
                     "${e.message ?: "Communication failed"}. State unknown. Check original menu before reading again.") }
             } finally { edit { it.copy(busy = false) } }
