@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.leonidaremote.research.SupportedRelease
 import dev.leonidaremote.bridge.Catalog
 import dev.leonidaremote.bridge.CommandEnvelope
 import dev.leonidaremote.bridge.HttpBridgeApi
@@ -820,7 +821,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         var menuError: String? = null
         var menuIdentified = false
         var menuVersion: String? = null
-        var hookReady = false
+        val hookReady = false
         if (debuggerUp) {
             val identity = runCatching { SocketPipe(host).use { MenuDiagnostics(it).foreground() } }.getOrNull()
             pid = identity?.pid?.takeIf { it > 0 }
@@ -837,15 +838,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     menuFailed = true
                     menuError = report.status
                 }
-                // Only v0.3 has validated hook-counter offsets.
-                if (menuIdentified && menuVersion == "v0.3 beta") {
-                    val samples = runCatching {
-                        List(3) { index ->
-                            SocketPipe(host).use { MenuDiagnostics(it).readinessSample() }
-                                .also { if (index < 2) Thread.sleep(500) }
-                        }
-                    }.getOrNull()
-                    hookReady = samples != null && classifyReadiness(samples).hookActivityObserved
+                // Legacy fingerprints are recognized solely to refuse duplicate launches.
+                if (menuIdentified && !SupportedRelease.acceptsMenu(menuVersion)) {
+                    menuIdentified = false
+                    menuFailed = true
+                    menuError = "Unsupported Leonida $menuVersion. Use v0.4b1; no new launch."
                 }
             }
         }
@@ -866,7 +863,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 hookReady = hookReady,
                 storyConfirmed = current.storyReady && current.patchAck && pid != null && storyPid == pid,
                 residencePhone = current.residence == ElfResidence.PHONE_STORAGE,
-                phoneFile = current.phoneLeonida != null,
+                phoneFile = current.phoneLeonida?.let { SupportedRelease.acceptsHash(it.sha256) } == true,
                 storedMatches = matches.size,
                 storedSelected = matches.any { it.launchIdentity == current.selectedIdentity },
                 launchPid = heldLaunchPid ?: remembered,
@@ -879,7 +876,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 " Leonida has not been sent by this check.")
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
-        } else if (decision.action == StartupAction.WAIT_MENU && menuVersion in listOf("v0.4b", "v0.4b1")) {
+        } else if (decision.action == StartupAction.WAIT_MENU && SupportedRelease.acceptsMenu(menuVersion)) {
             decision.copy(detail = "Leonida $menuVersion identified. Hook validation is not available for this version yet. No new launch.")
         } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
             decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
@@ -893,7 +890,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val file = File(getApplication<Application>().filesDir, "imports/$name")
         if (!file.isFile) return
         val bytes = file.readBytes()
-        edit { it.copy(phoneLeonida = PhoneFile(name, file.length(), sha256Hex(bytes), file)) }
+        val hash = sha256Hex(bytes)
+        if (!SupportedRelease.acceptsHash(hash)) {
+            prefs.edit().remove("phoneLeonida").apply()
+            return
+        }
+        edit { it.copy(phoneLeonida = PhoneFile(name, file.length(), hash, file)) }
     }
 
     private data class GatheredStartup(val decision: dev.leonidaremote.loader.StartupDecision, val debuggerUp: Boolean, val pid: Int?)
@@ -924,13 +926,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val loaderOpen = tcpOpen(host, _ui.value.loaderPort)
         val debugger = runCatching { debuggerClient.query(host) }.getOrNull()
         val processes = if (snap.detected) fetchProcesses(host) else emptyList()
+        val supportedInventory = inventory?.copy(items = inventory.items.filter { !matchPayload(ComponentId.LEONIDA_LOADER, it) || SupportedRelease.acceptsStoredName(it.filename) })
         val checklist = evaluateChecklist(
             SetupObservation(
                 managerDetected = snap.detected,
                 managerVersion = snap.version,
                 managerApiLevel = snap.apiLevel,
                 managerApiEnabled = snap.apiEnabled,
-                inventory = inventory,
+                inventory = supportedInventory,
                 loaderTcpAccepted = loaderOpen,
                 debugger = debugger,
                 processes = processes,
@@ -1001,8 +1004,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     uploaded?.verifiedSlot != null && it.slot == uploaded.verifiedSlot &&
                         it.slot !in result.third
                 }
-                val recognized = stored != null && stored.filename.equals(file.name, ignoreCase = true) &&
-                    LeonidaBuild.newerLoaderVersion(file.sha256) != null
+                val recognized = stored != null && SupportedRelease.acceptsStoredName(stored.filename) && stored.filename.equals(file.name, ignoreCase = true) &&
+                    SupportedRelease.acceptsHash(file.sha256)
                 val retained = if (recognized) withContext(Dispatchers.IO) {
                     runCatching {
                         val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
@@ -1087,7 +1090,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun import(uri: Uri, debugger: Boolean) {
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) { copyImport(uri) }
+            val file = try {
+                withContext(Dispatchers.IO) {
+                    if (debugger) copyImport(uri) else {
+                        val staged = stageUpload(uri)
+                        try {
+                            require(SupportedRelease.acceptsHash(staged.sha256)) { "Only the original Leonida v0.4b1 ELF is supported." }
+                            val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
+                            val target = File(dir, SupportedRelease.filename)
+                            staged.file.copyTo(target, overwrite = true)
+                            staged.copy(name = SupportedRelease.filename, file = target)
+                        } finally { staged.file.delete() }
+                    }
+                }
+            } catch (e: CancellationException) { throw e }
+              catch (e: Exception) {
+                edit { it.copy(banner = e.message ?: "Import failed.") }
+                return@launch
+            }
             if (file == null) {
                 edit { it.copy(banner = "Could not import the file. Select a readable .elf file and try again.") }
                 return@launch
@@ -1095,7 +1115,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!debugger) prefs.edit().putString("phoneLeonida", file.name).apply()
             edit {
                 if (debugger) it.copy(phoneDebugger = file, banner = "Imported ${file.name} to your phone.")
-                else it.copy(phoneLeonida = file, planConfirmed = false, banner = if (LeonidaBuild.newerLoaderVersion(file.sha256) != null) "Leonida ${LeonidaBuild.newerLoaderVersion(file.sha256)} recognized. Install the file on your PS5 in Setup." else "Leonida imported to your phone. It has not been launched.")
+                else it.copy(phoneLeonida = file, planConfirmed = false, banner = "Leonida v0.4b1 recognized. Install the file on your PS5 in Setup.")
             }
             rebuildPlan()
         }
@@ -1119,14 +1139,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun needsV04bUpload(file: PhoneFile?, items: List<ManagedPayload>): Boolean =
-        file != null && LeonidaBuild.newerLoaderVersion(file.sha256) != null && items.none { it.filename.equals(file.name, ignoreCase = true) }
+        file != null && SupportedRelease.acceptsHash(file.sha256) && items.none { it.filename.equals(file.name, ignoreCase = true) }
 
     private fun leonidaChoices(ui: AppUi): List<ManagedPayload> {
-        val candidates = ui.payloads.filter { it.launchIdentity != null && matchPayload(ComponentId.LEONIDA_LOADER, it) }
-        val imported = ui.phoneLeonida
-        return if (imported != null && LeonidaBuild.newerLoaderVersion(imported.sha256) != null) {
-            candidates.filter { it.filename.equals(imported.name, ignoreCase = true) }
-        } else candidates
+        return ui.payloads.filter { it.launchIdentity != null && SupportedRelease.acceptsStoredName(it.filename) }
     }
 
     private fun rebuildPlan() {
@@ -1163,6 +1179,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     PlanAction.IMPORT -> {
                         val phone = ui.phoneLeonida
                         if (phone == null) notes += "Leonida import is still required. Nothing was downloaded."
+                        else if (!SupportedRelease.acceptsHash(phone.sha256)) notes += "Unsupported Leonida version. Nothing was uploaded."
                         else notes += uploadFile(ui.host, phone, UploadMode.NEW)
                     }
                     PlanAction.KEEP, PlanAction.BLOCKED -> Unit
@@ -1248,10 +1265,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (ui.residence == ElfResidence.PHONE_STORAGE) {
                 val phone = ui.phoneLeonida
                     ?: return LoaderOutcome.NotSent("Import a file before using phone transmission. Nothing was sent.")
+                val bytes = phone.file.readBytes()
+                if (!SupportedRelease.acceptsHash(sha256Hex(bytes))) return LoaderOutcome.NotSent("Only the original v0.4b1 ELF is supported. Nothing was sent.")
                 coordinator.sendPhoneElf(
                     ui.host,
                     ui.loaderPort,
-                    ByteSource.of(phone.file.readBytes()),
+                    ByteSource.of(bytes),
                     explicitConfirm = true,
                     acknowledgeResend = false,
                 ) { sent, total ->
