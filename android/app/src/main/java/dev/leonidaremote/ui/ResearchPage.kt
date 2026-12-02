@@ -1,146 +1,41 @@
 package dev.leonidaremote.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import android.content.Intent
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.leonidaremote.AppModel
 import dev.leonidaremote.Tab
 
-private val CardShape = RoundedCornerShape(16.dp)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResearchPage(model: AppModel, importLog: (Array<String>) -> Unit) {
     val ui by model.research.ui.collectAsState()
-    val context = LocalContext.current
-    var technical by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val categories = listOf("all") + (ui.catalog?.features?.map { it.category }?.distinct().orEmpty())
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            PageHeading(Icons.Outlined.Science, "Diagnostics")
-            GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
-            Text(ui.banner, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("These checks read data only. They do not change the game.", color = Warn, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
-                NeonButton("Check readiness", model.research::sampleReadiness, enabled = !ui.busy)
-            }
-            ui.locate?.let { Text(if (it.status == "menu_identified") "Leonida ${it.menuVersion.orEmpty()} identified" else "Menu check: ${it.status.replace('_', ' ')}", color = Color.White) }
-            ui.readiness?.let { Text(if (it.status == "hook_activity_observed") "Game hooks verified" else "Readiness: ${it.status.replace('_', ' ')}", color = Color.White) }
-            Text("God Mode state: ${ui.sync.status}", color = Cyan, fontSize = 13.sp)
-            if (technical) Text("Requested: ${ui.sync.requested} · Tracked: ${ui.sync.tracked} · Effect: ${ui.sync.observedGameEffect}", color = Muted, fontSize = 12.sp)
-            Text("Unknown state does not mean God Mode is off.", color = Muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("Import loader.log", { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy)
-                NeonButton("Read God Mode", model.research::observeGodMode, enabled = !ui.busy)
-            }
-            ui.logSummary?.let { Text(it, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
-            Text("God Mode validation", color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-            Text(ui.validationDetail, color = Color.White, fontSize = 13.sp)
-            Text("Result: ${ui.validationStatus.replace('_', ' ')}", color = Muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                NeonButton("Record state", model.research::recordValidationStage, enabled = !ui.busy)
-                GhostButton("Reset", model.research::resetValidation, enabled = !ui.busy)
-            }
-            ui.validationJson?.let { json ->
-                NeonButton("Share report", {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_TEXT, json)
-                    }
-                    context.startActivity(Intent.createChooser(send, "Validation report"))
-                }, modifier = Modifier.padding(top = 6.dp))
-            }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.Science, "Diagnostics")
+        GhostButton("Back to setup", { model.setTab(Tab.SETUP) })
+        Text("Supported menu: v0.4b1", color = Cyan)
+        Text(ui.banner, color = Muted, fontSize = 13.sp)
+        NeonButton("Identify menu", model.research::identifyMenu, enabled = !ui.busy)
+        ui.locate?.let {
+            Text(if (it.status == "menu_identified" && it.menuVersion == "v0.4b1") "Leonida v0.4b1 identified"
+                else if (it.status == "menu_identified") "Unsupported older menu: ${it.menuVersion}"
+                else "Menu check: ${it.status.replace('_', ' ')}", color = Color.White)
         }
-        item { GhostButton(if (technical) "Hide technical data" else "Show technical data", { technical = !technical }) }
-        if (technical) {
-        item {
-            Text("Static catalog", color = Purple, fontWeight = FontWeight.Bold)
-            Text("Preview metadata from the pinned v0.3 beta profile. Rows cannot be executed.", color = Muted, fontSize = 12.sp)
-            OutlinedTextField(ui.query, model.research::setQuery, label = { Text("Search catalog") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                categories.forEach { category ->
-                    FilterChip(ui.category == category, { model.research.setCategory(category) }, { Text(category, fontSize = 11.sp) })
-                }
-            }
-        }
-        items(model.research.features(), key = { it.id }) { feature ->
-            Column(Modifier.fillMaxWidth().background(Card, CardShape).border(1.dp, Line, CardShape).padding(10.dp)) {
-                Text(feature.label, color = Color.White, fontWeight = FontWeight.Bold)
-                Text("${feature.id} · ${feature.kind} · ${feature.category}", color = Cyan, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                Text("live_enabled=${feature.liveEnabled}. evidence=${feature.evidence}.", color = if (feature.liveEnabled) Warn else Muted, fontSize = 12.sp)
-                if (feature.symbols.isNotEmpty()) Text(feature.symbols.joinToString(), color = Muted, fontSize = 11.sp)
-            }
-        }
-        item {
-            val characters = ui.characters
-            Text("Character preview", color = Purple, fontWeight = FontWeight.Bold)
-            if (characters == null) {
-                Text("No character preview loaded.", color = Muted)
-            } else {
-                Text(
-                    "${characters.modelCount} model labels, ${characters.uniqueDisplayNames} unique names. " +
-                        "Animations advertised ${characters.animationAdvertisedCount}; full records decoded=${characters.fullAnimationRecordsDecoded}.",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
-                Text("Wardrobe groups on offer: " + characters.wardrobeGroups.filter { it != "Body (do not offer)" }.joinToString(), color = Muted, fontSize = 12.sp)
-                Text("Excluded: Body (do not offer).", color = Warn, fontSize = 12.sp)
-                characters.modelCategories.forEach { Text("${it.label} · ${it.count}", color = Muted, fontSize = 12.sp) }
-            }
-        }
-        item {
-            val selections = ui.selections
-            Text("Vehicle and weather preview", color = Purple, fontWeight = FontWeight.Bold)
-            if (selections == null) {
-                Text("No selection preview loaded.", color = Muted)
-            } else {
-                Text("Weather labels are display metadata. A row index is not a remote command.", color = Muted, fontSize = 12.sp)
-                Text(selections.weatherPresets.joinToString(), color = Color.White, fontSize = 12.sp)
-                Text("Customization: " + selections.customizationGroups.joinToString(), color = Muted, fontSize = 12.sp)
-            }
-        }
-        items(ui.selections?.vehicleClasses.orEmpty(), key = { "veh-${it.label}" }) { klass ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text("${klass.label} · ${klass.count}", color = Color.White)
-                val names = if (klass.staticNames.isEmpty()) "no static names" else klass.staticNames.joinToString()
-                Text("$names. ${klass.runtimeNamesPending} runtime names pending and not invented.", color = Muted, fontSize = 12.sp)
-            }
-        }
-        }
+        Text("Read-only identification. Hook counters and live God Mode validation are not mapped for v0.4b1.", color = Warn, fontSize = 12.sp)
+        GhostButton("Import loader.log", { importLog(arrayOf("text/*", "*/*")) }, enabled = !ui.busy)
+        ui.logSummary?.let { Text(it, color = Muted, fontSize = 12.sp) }
     }
 }

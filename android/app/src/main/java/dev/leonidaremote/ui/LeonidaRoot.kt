@@ -249,7 +249,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         GhostButton(if (details) "Hide technical details" else "Show technical details", { details = !details })
         Section("Install Leonida") {
             if (details) CheckRow("Also store the compatible ELF loader", ui.storeElfldr, model::setStoreElfldr)
-            NeonButton("Import Leonida ELF", importLeonida)
+            NeonButton("Import Leonida v0.4b1 ELF", importLeonida)
             ui.phoneLeonida?.let { Text("Imported: ${it.name}", color = Cyan, fontSize = 13.sp); if (details) Text(it.sha256, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             ui.plan?.steps?.forEach { step ->
                 Text("${planLabel(step.action)} · ${componentLabel(step.id)}", color = Purple, fontWeight = FontWeight.SemiBold)
@@ -389,7 +389,6 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
-    var category by remember { mutableStateOf<ModCategory?>(null) }
     var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
@@ -399,94 +398,26 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     }
     if (studio != StudioPage.NONE) {
         when (studio) {
-            StudioPage.CHARACTER -> CharacterStudioPage { studio = StudioPage.NONE }
             StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
             StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
-            StudioPage.MENU -> MenuStudioPage(model, ui, { studio = StudioPage.WEAPONS }) { studio = StudioPage.NONE }
-            StudioPage.NONE -> Unit
+            StudioPage.MENU -> V04bCatalogPage { studio = StudioPage.NONE }
+            StudioPage.CHARACTER, StudioPage.NONE -> Unit
         }
         return
     }
-    val favoritesOnly = ui.query == "fav:"
-    fun matches(mod: ModDefinition): Boolean {
-        val terms = ui.query.trim().split(Regex("""\s+""")).filter { it.isNotBlank() }
-        return (category == null || mod.category == category) &&
-            if (favoritesOnly) mod.id in ui.favorites else terms.all { term ->
-                mod.title.contains(term, true) || mod.id.contains(term, true) || mod.category.name.contains(term, true)
-            }
-    }
-    val featured = QuickActions.mapNotNull { action -> Catalog.find(action.id)?.let { action to it } }
-        .filter { matches(it.second) }
-        .sortedByDescending { it.second.id in ui.favorites }
-    val more = model.mods().filter { it.id !in QuickIds && matches(it) }.sortedByDescending { it.id in ui.favorites }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Column(Modifier.padding(horizontal = 14.dp)) {
-                ConnectionCard(ui) { connect(model, ui) }
-            }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.Person, "Mods")
+        ConnectionCard(ui) { connect(model, ui) }
+        Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
+        NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
+        Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
+        NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
+            NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
         }
-        item {
-            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
-                    NeonButton("Animation Studio", { studio = StudioPage.ANIMATION }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
-                    NeonButton("All menus", { studio = StudioPage.MENU }, Modifier.weight(1f))
-                }
-                NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
-            }
-        }
-        item {
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Person, contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
-                Text("Mods", color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp, modifier = Modifier.padding(start = 8.dp))
-                Box(
-                    Modifier.padding(start = 10.dp, top = 8.dp).weight(1f).height(3.dp).background(
-                        Brush.horizontalGradient(listOf(Purple, Color.Transparent)),
-                    ),
-                )
-            }
-        }
-        item {
-            Column(Modifier.padding(horizontal = 14.dp)) {
-                OutlinedTextField(ui.query, model::setQuery, label = { Text("Search all mods") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(favoritesOnly, { model.setQuery(if (favoritesOnly) "" else "fav:") }, { Text("Favorites (${ui.favorites.size})") }, colors = chipColors())
-                    if (ui.query.isNotBlank()) GhostButton("Clear", { model.setQuery(""); category = null })
-                }
-                if (featured.isEmpty() && more.isEmpty()) Text("No matching mods.", color = Muted)
-            }
-            Text("Quick Actions", color = Color(0xFFC4BED6), fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 16.dp, top = 2.dp))
-            Text(ui.modBanner, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp))
-        }
-        items(featured, key = { it.second.id }) { (action, mod) ->
-            QuickRow(action, mod, ui.modState[mod.id] == true, mod.id in ui.favorites, mod.onWire && ui.hostConfirmed && ui.bridgeToken.isNotBlank(), { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
-        }
-        item {
-            Column(Modifier.padding(horizontal = 14.dp)) {
-                Text("More controls", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
-                Text("Browse available features. Remote controls are still being verified.", color = Muted, fontSize = 12.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(category == null, { category = null }, { Text("All") }, colors = chipColors())
-                    ModCategory.entries.forEach { entry ->
-                        FilterChip(category == entry, { category = entry }, { Text(entry.name.lowercase().replaceFirstChar { it.uppercase() }) }, colors = chipColors())
-                    }
-                }
-                if (ui.bridgeToken.isNotBlank()) NeonButton("Refresh mod status", model::refreshBridge, modifier = Modifier.padding(top = 8.dp))
-            }
-        }
-        items(
-            more,
-            key = { it.id },
-        ) { mod ->
-            MoreRow(mod, ui.modState[mod.id] == true, mod.id in ui.favorites, mod.onWire && ui.hostConfirmed && ui.bridgeToken.isNotBlank(), { model.activateMod(mod) }, { model.toggleFavorite(mod.id) })
-        }
+        Text("Browse original ELF resources. Live controls and the character studio need v0.4b1-specific validation before they return.", color = Muted, fontSize = 13.sp)
     }
 }
 

@@ -70,25 +70,7 @@ class ResearchHub(
     private val validationObserved = linkedMapOf<String, List<ValidationSample>>()
 
     init {
-        scope.launch(Dispatchers.IO) {
-            try {
-                fun read(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
-                val catalog = parseStaticCatalog(read("profiles/leonida-v0.3-beta.json"))
-                val selections = parseSelectionPreview(read("profiles/selection-preview.json"))
-                val characters = parseCharacterPreview(read("profiles/character-preview.json"))
-                edit {
-                    it.copy(
-                        catalog = catalog,
-                        selections = selections,
-                        characters = characters,
-                        banner = "v${catalog.menuVersion} static catalog. ${catalog.features.size} candidates, all live_enabled=false. " +
-                            "Loader ${catalog.loaderSha256.take(12)}… Nothing has been sent.",
-                    )
-                }
-            } catch (e: Exception) {
-                edit { it.copy(banner = "Catalog metadata could not be read. ${e.message}") }
-            }
-        }
+        edit { it.copy(banner = "Leonida v0.4b1 diagnostics. No game changes.") }
     }
 
     fun setCategory(value: String) = edit { it.copy(category = value) }
