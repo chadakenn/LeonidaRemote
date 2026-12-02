@@ -1,5 +1,7 @@
 # Feature profiles
 
+> **Historical development research.** The active Android app supports Leonida v0.4b1 only. Do not use the older v0.3 offsets, tools or profile as a current installation guide. Start with the [project README](../README.md) and [beginner setup](../docs/QUICK_START.md). These original notes are retained for reproducibility, not current hardware support.
+
 leonida-v0.3-beta.json is a static inventory of 76 candidate controls in nine groups. The original embedded menu contains 398 function symbols, 1145 object symbols and 652 objects whose names begin g_. These counts are not mod counts.
 
 Each entry has a stable UI ID, label, category, proposed control kind, candidate symbol names, evidence level and live_enabled=false. Label-and-symbol means the label and candidate names were observed during inspection, but their association and behavior are hypotheses. Code-reference means disassembly references the candidate object in execution code; this still does not prove a UI label association, action value or runtime effect. Some labels recur in multiple menus (e.g. Invincible, Type model name). This is not a complete menu map, nor an executable address table. Preserve the five initial HTTP command IDs. Additional IDs are catalog-only until their request and result semantics are confirmed.

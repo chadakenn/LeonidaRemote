@@ -1,5 +1,7 @@
 # Native transport milestone
 
+> **Historical development research.** The active Android app supports Leonida v0.4b1 only. Do not use the older v0.3 offsets, tools or profile as a current installation guide. Start with the [project README](../README.md) and [beginner setup](../docs/QUICK_START.md). These original notes are retained for reproducibility, not current hardware support.
+
 Host-tested C transport probe; **not yet a PS5 ELF or Leonida adapter**. No game memory access. It serves the same status endpoint on port 8765 and rejects all mod commands with HTTP 503 until the adapter is implemented. Android should display mode native-probe as transport only, not game-connected. Existing simulator stays unchanged.
 
 Build on POSIX:

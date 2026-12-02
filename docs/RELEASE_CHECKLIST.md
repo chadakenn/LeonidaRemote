@@ -1,22 +1,18 @@
-# Before sharing a public release
+# Before a public release
 
-This checklist tracks release readiness; it is not a promise that every item has passed.
+- [x] Android build #79 completed and tested on a real phone.
+- [x] PS5 discovery and manager version detection observed on a real console.
+- [x] v0.4b1 fingerprint recognized on a real console.
+- [x] Original ZIP validated on Android; local ELF and language template recognized.
+- [x] Weapons (111), animations (70,119), and menu labels (766) loaded from one import on Android.
+- [x] Cropped actual #79 screenshots included; earlier technical READMEs marked historical.
+- [ ] Verify newest APK builds and test updated screens, new Character/Vehicle Studio, search, history, favorites, and offline restart.
+- [ ] Reimport once on the new build to test persisted installer cache. Force-stop/reopen offline.
+- [ ] Test ZIP install to PS5, missing vs existing payload, optional language transfer, config preservation, and interrupted transfer recovery.
+- [ ] Test embedded PLDManager and autoload settings. Test manager-only discovery and reconnect.
+- [ ] Verify clean-boot and game restart with no duplicate launch; verify hook health for v0.4b1.
+- [ ] Validate every live command before enabling it; radio sender compatibility remains research only.
+- [ ] Collect clean current screenshots of Setup, connected Dashboard, successful console ZIP install, manager, saved settings, updated menus and studios.
+- [ ] Review distribution permissions, bundled art, repository history, and private data. Select a license, signed APK workflow, versioning, and public release with maintainer approval.
 
-- [x] Android development APK builds have passed for earlier commits.
-- [x] Android UI screenshots collected.
-- [x] Original v0.3 beta menu identified on real console from Android.
-- [x] Original v0.3 beta hook activity confirmed from Android.
-- [ ] Verify the final branch APK and repeat the clean install.
-- [ ] Test auto-discovery with debugger running and PLDManager only.
-- [ ] Upload a new ELF using Android; confirm storage, duplicate keep-both behavior and interrupted-transfer recovery.
-- [ ] Open the manager dashboard in-app; test editing/saving autoload order and delays, then verify on the console.
-- [ ] Test a complete clean-boot sequence with automatic startup, no duplicate debugger/menu launch, app restart, Wi-Fi loss, and game restart.
-- [ ] Verify v0.4b menu identity on hardware; map and validate its own hook/state fields.
-- [ ] Validate manual God Mode state transitions and any proposed remote activation independently; verify applied game effect rather than only request state.
-- [ ] Validate every advertised live feature before enabling it.
-- [ ] Review repository history, bundled artwork, third-party resource permissions and local data for public distribution.
-- [ ] Choose and add a project license with the maintainer's approval; retain all applicable upstream notices.
-- [ ] Configure signed release APK/versioning and a reproducible release workflow.
-- [ ] Publish a changelog and verify download/setup/troubleshooting links.
-- [ ] Review release notes for accurate supported firmware, game and menu versions. Do not claim broader compatibility based solely on upstream firmware lists.
-- [ ] Decide when to make the repository/release public. Until then leave access unchanged.
+Do not describe a catalog, accepted upload, screenshot or CI result as proof that a game mod works. No public release or access change has been authorized.
