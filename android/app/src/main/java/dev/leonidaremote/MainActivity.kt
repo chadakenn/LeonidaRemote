@@ -212,7 +212,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var observedPid: Int? = null
 
     init {
-        if (_ui.value.hostConfirmed) beginStartup() else discoverPs5Internal(scanManager = false)
+        edit { it.copy(busy = true) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    ensurePhoneLeonida()
+                    val cached = File(getApplication<Application>().filesDir, "imports/verified-release.zip")
+                    if (cached.isFile && cached.length() <= 16L * 1024 * 1024) {
+                        val pkg = runCatching { cached.inputStream().use { dev.leonidaremote.research.ReleaseZip.read(it) } }.getOrNull()
+                        if (pkg != null && _ui.value.phoneLeonida != null) {
+                            releasePackage = pkg
+                            edit { it.copy(releaseReady = true, releaseHasLanguage = pkg.language != null,
+                                releaseIgnored = prefs.getString("releaseIgnored", "")?.lineSequence()?.filter { it.isNotBlank() }?.toList().orEmpty(),
+                                releaseMessage = "Saved release restored. Ready to install when connected.") }
+                        }
+                    }
+                }
+            } finally {
+                edit { it.copy(busy = false) }
+                if (_ui.value.hostConfirmed) beginStartup() else discoverPs5Internal(scanManager = false)
+            }
+        }
     }
 
     // Preserve the previous single-console settings only for its original host.
@@ -500,10 +520,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     try {
                         staged.writeBytes(pkg.loader)
                         require(staged.renameTo(target)) { "Could not save verified loader on phone" }
+                        val cache = File(dir, "verified-release.zip")
+                        val temporary = File.createTempFile("release-cache-", ".zip", dir)
+                        try {
+                            java.util.zip.ZipOutputStream(temporary.outputStream()).use { z ->
+                                z.putNextEntry(java.util.zip.ZipEntry(SupportedRelease.filename))
+                                z.write(pkg.loader); z.closeEntry()
+                                pkg.language?.let {
+                                    z.putNextEntry(java.util.zip.ZipEntry("language.json"))
+                                    z.write(it); z.closeEntry()
+                                }
+                            }
+                            require(temporary.renameTo(cache)) { "Could not save release package" }
+                        } finally { temporary.delete() }
                     } finally { staged.delete() }
                     PhoneFile(SupportedRelease.filename, pkg.loader.size.toLong(), LeonidaBuild.V04B1_LOADER_SHA256, target)
                 }
-                prefs.edit().putString("phoneLeonida", phone.name).apply()
+                prefs.edit().putString("phoneLeonida", phone.name)
+                    .putString("releaseIgnored", pkg.ignored.joinToString("\n")).apply()
                 releasePackage = pkg
                 edit { it.copy(releaseReady = true, releaseHasLanguage = pkg.language != null,
                     releaseIgnored = pkg.ignored, phoneLeonida = phone, planConfirmed = false,
@@ -992,8 +1026,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun ensurePhoneLeonida() {
         if (_ui.value.phoneLeonida != null) return
         val name = prefs.getString("phoneLeonida", null) ?: return
+        if (name != SupportedRelease.filename) return
         val file = File(getApplication<Application>().filesDir, "imports/$name")
-        if (!file.isFile) return
+        if (!file.isFile || file.length() != 8_952_896L) return
         val bytes = file.readBytes()
         val hash = sha256Hex(bytes)
         if (!SupportedRelease.acceptsHash(hash)) {
