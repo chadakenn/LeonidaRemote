@@ -51,7 +51,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "All 327 records are selectable. 213 recovered model keys supplement the original 41 labels. Read existing console names; unmatched records retain their original hashes." else if(guard) "Select the model for future bodyguards. This does not change the player model." else if(spawnPed) "Spawn the selected model in the world without replacing your character." else "Select a character model for direct execution. Experimental; no PBS required."
+            note = if (vehicle) "All 327 records are selectable. 286 hash-matched model keys supplement the original 41 labels. All 327 entries have searchable names or model identifiers. Read existing console names; unmatched records retain their original hashes." else if(guard) "Select the model for future bodyguards. This does not change the player model." else if(spawnPed) "Spawn the selected model in the world without replacing your character." else "Select a character model for direct execution. Experimental; no PBS required."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
