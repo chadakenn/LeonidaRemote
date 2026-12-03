@@ -65,7 +65,7 @@ class RadioCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun notification(): Notification {
-        val manager = getSystemService(NotificationManager::class.java)
+        val manager = getSystemService(NotificationManager::class.java) ?: error("Notification service unavailable")
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Leonida radio", NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(this, 0,
             Intent(this, RadioCaptureService::class.java).setAction(STOP),
@@ -88,7 +88,7 @@ class RadioCaptureService : Service() {
             else mutableStatus.value = Status(true, "Stopping playback sharing…")
             return START_NOT_STICKY
         }
-        if (intent?.action != START) { stopSelf(); return START_NOT_STICKY }
+        if (intent == null || intent.action != START) { stopSelf(); return START_NOT_STICKY }
         if (worker != null) return START_NOT_STICKY
         try {
             check(Build.VERSION.SDK_INT >= 29) { "Android 10 or newer required" }
@@ -104,7 +104,7 @@ class RadioCaptureService : Service() {
             val data = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("consent", Intent::class.java)
                 else intent.getParcelableExtra<Intent>("consent")
             check(resultCode == Activity.RESULT_OK && data != null) { "Playback sharing was not approved" }
-            val manager = getSystemService(MediaProjectionManager::class.java)
+            val manager = getSystemService(MediaProjectionManager::class.java) ?: error("Media projection unavailable")
             val session = manager.getMediaProjection(resultCode, data) ?: error("Android refused playback sharing")
             projection = session
             session.registerCallback(callback, handler)
