@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = null, ui: AppUi? = null, onBack: () -> Unit) {
+internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = null, ui: AppUi? = null, onOpenStudio: ((StudioPage) -> Unit)? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -50,19 +50,19 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
     var query by remember { mutableStateOf("") }
     var selectedSetting by remember { mutableStateOf<B1Setting?>(null) }
     var valueTarget by remember { mutableStateOf<B1DirectValue?>(null) }
+    var directAction by remember { mutableStateOf<B1DirectAction?>(null) }
+    var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
+    var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
     val selectedValue=valueTarget
     if(selectedValue!=null && ui!=null) {
         DirectValuePage(ui,selectedValue) { valueTarget=null }
         return
     }
-    var directAction by remember { mutableStateOf<B1DirectAction?>(null) }
     val pendingAction = directAction
     if (pendingAction != null && ui != null) {
         DirectCommandPage(ui, action = pendingAction) { directAction = null }
         return
     }
-    var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
-    var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
     val focused = selectedSetting
     if (focused != null && model != null && ui != null) {
         LiveSettingsPage(model, ui, initialCategory = focused.category, initialSetting = focused) { selectedSetting = null }
@@ -126,14 +126,30 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
         items(visible, key = { "${it.first}-${it.second}" }) { (id, index, row) ->
             if (row.kind == 1 && row.target != null) {
                 GhostButton(row.label + "  ›", {
-                    trail = if (query.isNotBlank()) listOf(0 to "Main menu", row.target to row.label)
+                    val destination = when(row.target) {
+                        17,18 -> StudioPage.CHARACTER
+                        38,39 -> StudioPage.VEHICLES
+                        47,48 -> StudioPage.WEAPONS
+                        20,22,23,24,25,26,27,62 -> StudioPage.OUTFITS
+                        64,65,70,71 -> StudioPage.ANIMATION
+                        else -> null
+                    }
+                    if(destination!=null && onOpenStudio!=null) onOpenStudio(destination)
+                    else trail = if (query.isNotBlank()) listOf(0 to "Main menu", row.target to row.label)
                         else trail + (row.target to row.label)
                     query = ""
                 })
             } else {
-                val mapped = if (model != null && ui != null) B1Setting.values().singleOrNull { it.matchesDescriptor(row.descriptorRva, row.kind) } else null
+                val mapped = if (model != null && ui != null) {
+                    if(row.descriptorRva==0x6b4b0 && row.header==2L && row.labelRva==0x7619f) B1Setting.BLACKHOLE
+                    else B1Setting.values().singleOrNull { it.matchesDescriptor(row.descriptorRva, row.kind) }
+                } else null
                 val direct = B1DirectAction.forDescriptor(row.descriptorRva, row.header, row.labelRva)
-                val directValue = B1DirectValue.forDescriptor(row.descriptorRva,row.header,row.labelRva)
+                val directValue = B1DirectValue.forDescriptor(when {
+                    row.descriptorRva==0x6b4f0 && row.header==3L && row.labelRva==0x776f0 -> 0x67820
+                    row.descriptorRva==0x6b5f0 && row.header==4L && row.labelRva==0x7aff1 -> 0x68260
+                    else -> row.descriptorRva
+                },row.header,row.labelRva)
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
