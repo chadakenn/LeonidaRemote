@@ -292,7 +292,7 @@ internal enum class B1DictionaryField(val offset: Int) {
 internal fun sendB1DictionaryField(pipe: BytePipe,identity: ForegroundIdentity,field: B1DictionaryField,value: Int,allowed: () -> Boolean) {
     require(when(field) {
         B1DictionaryField.HASH -> value!=0
-        B1DictionaryField.STATE -> value==1
+        B1DictionaryField.STATE -> value==0 || value==1
         B1DictionaryField.HIDDEN_PAGE -> value==0 || value==71
         else -> value==0
     })
@@ -313,7 +313,8 @@ internal enum class B1WardrobeField(val offset: Int) {
 internal fun sendB1WardrobeField(pipe: BytePipe,identity: ForegroundIdentity,field: B1WardrobeField,value: Int,allowed: () -> Boolean) {
     require(when(field) {
         B1WardrobeField.REFRESH_BODY,B1WardrobeField.REFRESH_WORN -> value==1
-        B1WardrobeField.VARIANT,B1WardrobeField.ITEM -> value!=0
+        B1WardrobeField.VARIANT -> true
+        B1WardrobeField.ITEM -> value!=0
     })
     writeB1Word(pipe,identity,field.offset,value,allowed)
 }
