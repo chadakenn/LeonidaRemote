@@ -20,6 +20,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.leonidaremote.AppUi
 import dev.leonidaremote.ManagerLan
 import dev.leonidaremote.research.MenuPad
+import dev.leonidaremote.research.B1OutfitSnapshot
+import dev.leonidaremote.research.outfitMenuRoute
 import dev.leonidaremote.research.B1MenuStep
 import dev.leonidaremote.research.B1MenuCursor
 import dev.leonidaremote.research.B1AnimationNode
@@ -95,7 +97,7 @@ private class MenuPadConnection(network: Network, host: String) {
 }
 
 @Composable
-internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), studioTarget: B1StudioTarget? = null, animationTarget: List<B1AnimationNode> = emptyList(), onBack: () -> Unit) {
+internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), studioTarget: B1StudioTarget? = null, animationTarget: List<B1AnimationNode> = emptyList(), outfitMode: Boolean = false, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var consent by remember(ui.host) { mutableStateOf(false) }
@@ -104,6 +106,8 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
     var running by remember(ui.host) { mutableStateOf(false) }
     var message by remember(ui.host) { mutableStateOf("Start your separately installed PBS controller first.") }
     val queue = remember(ui.host) { Channel<MenuPad>(capacity = 1) }
+    var wardrobe by remember(ui.host) { mutableStateOf<B1OutfitSnapshot?>(null) }
+    var wardrobeRow by remember(ui.host) { mutableStateOf(0) }
     var targetRequest by remember(ui.host) { mutableStateOf(0) }
     var clips by remember(ui.host, animationTarget) { mutableStateOf<B1ClipSnapshot?>(null) }
     var chosenClip by remember(ui.host, animationTarget) { mutableStateOf<B1AnimationClip?>(null) }
@@ -149,7 +153,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 delay(130)
             }
             suspend fun performTarget(operation: Int) {
-                check(studioTarget != null || validB1ActionRoute(actionRoute) || validB1AnimationRoute(animationTarget))
+                check(outfitMode || studioTarget != null || validB1ActionRoute(actionRoute) || validB1AnimationRoute(animationTarget))
                 while (queue.tryReceive().isSuccess) {}
                 stillAllowed()
                 val pipe = withContext(Dispatchers.IO) {
@@ -166,6 +170,63 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                         stillAllowed()
                         withContext(Dispatchers.IO) { session.send(null) }
                         return withContext(Dispatchers.IO) { diagnostics.confirmB1MenuSelection(step) }
+                    }
+                    if (outfitMode) {
+                        suspend fun snapshot(): B1OutfitSnapshot {
+                            stillAllowed()
+                            withContext(Dispatchers.IO) { session.send(null) }
+                            return withContext(Dispatchers.IO) { diagnostics.readB1OutfitSnapshot() }
+                        }
+                        suspend fun moveTo(start: B1MenuCursor, index: Int, observe: suspend () -> B1MenuCursor): B1MenuCursor {
+                            var cursor=start
+                            var moves=0
+                            while(cursor.index!=index) {
+                                check(++moves<=3000)
+                                val before=cursor
+                                pulse(if(before.index<index) MenuPad.DOWN else MenuPad.UP)
+                                cursor=observe()
+                                check(cursorProgress(before,cursor,before.page,index)) { "Unexpected wardrobe cursor movement" }
+                            }
+                            return cursor
+                        }
+                        when(operation) {
+                            4 -> {
+                                var cursor=read()
+                                val route=outfitMenuRoute()
+                                val start=route.indexOfFirst { it.page==cursor.page }
+                                check(start>=0) { "Return to the original main menu first" }
+                                val identity=cursor.identity
+                                for(step in route.drop(start)) {
+                                    check(cursor.identity==identity && cursor.page==step.page)
+                                    moveTo(cursor,step.index) { read() }
+                                    check(confirm(step).identity==identity)
+                                    pulse(MenuPad.CROSS)
+                                    cursor=read()
+                                    check(cursor.identity==identity && cursor.page==step.submenu)
+                                }
+                                wardrobe=snapshot()
+                                message="Wardrobe loaded"
+                            }
+                            5 -> { wardrobe=snapshot(); message="Wardrobe list loaded" }
+                            6,7,8 -> {
+                                val prior=wardrobe ?: error("Refresh wardrobe first")
+                                val row=prior.rows.singleOrNull { it.index==wardrobeRow } ?: error("Select a wardrobe row first")
+                                suspend fun checked(): B1MenuCursor {
+                                    val fresh=snapshot()
+                                    check(fresh.cursor.identity==prior.cursor.identity && fresh.cursor.page==prior.cursor.page &&
+                                        fresh.identityFields==prior.identityFields && fresh.rows==prior.rows) { "Wardrobe list changed. Refresh first." }
+                                    return fresh.cursor
+                                }
+                                moveTo(checked(),row.index) { checked() }
+                                check(checked().index==row.index)
+                                pulse(if(operation==7) MenuPad.LEFT else if(operation==8) MenuPad.RIGHT else row.button)
+                                wardrobe=null
+                                message="Input sent. Verify on TV and refresh the current list."
+                                try { wardrobe=snapshot() } catch (_: DiagnosticException) {}
+                            }
+                            else -> error("Unsupported wardrobe operation")
+                        }
+                        return
                     }
                     if (animationTarget.isNotEmpty()) {
                         check(validB1AnimationRoute(animationTarget))
@@ -396,6 +457,18 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 requested = !running
             }, enabled = running || (consent && ui.hostConfirmed))
             GhostButton("PBS setup and compatibility", { openExternal(context, "https://github.com/seregonwar/PBS-Payload") })
+        }
+        if (outfitMode) Section("Outfit studio · Experimental") {
+            Text("Original wardrobe: open from the main menu, choose a category or garment, then verify the result on your TV.", color = Cyan)
+            NeonButton("Open outfit changer", { targetRequest=4 }, Modifier.fillMaxWidth(), enabled=connected && targetRequest==0)
+            GhostButton("Refresh current wardrobe", { targetRequest=5 }, enabled=connected && targetRequest==0)
+            wardrobe?.let { list ->
+                Text("Page ${list.cursor.page} · ${list.rows.size} items")
+                list.rows.forEach { row ->
+                    GhostButton(row.label, { wardrobeRow=row.index; targetRequest=6 }, enabled=connected && targetRequest==0)
+                }
+            }
+            Text("Use the original controller below for variants, body shape, and returning to the previous menu.")
         }
         if (animationTarget.isNotEmpty()) Section("Animation playback · Experimental") {
             Text(animationTarget.joinToString(" / ") { it.label }, color = Cyan)
