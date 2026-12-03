@@ -2,7 +2,7 @@
 
 The maintainer requests one consolidated APK, followed by issue-driven fixes. Do not request an APK install for every mapping.
 
-Current code: God Mode with confirmed phone state readback; 24 additional typed settings (build #88 passed CI); offline resource browsers; radio discovery and external Android sender handoff; user-reviewed issue drafts. New UI requires CI and hardware checks. No public release or feature-complete designation yet.
+Current code: God Mode with confirmed phone state readback; 44 additional typed settings (build #103 passed CI); offline resource browsers; native local radio sender and consent-based Android playback capture, plus external sender handoff; user-reviewed issue drafts. New UI requires CI and hardware checks. No public release or feature-complete designation yet.
 
 ## Remaining release scope
 
@@ -19,6 +19,8 @@ Optional interim full-menu navigation: the separate [PBS-Payload](https://github
 
 Reopened the original ZIP and independently checked the pinned loader SHA-256. The indexed table begins at menu RVA 0x62890 and contains 182 slots before the first descriptor at 0x633f0. 55 static pages contain 751 rows; 14 other slots have a nonzero count and no static pointer, 113 have neither. All static row label relocations and submenu IDs were checked. The app now follows submenu targets rather than merging adjacent rows; dynamic lists are not fabricated.
 
-The optional Original menu controller page sends explicit button pulses to a separately running PBS instance. HTTP framing and ownership were checked against [PBS source](https://github.com/seregonwar/PBS-Payload/blob/d389234f15ee0fab36a586f482927853d44ebd60/payload/src/common/http/controller_routes.h). A session is limited to the confirmed Wi-Fi subnet, no retries or auto-deployment; it releases on page/app exit, with the backend's own inactivity timeout as fallback. This lets the user navigate the original TV menu if the backend works, not select a phone catalog row to spawn an item. Requires hardware validation. Native direct one-shot execution and native audio sender remain outstanding.
+The optional Original menu controller page sends explicit button pulses to a separately running PBS instance. HTTP framing and ownership were checked against [PBS source](https://github.com/seregonwar/PBS-Payload/blob/d389234f15ee0fab36a586f482927853d44ebd60/payload/src/common/http/controller_routes.h). A session is limited to the confirmed Wi-Fi subnet, no retries or auto-deployment; it releases on page/app exit, with the backend's own inactivity timeout as fallback. This lets the user navigate the original TV menu if the backend works. Requires hardware validation.
 
-A native, local WAV-only PCM sender is now implemented in addition to external sender handoff. Audio compatibility is unverified; protected streaming-app capture, synchronization, retransmission and artwork are still outstanding. Direct native one-shot action execution remains incomplete.
+The new static-action navigator identifies 227 eligible action routes out of 229 static action entries. It checks the original menu fingerprint, cursor, page and selected row, then sends a single explicit activation through PBS. It requires ps5debug and PBS, and remains hardware-unverified. Dynamic studio item selection and direct game-native invocation are still outstanding.
+
+The radio now accepts supported local audio formats and implements Android playback capture (Android 10+, explicit OS consent, foreground service). Audio compatibility is unverified; applications can prohibit capture. Synchronization, retransmission and artwork remain outstanding.
