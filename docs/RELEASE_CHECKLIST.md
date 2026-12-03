@@ -21,3 +21,7 @@
 - [ ] Review distribution permissions, bundled art, repository history, and private data. Select a license, signed APK workflow, versioning, and public release with maintainer approval.
 
 Do not describe a catalog, accepted upload, screenshot or CI result as proof that a game mod works. No public release or access change has been authorized.
+
+- [ ] Validate indexed catalog navigation on Android (55 static pages / 751 rows).
+- [ ] Verify optional PBS controller session, TV navigation, disconnect and timeout; no claim of direct native action parity.
+- [ ] Test native local WAV radio audio and cleanup on actual LeonidaVI; no claim of streaming-app support.

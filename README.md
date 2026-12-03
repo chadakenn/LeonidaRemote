@@ -43,7 +43,7 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | ZIP extraction and local ELF import | Passed on Android #79 |
 | Weapons Studio | 111 labels, 14 categories; passed on Android #79 |
 | Animation Studio | 70,119 entries; passed on Android #79 |
-| All menus | 33 candidate groups, 766 labels; passed on Android #79 |
+| All menus | Recovered 55 indexed static pages, 751 rows, submenu links; new UI untested on phone |
 | Character Studio | 1,664 labels loaded on a real Android phone |
 | Vehicle Studio | 327 records and 24 classes displayed on Android; 41 static names available |
 | Recent animations and persistent package | Implemented; restart/history testing pending |
@@ -52,11 +52,12 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Automatic Leonida startup | Verified on real PS5; user opened menu without manual launch |
 | God Mode | Manual read-only roundtrip and phone ON/OFF state readbacks observed on real PS5; gameplay effect not separately confirmed |
 | 24 additional live settings | Build #88 passed; gameplay/hardware verification pending |
-| Radio | Experimental RAOP discovery and external Android sender handoff; no native audio capture |
+| Radio | Native local PCM WAV sender, RAOP discovery, external sender handoff; receiver test pending |
 | Native spawns and one-shot commands | Not implemented |
-| Beta support | User-reviewed GitHub issue drafts; optional external PBS viewer |
+| Original menu controller | Native D-pad and face buttons via separately running PBS; compatibility test pending |
+| Beta support | User-reviewed GitHub issue drafts |
 
-Menu groups are provisional, not a verified in-game hierarchy. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
+Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
 ## Documentation
 
