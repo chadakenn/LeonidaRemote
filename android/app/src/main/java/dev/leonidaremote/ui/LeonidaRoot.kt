@@ -396,6 +396,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
     var liveSettings by remember { mutableStateOf(false) }
+    var radio by remember { mutableStateOf(false) }
+    var betaSupport by remember { mutableStateOf(false) }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
@@ -405,6 +407,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
         }
     }
+    if (radio) { RadioPage { radio = false }; return }
+    if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
         LiveSettingsPage(model, ui) { liveSettings = false }
         return
@@ -431,6 +435,10 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
         LiveGodCard(model, ui)
         NeonButton("Live controls · 24 settings", { liveSettings = true }, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonButton("Radio", { radio = true }, Modifier.weight(1f))
+            GhostButton("Beta support", { betaSupport = true }, Modifier.weight(1f))
+        }
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())

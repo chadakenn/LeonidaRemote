@@ -51,8 +51,10 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
 | Automatic Leonida startup | Verified on real PS5; user opened menu without manual launch |
 | God Mode | Manual read-only roundtrip and phone ON/OFF state readbacks observed on real PS5; gameplay effect not separately confirmed |
-| 24 additional live settings | Implemented from original config/menu descriptors; Android build and hardware validation pending |
-| Spawns, one-shot commands, Android radio streaming | Not available |
+| 24 additional live settings | Build #88 passed; gameplay/hardware verification pending |
+| Radio | Experimental RAOP discovery and external Android sender handoff; no native audio capture |
+| Native spawns and one-shot commands | Not implemented |
+| Beta support | User-reviewed GitHub issue drafts; optional external PBS viewer |
 
 Menu groups are provisional, not a verified in-game hierarchy. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
@@ -65,6 +67,7 @@ Menu groups are provisional, not a verified in-game hierarchy. Most vehicle name
 - [God Mode hardware test](docs/LIVE_GOD_TEST.md)
 - [Saved settings and presets](docs/V04B1_CONFIG.md)
 - [Radio and Android feasibility](docs/RADIO.md)
+- [Consolidated beta release scope](docs/BETA_RELEASE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Release checklist](docs/RELEASE_CHECKLIST.md)
 - [Android development](android/README.md)

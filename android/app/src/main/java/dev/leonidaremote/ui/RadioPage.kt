@@ -1,0 +1,133 @@
+package dev.leonidaremote.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal fun openExternal(context: Context, uri: String): Boolean =
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))); true }.getOrDefault(false)
+
+@Composable
+internal fun RadioPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var scan by remember { mutableIntStateOf(0) }
+    var searching by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf(emptySet<String>()) }
+    var message by remember { mutableStateOf("Enable the original custom radio station, then look for LeonidaVI.") }
+    var senderMessage by remember { mutableStateOf("") }
+    BackHandler(onBack = onBack)
+    // Discovery only: never connects to, pairs with or starts streaming to any service.
+    DisposableEffect(scan) {
+        val handler = Handler(Looper.getMainLooper())
+        val nsd = context.getSystemService(Context.NSD_SERVICE) as? NsdManager
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val lock = runCatching { wifi?.createMulticastLock("leonida-radio")?.apply { setReferenceCounted(false); acquire() } }.getOrNull()
+        var disposed = false
+        var started = false
+        var requested = false
+        var stopping = false
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(type: String) { handler.post {
+                started = true
+                if (disposed || stopping) runCatching { nsd?.stopServiceDiscovery(this) }
+            } }
+            override fun onStartDiscoveryFailed(type: String, code: Int) { handler.post {
+                requested = false
+                if (!disposed && !stopping) { searching = false; message = "Discovery failed ($code). Try again on home Wi-Fi." }
+            } }
+            override fun onServiceFound(service: NsdServiceInfo) { handler.post {
+                if (!disposed && !stopping && service.serviceName.substringAfterLast('@').equals("LeonidaVI", ignoreCase = true)) {
+                    found = found + service.serviceName
+                    message = "LeonidaVI advertised on this network. Open an Android AirPlay sender to test playback."
+                }
+            } }
+            override fun onServiceLost(service: NsdServiceInfo) { handler.post {
+                if (!disposed && !stopping) {
+                    found = found - service.serviceName
+                    if (found.isEmpty()) message = "Receiver advertisement disappeared."
+                }
+            } }
+            override fun onDiscoveryStopped(type: String) { handler.post { started = false; requested = false; if (!disposed) searching = false } }
+            override fun onStopDiscoveryFailed(type: String, code: Int) { handler.post {
+                if (!disposed) { searching = false; message = "Could not stop discovery ($code)." }
+            } }
+        }
+        val timeout = Runnable {
+            stopping = true
+            if (started) runCatching { nsd?.stopServiceDiscovery(listener) }
+            if (!disposed) {
+                searching = false
+                if (found.isEmpty()) message = "No LeonidaVI advertisement found. Check the original station and Wi-Fi."
+            }
+            if (lock?.isHeld == true) runCatching { lock.release() }
+        }
+        if (scan > 0 && nsd != null) {
+            found = emptySet()
+            searching = true
+            message = "Looking for the original AirPlay receiver…"
+            requested = runCatching {
+                nsd.discoverServices("_raop._tcp.", NsdManager.PROTOCOL_DNS_SD, listener)
+                true
+            }.getOrElse {
+                searching = false
+                message = "Discovery could not start."
+                false
+            }
+            if (requested) handler.postDelayed(timeout, 7000)
+        }
+        onDispose {
+            disposed = true
+            stopping = true
+            handler.removeCallbacks(timeout)
+            if (started || requested) runCatching { nsd?.stopServiceDiscovery(listener) }
+            if (lock?.isHeld == true) runCatching { lock.release() }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.MusicNote, "Radio")
+        GhostButton("Back to mods", onBack)
+        Section("Android music · experimental") {
+            Text("On PS5: Radio Menu > Custom station on the wheel. Select the AirPlay station in the car.", color = Muted)
+            Text(message, color = if (found.isEmpty()) Muted else Cyan)
+            NeonButton(if (searching) "Searching…" else "Find LeonidaVI", { scan++ },
+                enabled = !searching, modifier = Modifier.fillMaxWidth())
+            Text("Receiver discovery does not prove audio compatibility. Music is sent by a separate Android sender; this app does not capture audio.", color = Muted, fontSize = 12.sp)
+            NeonButton("Open Lampan / get sender", {
+                val opened = runCatching {
+                    val launch = context.packageManager.getLaunchIntentForPackage("com.egron.lampan")
+                    if (launch == null) false else { context.startActivity(launch); true }
+                }.getOrDefault(false)
+                if (!opened && !openExternal(context, "https://f-droid.org/packages/com.egron.lampan/"))
+                    senderMessage = "Open F-Droid and search for Lampan."
+            }, Modifier.fillMaxWidth())
+            GhostButton("AirMusic alternative", {
+                if (!openExternal(context, "https://www.airmusic.app/")) senderMessage = "Visit airmusic.app in your browser."
+            })
+            if (senderMessage.isNotEmpty()) Text(senderMessage, color = Warn)
+            Text("Choose LeonidaVI in the sender, authorize Android audio capture if prompted, and play permitted audio. Some music apps prohibit capture.", color = Muted, fontSize = 12.sp)
+        }
+        Text("Google Cast is not supported by this PS5 receiver. No original mod files are modified.", color = Muted, fontSize = 12.sp)
+    }
+}
