@@ -161,7 +161,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         4 -> "Choice"
                         else -> "Information"
                     }, color = Muted, fontSize = 12.sp)
-                    if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
+                    if (row.descriptorRva==0x67b60 && row.header==2L && ui!=null && model!=null) GhostButton("Open God Mode",onBack)
+                    else if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
                     else if (direct != null && ui != null) GhostButton("Execute directly", { directAction = direct })
                     else if (directValue != null && ui != null) GhostButton("Open direct setting", { valueTarget=directValue })
                     else if (route != null && ui != null) Text("Direct adapter not mapped yet", color = Muted, fontSize = 11.sp)
