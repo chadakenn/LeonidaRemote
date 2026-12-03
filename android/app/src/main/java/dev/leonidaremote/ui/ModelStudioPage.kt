@@ -42,7 +42,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "Select a named vehicle to use the original menu controller. Experimental." else "Browse character models. Direct model selection is not yet available."
+            note = if (vehicle) "Select a named vehicle to use the original menu controller. Experimental." else "Select a character model using the original menu controller. Experimental."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -80,8 +80,14 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                 }
             }
         } else {
-            val names = data?.characters.orEmpty().filter { it.contains(query.trim(), true) }
-            items(names) { Text(it, color = Color.White, fontWeight = FontWeight.Medium) }
+            val targets = data?.characterTargets.orEmpty().filter {
+                it.name.contains(query.trim(), true) || it.categoryName.contains(query.trim(), true)
+            }
+            items(targets, key = { it.ordinal }) { entry ->
+                if (ui != null) GhostButton(entry.name, { selected = entry })
+                else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
+                Text(entry.categoryName, color = Muted, fontSize = 12.sp)
+            }
         }
     }
 }
