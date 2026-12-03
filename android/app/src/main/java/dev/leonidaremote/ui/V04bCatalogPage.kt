@@ -127,7 +127,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             if (row.kind == 1 && row.target != null) {
                 GhostButton(row.label + "  ›", {
                     val destination = when(row.target) {
-                        17,18 -> if(id==66) null else StudioPage.CHARACTER
+                        17,18 -> if(id==66) StudioPage.GUARD_MODELS else StudioPage.CHARACTER
                         38,39 -> StudioPage.VEHICLES
                         47,48 -> StudioPage.WEAPONS
                         20,22,23,24,25,26,27 -> StudioPage.OUTFITS
@@ -158,6 +158,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     row.descriptorRva==0x64370 && row.header==0x100350000L && row.labelRva==0x75d08 -> StudioPage.CHARACTER
                     row.descriptorRva==0x672e0 && row.header==0x200350000L && row.labelRva==0x74c6a -> StudioPage.WEAPONS
                     row.descriptorRva==0x69be0 && row.header==0x300350000L && row.labelRva==0x77142 -> StudioPage.ANIMATION
+                    row.descriptorRva==0x6a4f0 && row.header==0xc00320000L && row.labelRva==0x75d08 -> StudioPage.GUARD_MODELS
+                    row.descriptorRva==0x6a830 && row.header==0x600350000L -> StudioPage.GUARD_WEAPONS
                     else -> null
                 }
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
