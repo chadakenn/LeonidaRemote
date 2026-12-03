@@ -893,13 +893,14 @@ class MenuDiagnostics(
         u32Of(b1SettingBytes(identity,ranges,offset,4,1))
 
     private fun directPublish(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int,
-                              value: Int,idle: Int,label: String,allowed: () -> Boolean): B1DirectReceipt {
+                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null): B1DirectReceipt {
         directGuard(identity,ranges,allowed)
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Previous original command still pending")
         val address=LeonidaBuild.imageBase+offset.toULong()
         if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
             throw DiagnosticException("Command word not mapped writable")
         directGuard(identity,ranges,allowed)
+        if(verifyArgument!=null && !verifyArgument()) throw DiagnosticException("Selected argument changed before command")
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Command mailbox changed")
         sendB1DirectWord(pipe,identity,offset,value,allowed)
         // Never retry a one-shot command after sending it, even when readback is inconclusive.
@@ -1327,7 +1328,10 @@ class MenuDiagnostics(
         directGuard(identity,ranges,allowed)
         val observed=readDirectValue(identity,ranges,spec)
         if(observed!=value) throw DiagnosticException("Write not confirmed; refresh before retrying")
-        val receipt=trigger?.let { directPublish(identity,ranges,requireNotNull(mailbox),it,0,spec.label,allowed) }
+        val receipt=trigger?.let {
+            directPublish(identity,ranges,requireNotNull(mailbox),it,0,spec.label,allowed,
+                verifyArgument={ directWord(identity,ranges,spec.offset)==value })
+        }
         return B1DirectValueSnapshot(identity,spec,observed,receipt)
     }
 
