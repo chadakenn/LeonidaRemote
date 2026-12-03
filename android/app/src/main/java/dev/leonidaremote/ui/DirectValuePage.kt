@@ -60,7 +60,11 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
                     }
                 }
                 sample=result;draft=if(spec.kind==4) result.value.toString() else spec.display(result.value)
-                message=if(apply) "Original setting readback confirmed. Verify effect in game." else "Original setting read."
+                message=when(result.receipt?.outcome) {
+                    B1DirectOutcome.CONSUMED -> "Original action consumed. Verify the gameplay effect."
+                    B1DirectOutcome.UNCONFIRMED -> "Action unconfirmed. Check the game before retrying."
+                    null -> if(apply) "Original setting readback confirmed. Verify effect in game." else "Original setting read."
+                }
             } catch(e:CancellationException){throw e}
             catch(e:Exception){sample=null;message=e.message ?: "Setting request failed"}
             finally{busy=false;auth.set(false);consent=false}
@@ -91,7 +95,7 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
                 GhostButton("+",{draft=spec.display(((spec.parse(draft) ?: spec.min)+spec.step).coerceAtMost(spec.max))},enabled=sample!=null && !busy)
             }
         }
-        NeonButton(if(busy)"Working…" else "Apply",{run(true)},Modifier.fillMaxWidth(),
+        NeonButton(if(busy)"Working…" else if(spec.trigger!=null) "Execute selected action" else "Apply",{run(true)},Modifier.fillMaxWidth(),
             enabled=consent && !busy && ui.hostConfirmed && sample!=null && spec.parse(draft)!=null)
         Text(message,color=Muted)
     }
