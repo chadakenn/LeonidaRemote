@@ -424,7 +424,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }) { studio = StudioPage.NONE }
             StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
             StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller) { studio = StudioPage.NONE }
+            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
             StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
