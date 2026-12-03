@@ -4,7 +4,8 @@ import dev.leonidaremote.loader.DebugCommands
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Extracted from original v0.4b1 config allowlist, menu descriptors and code references.
+/** Extracted from the pinned v0.4b1 menu descriptors and verified consumer instructions.
+ * Some settings are runtime-only and are not part of the saved config allowlist.
  * Only documented four-byte values. No arbitrary address or executable action accepted.
  * God Mode retains its separate two-field verification.
  */
@@ -34,9 +35,30 @@ enum class B1Setting(val label: String, val category: String, internal val offse
     NODEPTHOFFIELD("No depth of field", "Screen effects", 0xd3960, 0x6de10, 0x753f0, 2, CodeWindow(0x306dd, 7, "5b9b57d272c65377d0e383c9ab7cde9690d9f48ac00bf11c28ef09c8371ec720")),
     NODARKEDGES("No dark edges", "Screen effects", 0xd3964, 0x6de50, 0x75402, 2, CodeWindow(0x306f8, 7, "0faec0a0458b35a0a894a4928e0389aada4be45ebd309f303752af72d74fb50d")),
     NOLENSFLARE("No lens flare", "Screen effects", 0xd3968, 0x6de90, 0x7ac40, 2, CodeWindow(0x30704, 7, "f4c4607cd5e437d27dca9836a886644a9ef2843ba0132eb62ca3abe28442d704")),
+    FIRSTPERSON("First person (on foot)", "Player appearance", 0xc2fb4, 0x67ba0, 0x7ce9f, 2, CodeWindow(0xcc33, 7, "5ecf06400d57abddedb52c59c59f71d6fb8120bfd772b6acd14800e51975c26a")),
+    LOCKSWEAT("Lock sweat", "Player appearance", 0xbfd0c, 0x67ee0, 0x75d37, 2, CodeWindow(0x75a5, 7, "1846b49ca2c20a4db1bd398d61e87261d1a52b58d8cbd7715f8edf729fc8e6bb")),
+    AUTOCLEAN("Auto-clean", "Player appearance", 0xd1250, 0x67fa0, 0x7b1a2, 2, CodeWindow(0x2a92d, 7, "49a790d557bdf1243f3bf355f0148e8a9c9868282632a2b8d345766179efaacc")),
+    EVERYONEIGNORES("Everyone ignores you", "Player visibility", 0xbfd54, 0x68020, 0x7907f, 2, CodeWindow(0x7f79, 7, "750f4c19cc507b7ad083beaea799e9a451bef79238fbb8cfc88e64d02224a946")),
+    UNDETECTABLE("Undetectable (NPCs and police can't see you)", "Player visibility", 0xc2140, 0x68060, 0x7de5a, 2, CodeWindow(0x1fead, 7, "bf430f1c313c528aeaf0050270f8c2bf43dedc84d16522af4ec37b677817c109")),
+    SUPERJUMP("Super jump", "Movement", 0xbfd1c, 0x680e0, 0x77acd, 2, CodeWindow(0x7c90, 7, "d7149d0d7c5ab45fff777ee396b336fefd35a91459cc0cbb5b693177a437618d")),
+    SUPERRUN("Super run", "Movement", 0xbfd14, 0x68160, 0x7a96b, 2, CodeWindow(0x7841, 7, "ff74bb8e2466283f47806c30fd934849f9733f45a601aac5a0c67b97e6de082f")),
+    INVISIBLE("Invisible", "Player visibility", 0xc2144, 0x681e0, 0x7c741, 2, CodeWindow(0x1feb9, 7, "b85a2337a073607a42edb015b1a7daa8a260bdde6ca73a41e75b9f818ec3d4c4")),
+    WALKTHROUGH("Walk through walls", "Movement", 0xc2b30, 0x68320, 0x7ab33, 2, CodeWindow(0x204e9, 7, "2edb1b452abe6c01336063947e034aa33131d89a3057e628fc7187613db93acf")),
+    AUTOTELEPORT("Auto teleport to waypoint", "World", 0xd0df8, 0x63f10, 0x78658, 2, CodeWindow(0x1b263, 7, "de1ffc42bc6dae4d8aee0d66c90c3cf186d5173c5cde43aeac9a51b011d78b62")),
+    HOLDWEATHER("Hold the picked weather", "World", 0x9c0a4, 0x652f0, 0x746f8, 2, CodeWindow(0x221d, 7, "37cd48857103270848968ab6b56db75883b6c14d111f3e36849125f1de49c78e")),
+    NOCONTACT("No contact (pass through cars)", "Vehicle driving", 0xc61d8, 0x662f0, 0x7aab4, 2, CodeWindow(0xe33f, 7, "c1797c9d3d230d63bc605848f56a20b53884b892b1c4d2fd3efb8f41cc456bda")),
+    REMOVETRACKER("Remove tracker (no police)", "Vehicle convenience", 0x9ca00, 0x663f0, 0x7b718, 2, CodeWindow(0x43e90, 7, "b66a99fa5ac175598fae2f38c675dcda92202cec579feb1bc3448a424def98b9")),
+    LOCKDOORS("Lock doors", "Vehicle convenience", 0xc61b8, 0x66470, 0x7a522, 2, CodeWindow(0xdf21, 7, "4a8bffba7bb90ae2021332bf06b5f14229c441d27e45579f770a92aa1c493696")),
+    INFINITENITRO("Infinite nitro", "Vehicle driving", 0xc6208, 0x66530, 0x752ff, 2, CodeWindow(0xe722, 7, "b1d8e9db8ce8abd85d44223aaf1f3df8610e51af0b8099ee39b177fd9880109e")),
+    STICKGROUND("Stick to ground", "Vehicle driving", 0xc620c, 0x66670, 0x7868b, 2, CodeWindow(0xe738, 7, "9f6970cf13b3498ff6a99f59095cf7e257d00bd31a46749162aa37f132e4b38e")),
+    DRIVEINAIR("Drive in air", "Vehicle driving", 0xc72ac, 0x666b0, 0x74188, 2, CodeWindow(0xe850, 7, "4658875f34ba0410e93af3ad22d7e633e2c77a506036b27ce83b87f8a46f316b")),
+    DRIVEONWATER("Drive on water", "Vehicle driving", 0xc72b0, 0x666f0, 0x7c93f, 2, CodeWindow(0xe859, 7, "069bc72dc8abdcf5ccb71b236d72f4c369dc45c73085c60ca3d10672370e364f")),
+    INFINITEPARACHUTES("Infinite parachutes", "Weapons", 0xd14bc, 0x67460, 0x77bb0, 2, CodeWindow(0x491be, 7, "f75844a61d1860a9dbfbbcca402da28a56eff593d0a6b779a34fe090119598f5")),
+    ANIMATIONLOOP("Loop", "Animations", 0xce92c, 0x69c60, 0x7deb8, 2, CodeWindow(0x19211, 7, "a6e1ddd39fefe7a50356eddb63e6f074e265380048f80f0cfd22c1e63d78c876")),
     ;
     val values: List<String> get() = if (kind == 4) listOf("Off", "km/h", "mph") else listOf("Off", "On")
     fun accepts(value: Int) = value in values.indices
+    fun matchesDescriptor(descriptorRva: Int, descriptorKind: Int): Boolean = row == descriptorRva && kind == descriptorKind
 }
 
 data class B1SettingsSnapshot(val identity: ForegroundIdentity, val values: Map<B1Setting, Int>)
