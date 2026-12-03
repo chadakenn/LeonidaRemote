@@ -127,10 +127,10 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             if (row.kind == 1 && row.target != null) {
                 GhostButton(row.label + "  ›", {
                     val destination = when(row.target) {
-                        17,18 -> StudioPage.CHARACTER
+                        17,18 -> if(id==66) null else StudioPage.CHARACTER
                         38,39 -> StudioPage.VEHICLES
                         47,48 -> StudioPage.WEAPONS
-                        20,22,23,24,25,26,27,62 -> StudioPage.OUTFITS
+                        20,22,23,24,25,26,27 -> StudioPage.OUTFITS
                         35 -> StudioPage.EFFECTS
                         70,71 -> StudioPage.ANIMATION
                         else -> null
