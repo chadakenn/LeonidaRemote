@@ -163,6 +163,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     row.descriptorRva==0x69be0 && row.header==0x300350000L && row.labelRva==0x77142 -> StudioPage.ANIMATION
                     row.descriptorRva==0x6a4f0 && row.header==0xc00320000L && row.labelRva==0x75d08 -> StudioPage.GUARD_MODELS
                     row.descriptorRva==0x6a830 && row.header==0x600350000L && row.labelRva==0x73ccb -> StudioPage.GUARD_WEAPONS
+                    row.descriptorRva==0x6d790 && row.header==0x2000370000L && row.labelRva==0x7c3ee -> StudioPage.OBJECTS
+                    row.descriptorRva==0x6d850 && row.header==0x2100370000L && row.labelRva==0x777a9 -> StudioPage.SPAWN_PEDS
                     else -> null
                 }
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
