@@ -1437,6 +1437,88 @@ class MenuDiagnostics(
             location=target)
     }
 
+
+    private fun verifyB1EntityTables(identity:ForegroundIdentity,ranges:List<MapRange>) {
+        for(window in listOf(
+            CodeWindow(0x3dd85,80,"4e342bba1b92c5b118d2a878da8b0ecf9def111ad9831078f343e73c6c1d1a18"),
+            CodeWindow(0x54d39,268,"c3d7f44ab30174e54f65a099d5421aed89c0236dcf36039d9deb167968c419ed"),
+            CodeWindow(0x5875e,109,"58f4abb1642ca2f91adad9ee42d8ca479be08bc2155a302755eb1a08443710cb")
+        )) verifyDirectWindow(identity,ranges,window,5)
+    }
+
+    fun readB1Entities(allowed:()->Boolean):List<B1EntitySlot> {
+        val (identity,ranges)=directSession(allowed)
+        verifyB1EntityTables(identity,ranges)
+        val entries=B1EntityKind.values().flatMap { kind ->
+            val rows=b1SettingBytes(identity,ranges,kind.base,kind.capacity*kind.stride,1)
+            val labels=if(kind==B1EntityKind.PROP) b1SettingBytes(identity,ranges,0xbdb30,kind.capacity*28,1) else null
+            readB1EntityTable(identity,kind,rows,labels)
+        }
+        directGuard(identity,ranges,allowed)
+        // A record can disappear or be replaced while the game is running.
+        return entries.filter { entry ->
+            entry.matches(b1SettingBytes(identity,ranges,entry.kind.base+entry.index*entry.kind.stride,16,1))
+        }
+    }
+
+    fun executeB1EntityAction(target:B1EntitySlot,action:B1EntityAction,allowed:()->Boolean):B1DirectReceipt {
+        require(action.supports(target.kind) && target.matches(target.record))
+        val (identity,ranges)=directSession(allowed)
+        require(identity==target.identity)
+        verifyB1EntityTables(identity,ranges)
+        for(window in listOf(
+            CodeWindow(0x5641e,56,"6fdbd2009bc6d3eb4f22c05dda6a167d8125a9bce7de802c78c48c7a5be4b450"),
+            CodeWindow(0x5469f,14,"a8f73c137ea99dee547df0aa651c598ac72986d6e1deffd16395e2c01a95411c"),
+            CodeWindow(0x2a01,48,"46f1545042967e086e99226b6abd7063dd4c311f8c331df03617f080d2f8c648"),
+            CodeWindow(0x3f33,90,"6368ca2c92e51ec87c4cbac8e7f42c19db61a1f275d02153a3afaf2f774ed572"),
+            CodeWindow(0x4101,56,"737d31b585a9795282a30dcd004e808f041259ddcb4bb90f9b0d068c1fde90e5"),
+            CodeWindow(0x4139,72,"8f4b9f0124a613ead8bfff4cb89691c8e7a91c67739925a215a281b36e768b97"),
+            CodeWindow(0x448f,30,"11c0fe61cb95c4be9f500e4c10ce14c5ec8dcf1b36380b4aa67933986e7324b7"),
+            CodeWindow(0x44ad,48,"c819b503e366b9ca2b92bc3ac8697b04543bf4f0177d568c72602409ead800ae"),
+            CodeWindow(0x475c,124,"8a38ef92c2dfe3f7894f1c21ffbb08be5ecc86c8c5e858470df0caed72f15254"),
+            CodeWindow(0x47d4,133,"9dce1570bf40d6bba1b23daa3fc2884e1a1c1a9337cb195ac8b793f04c67ed21"),
+            CodeWindow(0x485e,64,"d6d9c883eed7d71012b748da6197365e543f6e3eb652f9eb89e6da0230ac2cfd"),
+            CodeWindow(0x5485,34,"7bef4b0c15e5cb69fc024875a61156aa910fc5cb67ed19c5742152d590e3e3af"),
+            CodeWindow(0x329a6,12,"78361255ed5864bf8fcd033e2af968242ea97e2ad409b3388b5d380d2cbd9ce5")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        fun sameRecord()=target.matches(b1SettingBytes(identity,ranges,target.kind.base+target.index*target.kind.stride,16,1))
+        fun ready()=listOf(0xb9e30,0xb9e34,0xba1f4,0xba1f8,0xbe1b0,0xbe220).all { directWord(identity,ranges,it)==0 } &&
+            directWord(identity,ranges,0x9c6b0)==100 && sameRecord()
+        for(offset in listOf(0xba1a0,0xba1a4)) {
+            val address=LeonidaBuild.imageBase+offset.toULong()
+            if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+                throw DiagnosticException("Entity selector not writable")
+        }
+        directGuard(identity,ranges,allowed)
+        if(!ready()) throw DiagnosticException("Original entity changed or an edit is already active; refresh")
+        sendB1EntitySelection(pipe,identity,target,false,allowed)
+        directGuard(identity,ranges,allowed)
+        if(!ready()) throw DiagnosticException("Original entity changed during selection")
+        sendB1EntitySelection(pipe,identity,target,true,allowed)
+        return directPublish(identity,ranges,0xb9e30,action.command,0,action.label+" · "+target.label,allowed,
+            verifyArgument={ready() && directWord(identity,ranges,0xba1a0)==target.kind.code &&
+                directWord(identity,ranges,0xba1a4)==target.index})
+    }
+
+    fun executeB1SpawnPed(target:B1StudioTarget,allowed:()->Boolean):B1DirectReceipt {
+        require(target.kind==B1StudioKind.CHARACTER && target.category in 0..16 && target.ordinal in 0..1663 && target.index>=0)
+        val (identity,ranges)=directSession(allowed)
+        for(window in listOf(
+            CodeWindow(0x55dad,65,"f79f3b18c5d15063250c85dabedf35c4cb45ccf4bce8080ccffc0ab00b095087"),
+            CodeWindow(0x5469f,14,"a8f73c137ea99dee547df0aa651c598ac72986d6e1deffd16395e2c01a95411c"),
+            CodeWindow(0x2a01,48,"46f1545042967e086e99226b6abd7063dd4c311f8c331df03617f080d2f8c648"),
+            CodeWindow(0x586a,58,"58da87a0b6c083f9dc13c6a295b5fc48c0bb1d870d19e96c5b38bfadb5235806"),
+            CodeWindow(0x3ed1b,64,"bb0c84b346c623b1649c2aed5398ba7fa1ec74c71d7ba75203a73ef568ab2381")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        val classes=ByteBuffer.wrap(verifyDirectWindow(identity,ranges,CodeWindow(0x8c690,204,"be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96"),1)).order(ByteOrder.LITTLE_ENDIAN)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x7e640,19968,"77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2"),1)
+        val first=classes.getShort(target.category*12+4).toInt() and 65535
+        val count=classes.getShort(target.category*12+6).toInt() and 65535
+        require(target.index<count && first+target.index==target.ordinal)
+        return directPublish(identity,ranges,0xb9e30,0x200000+target.ordinal,0,target.name,allowed,
+            verifyArgument={listOf(0xb9e34,0xba1f4,0xba1f8).all { directWord(identity,ranges,it)==0 }})
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
