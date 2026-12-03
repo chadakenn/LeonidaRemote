@@ -115,3 +115,27 @@ fun cursorProgress(before: B1MenuCursor, after: B1MenuCursor, page: Int, index: 
             before.index > index -> after.index in index until before.index
             else -> false
         }
+
+
+/** LAN1 tree data; leaf first is the dictionary hash, not a native function address. */
+data class B1AnimationNode(val id: Int, val first: Int, val count: Int, val label: String) {
+    init {
+        require(id in 0 until 108114 && count in 0..2599 && label.isNotBlank())
+        if (count > 0) require(first > id && first <= 108114 - count)
+    }
+}
+data class B1AnimationClip(val index: Int, val hash: Int, val name: String)
+data class B1ClipSnapshot(val cursor: B1MenuCursor, val dictionaryHash: Int, val clips: List<B1AnimationClip>)
+fun validB1AnimationRoute(route: List<B1AnimationNode>): Boolean =
+    route.size in 2..24 && route.first().id in 0..13 && route.last().count == 0 &&
+        route.zipWithNext().all { (p, c) -> p.count > 0 && c.id in p.first until p.first + p.count }
+fun animationMenuRoute(root: Int): List<B1MenuStep> {
+    require(root in 0..13)
+    val labels = listOf("Facial (182)", "Dances (1362)", "Workout (288)", "Phone &amp; selfies (2018)",
+        "Smoking &amp; drinking (4393)", "Gestures &amp; reactions (7972)", "Animals (4276)", "Vehicles (12065)",
+        "Combat (9311)", "Sitting &amp; lying (5127)", "Movement (6925)", "Ambient &amp; scenarios (3319)",
+        "Cutscenes &amp; missions (7220)", "Other (5661)")
+    val pointers = listOf(0x7675a,0x7d429,0x75d5b,0x7debd,0x761d1,0x7a55a,0x73cac,0x7b1fe,0x77bfd,0x796a1,0x73cbb,0x790d2,0x736cc,0x7ded8)
+    return listOf(B1MenuStep(0,11,0x636b0,0x3f01,0x7d81f,"Animations Menu"),
+        B1MenuStep(63,9+root,0x69da0+root*64,0x4601L or (root.toLong() shl 32),pointers[root],labels[root]))
+}
