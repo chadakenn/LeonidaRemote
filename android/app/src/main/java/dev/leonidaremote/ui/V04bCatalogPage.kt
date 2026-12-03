@@ -134,6 +134,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         12,14 -> StudioPage.LOCATIONS
                         35 -> StudioPage.EFFECTS
                         65 -> StudioPage.OBJECTS
+                        74,75 -> StudioPage.SPAWN_PEDS
+                        76,77 -> StudioPage.ENTITIES
                         70,71 -> StudioPage.ANIMATION
                         else -> null
                     }
