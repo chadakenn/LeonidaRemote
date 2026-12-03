@@ -210,7 +210,7 @@ class ResearchHub(
     @Volatile private var settingsConsent = false
     fun clearLiveSettings() {
         settingsConsent = false
-        edit { it.copy(settingsSnapshot = null, settingsHost = null, settingsMessage = "Select a category and read current values.") }
+        edit { it.copy(settingsSnapshot = null, settingsHost = null, settingsMessage = "Select a category to load current values.") }
     }
 
     fun readLiveSettings(category: String) {
@@ -265,7 +265,7 @@ class ResearchHub(
             catch (e: Exception) {
                 settingsConsent = false
                 edit { it.copy(settingsSnapshot = null, settingsHost = null,
-                    settingsMessage = "${e.message ?: "Communication failed"}. State unknown. Check original menu; read category again.") }
+                    settingsMessage = "${e.message ?: "Communication failed"}. State unknown. Close the original menu and use Refresh values.") }
             } finally { edit { it.copy(busy = false) } }
         }
     }
