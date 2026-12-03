@@ -395,6 +395,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
+    var liveSettings by remember { mutableStateOf(false) }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
@@ -403,6 +404,10 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
                 runCatching { file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) } }.getOrNull()
             }
         }
+    }
+    if (liveSettings) {
+        LiveSettingsPage(model, ui) { liveSettings = false }
+        return
     }
     if (savedSettings) {
         SavedSettingsPage(model, ui.host, ui.hostConfirmed) { savedSettings = false }
@@ -425,6 +430,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         ConnectionCard(ui) { connect(model, ui) }
         Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
         LiveGodCard(model, ui)
+        NeonButton("Live controls · 24 settings", { liveSettings = true }, Modifier.fillMaxWidth())
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
@@ -436,7 +442,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
             NeonButton("Vehicle Studio", { studio = StudioPage.VEHICLES }, Modifier.weight(1f))
         }
-        Text("Browse original resources offline. Other live controls are not available yet.", color = Muted, fontSize = 13.sp)
+        Text("Browse original resources offline. Spawning and one-shot commands are not available yet.", color = Muted, fontSize = 13.sp)
     }
 }
 

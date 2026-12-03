@@ -409,6 +409,68 @@ class MenuDiagnostics(
         throw DiagnosticException("Write sent; tracked state did not confirm. Check original menu.")
     }
 
+    private fun b1SettingBytes(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int): ByteArray {
+        val address = LeonidaBuild.imageBase + offset.toULong()
+        if (ranges.none { it.start <= address && address + size.toULong() <= it.end && it.prot and protection == protection })
+            throw DiagnosticException("Expected setting mapping missing")
+        request(LeonidaBuild.MEM_READ, packRead(identity.pid, address, size))
+        status()
+        return pipe.recvExact(size)
+    }
+
+    private fun verifyB1Settings(identity: ForegroundIdentity, ranges: List<MapRange>, settings: List<B1Setting>) {
+        val signatures = LeonidaBuild.v04b1Signatures + listOf(
+            CodeWindow(0x1f6b9, 64, "a948d85e009d1db3aeb912a655d60796a0acd0281575b97f1feeb5ef50d51cad"),
+            CodeWindow(0x52609, 69, "d50fb7c9c2360d982c9cadaa70b744edeed4298b53aa769c80871523fb172bae")
+        ) + settings.map { it.consumer }
+        for (window in signatures) {
+            if (sha256(b1SettingBytes(identity, ranges, window.offset, window.size, 5)) != window.sha256)
+                throw DiagnosticException("v0.4b1 setting fingerprint mismatch")
+        }
+        for (setting in settings) {
+            if (!validB1Descriptor(setting, b1SettingBytes(identity, ranges, setting.row, 32, 1)))
+                throw DiagnosticException("Original menu descriptor mismatch: ${setting.label}")
+        }
+        if (foreground() != identity) throw DiagnosticException("Foreground session changed")
+    }
+
+    fun readB1Settings(settings: List<B1Setting>, allowed: () -> Boolean): B1SettingsSnapshot {
+        require(settings.isNotEmpty() && settings.distinct().size == settings.size && settings.size <= 6)
+        if (!allowed()) throw DiagnosticException("Local session no longer authorized")
+        version()
+        val identity = foreground()
+        if (identity.title != LeonidaBuild.TITLE || identity.appVersion != LeonidaBuild.APP_VERSION || identity.pid <= 0)
+            throw DiagnosticException("Unsupported foreground game")
+        val ranges = maps(identity.pid)
+        verifyB1Settings(identity, ranges, settings)
+        val values = settings.associateWith { setting ->
+            if (!allowed()) throw DiagnosticException("Authorization withdrawn")
+            u32Of(b1SettingBytes(identity, ranges, setting.offset, 4, 1)).also {
+                if (!setting.accepts(it)) throw DiagnosticException("Unexpected value: ${setting.label}")
+            }
+        }
+        if (foreground() != identity || !allowed()) throw DiagnosticException("Session changed")
+        return B1SettingsSnapshot(identity, values)
+    }
+
+    fun changeB1Setting(expected: B1SettingsSnapshot, setting: B1Setting, value: Int, allowed: () -> Boolean): B1SettingsSnapshot {
+        require(setting.accepts(value) && expected.values.containsKey(setting))
+        val before = readB1Settings(listOf(setting), allowed)
+        if (before.identity != expected.identity || before.values[setting] != expected.values[setting])
+            throw DiagnosticException("Original setting changed. Read category again.")
+        if (before.values[setting] == value) return before
+        val address = LeonidaBuild.imageBase + setting.offset.toULong()
+        if (maps(before.identity.pid).none { it.start <= address && address + 4uL <= it.end && it.prot and 3 == 3 })
+            throw DiagnosticException("Setting is not mapped writable")
+        if (foreground() != before.identity || !allowed()) throw DiagnosticException("Session changed before write")
+        sendB1Setting(pipe, before.identity, setting, value, allowed)
+        Thread.sleep(500)
+        val after = readB1Settings(listOf(setting), allowed)
+        if (after.identity != before.identity || after.values[setting] != value)
+            throw DiagnosticException("Write sent but state not confirmed. Check original menu.")
+        return after
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()

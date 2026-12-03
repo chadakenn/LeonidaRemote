@@ -37,6 +37,9 @@ import java.util.UUID
 
 data class ResearchUi(
     val banner: String = "Preview data only. Demo results stay on this phone. Live commands are off.",
+    val settingsSnapshot: dev.leonidaremote.research.B1SettingsSnapshot? = null,
+    val settingsHost: String? = null,
+    val settingsMessage: String = "Select a category and read current values.",
     val b1GodStage: Int = 0,
     val b1GodMessage: String = "Turn God Mode OFF in the original menu, close it, then record OFF.",
     val b1GodValues: String = "",
@@ -200,6 +203,69 @@ class ResearchHub(
                 liveGodConsent = false
                 edit { it.copy(liveGod = null, liveGodHost = null, liveGodMessage =
                     "${e.message ?: "Communication failed"}. State unknown. Check original menu before reading again.") }
+            } finally { edit { it.copy(busy = false) } }
+        }
+    }
+
+    @Volatile private var settingsConsent = false
+    fun clearLiveSettings() {
+        settingsConsent = false
+        edit { it.copy(settingsSnapshot = null, settingsHost = null, settingsMessage = "Select a category and read current values.") }
+    }
+
+    fun readLiveSettings(category: String) {
+        if (_ui.value.busy) return
+        val settings = dev.leonidaremote.research.B1Setting.values().filter { it.category == category }
+        if (settings.isEmpty()) return
+        settingsConsent = true
+        liveSettingsOperation(settings, null, null)
+    }
+
+    fun changeLiveSetting(setting: dev.leonidaremote.research.B1Setting, value: Int) {
+        if (_ui.value.busy || !setting.accepts(value)) return
+        liveSettingsOperation(listOf(setting), setting, value)
+    }
+
+    private fun liveSettingsOperation(settings: List<dev.leonidaremote.research.B1Setting>,
+        setting: dev.leonidaremote.research.B1Setting?, value: Int?) {
+        val target = host().trim()
+        fun allowed() = settingsConsent && !simulator() && hostConfirmed() && host().trim() == target &&
+            canLiveGod() && ManagerLan.onSubnet(app, target)
+        val old = _ui.value
+        val expected = old.settingsSnapshot
+        if (!allowed() || (setting != null && (old.settingsHost != target || expected?.values?.containsKey(setting) != true))) {
+            clearLiveSettings()
+            return
+        }
+        edit { it.copy(busy = true, settingsSnapshot = null,
+            settingsMessage = if (setting == null) "Reading category…" else "Changing ${setting.label}…") }
+        scope.launch {
+            try {
+                val sample = debuggerRead {
+                    if (!allowed()) error("Console session changed")
+                    val wifi = ManagerLan.wifi(app) ?: error("Wi-Fi unavailable")
+                    SocketPipe(target, socket = wifi.network.socketFactory.createSocket()).use { pipe ->
+                        val diagnostics = MenuDiagnostics(pipe)
+                        if (setting == null) diagnostics.readB1Settings(settings, ::allowed)
+                        else {
+                            val before = requireNotNull(expected)
+                            diagnostics.changeB1Setting(before, setting, requireNotNull(value), ::allowed)
+                            // Refresh the category: original settings may interact with each other.
+                            val refreshed = diagnostics.readB1Settings(before.values.keys.toList(), ::allowed)
+                            if (refreshed.identity != before.identity || refreshed.values[setting] != value)
+                                error("Setting did not persist. Check original menu.")
+                            refreshed
+                        }
+                    }
+                }
+                if (!allowed()) error("Session changed")
+                edit { it.copy(settingsSnapshot = sample, settingsHost = target,
+                    settingsMessage = if (setting == null) "Current values read from original mod." else "${setting.label}: value confirmed. Verify gameplay on TV.") }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                settingsConsent = false
+                edit { it.copy(settingsSnapshot = null, settingsHost = null,
+                    settingsMessage = "${e.message ?: "Communication failed"}. State unknown. Check original menu; read category again.") }
             } finally { edit { it.copy(busy = false) } }
         }
     }

@@ -441,6 +441,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.busy || research.ui.value.busy || value.trim() == _ui.value.host) return
         val old = _ui.value
         research.clearLiveGod()
+        research.clearLiveSettings()
         if (old.hostConfirmed) persistConsoleSettings(old)
         startupJob?.cancel()
         startupJob = null
