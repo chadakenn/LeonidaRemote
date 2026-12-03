@@ -922,6 +922,18 @@ class MenuDiagnostics(
         return directPublish(identity,ranges,action.mailbox,action.value,0,action.label,allowed)
     }
 
+    fun executeB1QuickAnimation(animation: B1QuickAnimation,allowed: () -> Boolean): B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,B1DirectAction.STOP_ANIMATION.consumer,5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x45f0a,128,"cdf18ac1ca4c282507031148f9924513f0fe69cf96afda096cf55f9ee492dcc0"),5)
+        val table=b1SettingBytes(identity,ranges,0x62010,67*16,1)
+        val fixed=ByteArray(67*8)
+        for(i in 0 until 67) table.copyInto(fixed,i*8,i*16,i*16+8)
+        if(sha256(fixed)!="e051b585ebb4d949eedf54dd4aaad918e20e60fd60f23e1740925713420d0169")
+            throw DiagnosticException("Original quick animation table mismatch")
+        return directPublish(identity,ranges,0xc9cd8,animation.command,0,animation.label,allowed)
+    }
+
     fun executeB1DirectStudio(target: B1StudioTarget,allowed: () -> Boolean): B1DirectReceipt {
         val (identity,ranges)=directSession(allowed)
         fun checked(window: CodeWindow,protection: Int=1)=verifyDirectWindow(identity,ranges,window,protection)
