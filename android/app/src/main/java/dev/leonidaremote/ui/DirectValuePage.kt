@@ -43,7 +43,7 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
     fun run(apply:Boolean) {
         if(busy || !consent) return
         val prior=sample
-        val value=draft.toIntOrNull()
+        val value=spec.parse(draft)
         if(apply && (prior==null || value==null || !spec.accepts(value))) return
         val host=ui.host
         busy=true
@@ -59,7 +59,7 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
                         if(apply) d.changeB1DirectValue(prior!!,value!!,::allowed) else d.readB1DirectValue(spec,::allowed)
                     }
                 }
-                sample=result;draft=result.value.toString()
+                sample=result;draft=if(spec.kind==4) result.value.toString() else spec.display(result.value)
                 message=if(apply) "Original setting readback confirmed. Verify effect in game." else "Original setting read."
             } catch(e:CancellationException){throw e}
             catch(e:Exception){sample=null;message=e.message ?: "Setting request failed"}
@@ -84,15 +84,15 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
                 GhostButton((if(draft==index.toString()) "✓ " else "")+label,{draft=index.toString()},enabled=!busy && sample!=null)
             }
         } else {
-            Text("Range: ${spec.min} to ${spec.max} · Step ${spec.step}",color=Muted)
+            Text("Range: ${spec.display(spec.min)} to ${spec.display(spec.max)} · Step ${spec.display(spec.step)}",color=Muted)
             OutlinedTextField(draft,{draft=it.take(12)},label={Text("Value")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=sample!=null && !busy,colors=fieldColors())
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                GhostButton("−",{draft=((draft.toIntOrNull() ?: spec.min)-spec.step).coerceAtLeast(spec.min).toString()},enabled=sample!=null && !busy)
-                GhostButton("+",{draft=((draft.toIntOrNull() ?: spec.min)+spec.step).coerceAtMost(spec.max).toString()},enabled=sample!=null && !busy)
+                GhostButton("−",{draft=spec.display(((spec.parse(draft) ?: spec.min)-spec.step).coerceAtLeast(spec.min))},enabled=sample!=null && !busy)
+                GhostButton("+",{draft=spec.display(((spec.parse(draft) ?: spec.min)+spec.step).coerceAtMost(spec.max))},enabled=sample!=null && !busy)
             }
         }
         NeonButton(if(busy)"Working…" else "Apply",{run(true)},Modifier.fillMaxWidth(),
-            enabled=consent && !busy && ui.hostConfirmed && sample!=null && draft.toIntOrNull()?.let{spec.accepts(it)}==true)
+            enabled=consent && !busy && ui.hostConfirmed && sample!=null && spec.parse(draft)!=null)
         Text(message,color=Muted)
     }
 }
