@@ -110,13 +110,13 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.MusicNote, "Radio")
         GhostButton("Back to mods", onBack)
-        NeonButton("Play local WAV on PS5", { local = true }, Modifier.fillMaxWidth())
+        NeonButton("Play local music on PS5", { local = true }, Modifier.fillMaxWidth())
         Section("Android music · experimental") {
             Text("On PS5: Radio Menu > Custom station on the wheel. Select the AirPlay station in the car.", color = Muted)
             Text(message, color = if (found.isEmpty()) Muted else Cyan)
             NeonButton(if (searching) "Searching…" else "Find LeonidaVI", { scan++ },
                 enabled = !searching, modifier = Modifier.fillMaxWidth())
-            Text("Receiver discovery does not prove audio compatibility. Music is sent by a separate Android sender; this app does not capture audio.", color = Muted, fontSize = 12.sp)
+            Text("Receiver discovery does not prove audio compatibility. Play local files in LeonidaRemote, or use a separate Android sender for permitted playback capture.", color = Muted, fontSize = 12.sp)
             NeonButton("Open Lampan / get sender", {
                 val opened = runCatching {
                     val launch = context.packageManager.getLaunchIntentForPackage("com.egron.lampan")
