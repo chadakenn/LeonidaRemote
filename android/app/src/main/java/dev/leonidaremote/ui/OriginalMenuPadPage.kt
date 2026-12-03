@@ -171,7 +171,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                         }
                         var moves = 0
                         while (cursor.index != studioTarget.index) {
-                            check(++moves <= 160)
+                            check(++moves <= 400) { "Studio navigation limit reached" }
                             val before = cursor
                             pulse(if (cursor.index < studioTarget.index) MenuPad.DOWN else MenuPad.UP)
                             cursor = readStudio()
