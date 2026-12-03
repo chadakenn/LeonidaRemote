@@ -496,7 +496,7 @@ class MenuDiagnostics(
             val blocked = field(0x9efb0)
             val page = field(0x9f004)
             val index = field(0xba0f4)
-            if (open !in 0..1 || blocked !in 0..1 || page !in 0..181 || index !in 0..2000)
+            if (open !in 0..1 || blocked !in 0..1 || page !in 0..181 || index !in 0..3000)
                 throw DiagnosticException("Unexpected original menu state")
             return B1MenuCursor(identity, open == 1 && blocked == 0, page, index)
         }
@@ -655,6 +655,71 @@ class MenuDiagnostics(
             val name = String(raw, 0, end, Charsets.UTF_8)
             if (name.isBlank() || name.any { it.isISOControl() || it == '\uFFFD' }) null else i to name
         }.toMap()
+    }
+
+    private fun verifyAnimationCode(cursor: B1MenuCursor, ranges: List<MapRange>) {
+        for (window in listOf(
+            CodeWindow(0x18d2d, 142, "40f3987bfe9587e5f7b67dda59d8f518ce737e866f1d71734c11ac9b313a471a"),
+            CodeWindow(0x586e4, 63, "384fc890635f7484d2ac178eefffb18609a02020b0413c0404a15ed29a4471ad"),
+            CodeWindow(0x32801, 89, "f17b4b4ce507b2d420dee2ab65ff6a6be24978f6a3f617d95de8f33ff3ef83a2"),
+            CodeWindow(0x55c44, 49, "85915f1360de4c775111e632011073c18f937af1002db327ffcda6b309eda5d9"),
+            CodeWindow(0x185e6, 128, "7547a24421236029a92711cddf1765e86b6a0886c56c82849cc97c160ca5bedf")
+        )) if (sha256(b1SettingBytes(cursor.identity, ranges, window.offset, window.size, 5)) != window.sha256)
+            throw DiagnosticException("Animation menu fingerprint mismatch")
+    }
+    /** Original menu's asynchronous dictionary browser. Missing cache entries must never be activated. */
+    fun readB1AnimationBranch(parent: B1AnimationNode, child: B1AnimationNode, selected: Boolean): B1MenuCursor {
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page != 70 || parent.count <= 0 ||
+            child.id !in parent.first until parent.first+parent.count ||
+            cursor.index !in 0 until parent.count || (selected && cursor.index != child.id-parent.first))
+            throw DiagnosticException("Animation branch cursor mismatch")
+        val ranges = maps(cursor.identity.pid)
+        verifyAnimationCode(cursor, ranges)
+        fun field(offset: Int) = u32Of(b1SettingBytes(cursor.identity, ranges, offset, 4, 1))
+        if (field(0x9c14c) != parent.id || field(0x9c150) != parent.first || field(0x9c154) != parent.count ||
+            field(0x9c180) != -1) throw DiagnosticException("Original animation branch not ready")
+        if (selected) {
+            val start = field(0x9c158)
+            val count = field(0x9c15c)
+            val index = child.id-parent.first
+            if (field(0x9c160) != parent.id || start < 0 || count !in 1..64 || index !in start until start+count)
+                throw DiagnosticException("Waiting for original animation row cache")
+            val raw = b1SettingBytes(cursor.identity, ranges, 0xcbe20+(index-start)*32, 32, 1)
+            val node = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+            val label = String(raw,8,raw.copyOfRange(8,32).indexOf(0).let { if (it < 0) 24 else it },Charsets.UTF_8)
+            if (node.int != child.first || node.int != child.count || label != child.label)
+                throw DiagnosticException("Original animation node identity mismatch")
+        }
+        if (readB1MenuCursor() != cursor || field(0x9c14c) != parent.id)
+            throw DiagnosticException("Animation branch changed")
+        return cursor
+    }
+
+    fun readB1AnimationClips(dictionary: B1AnimationNode): B1ClipSnapshot {
+        require(dictionary.count == 0)
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page != 71) throw DiagnosticException("Open selected animation dictionary first")
+        val ranges = maps(cursor.identity.pid)
+        verifyAnimationCode(cursor, ranges)
+        fun field(offset: Int) = u32Of(b1SettingBytes(cursor.identity, ranges, offset, 4, 1))
+        val hash = field(0x9c268)
+        val count = field(0x9c26c)
+        if (hash != dictionary.first || field(0x9c27c) != 2 || count !in 1..256)
+            throw DiagnosticException("Original animation clip list not ready or empty")
+        val hashes = ByteBuffer.wrap(b1SettingBytes(cursor.identity, ranges, 0x9c2a0, count*4, 1)).order(ByteOrder.LITTLE_ENDIAN)
+        val names = b1SettingBytes(cursor.identity, ranges, 0xc9e20, count*32, 1)
+        val clips = (0 until count).map { i ->
+            val h = hashes.int
+            val raw = names.copyOfRange(i*32,(i+1)*32)
+            val end = raw.indexOf(0).let { if (it < 0) 32 else it }
+            val name = String(raw,0,end,Charsets.UTF_8).takeIf { it.isNotBlank() && it.none { c -> c.isISOControl() || c == '\uFFFD' } }
+                ?: "Clip 0x%08X".format(h)
+            B1AnimationClip(i+1,h,name)
+        }
+        if (cursor.index !in 0..count || readB1MenuCursor() != cursor || field(0x9c268) != hash ||
+            field(0x9c26c) != count || field(0x9c27c) != 2) throw DiagnosticException("Animation clip list changed")
+        return B1ClipSnapshot(cursor,hash,clips)
     }
 
     fun readinessSample(): HookSample {
