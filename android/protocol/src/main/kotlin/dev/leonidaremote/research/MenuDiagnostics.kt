@@ -635,6 +635,28 @@ class MenuDiagnostics(
         return cursor
     }
 
+    /** Read only the bounded vehicle-name cache populated by the original menu. */
+    fun readB1VehicleNames(): Map<Int, String> {
+        val cursor = readB1MenuCursor()
+        val ranges = maps(cursor.identity.pid)
+        fun read(offset: Int, size: Int, protection: Int = 1) =
+            b1SettingBytes(cursor.identity, ranges, offset, size, protection)
+        if (sha256(read(0x57620, 31, 5)) != "a2ec7e402a1e8be2e7f84bd742d78899e1137bc4d077131ca81545fdd3affaa1" ||
+            sha256(read(0x88fe0, 5232)) != "929799b90f41b3bc6b671a28e9219ae0280726a1182f1b5afb72884f9c8fcc67")
+            throw DiagnosticException("Vehicle cache fingerprint mismatch")
+        val flags = read(0xa9bb0, 327)
+        val names = read(0xa9d00, 327 * 28)
+        if (foreground() != cursor.identity) throw DiagnosticException("Session changed during name lookup")
+        return (0 until 327).mapNotNull { i ->
+            if (flags[i].toInt() == 0) return@mapNotNull null
+            val raw = names.copyOfRange(i * 28, (i+1) * 28)
+            val end = raw.indexOf(0)
+            if (end <= 0) return@mapNotNull null
+            val name = String(raw, 0, end, Charsets.UTF_8)
+            if (name.isBlank() || name.any { it.isISOControl() || it == '\uFFFD' }) null else i to name
+        }.toMap()
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
