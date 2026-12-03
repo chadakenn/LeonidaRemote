@@ -36,7 +36,7 @@ import dev.leonidaremote.research.categoryPage
 import dev.leonidaremote.research.categoryIndex
 import dev.leonidaremote.research.cursorProgress
 import dev.leonidaremote.research.b1StudioMoveConfirmed
-import dev.leonidaremote.research.validB1ActionRoute
+import dev.leonidaremote.research.validB1ControlRoute
 import dev.leonidaremote.research.b1MoveConfirmed
 import dev.leonidaremote.research.MenuDiagnostics
 import dev.leonidaremote.research.SocketPipe
@@ -154,7 +154,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 delay(130)
             }
             suspend fun performTarget(operation: Int) {
-                check(outfitMode || studioTarget != null || validB1ActionRoute(actionRoute) || validB1AnimationRoute(animationTarget))
+                check(outfitMode || studioTarget != null || validB1ControlRoute(actionRoute) || validB1AnimationRoute(animationTarget))
                 while (queue.tryReceive().isSuccess) {}
                 stillAllowed()
                 val pipe = withContext(Dispatchers.IO) {
@@ -380,10 +380,11 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                     }
                     val initial = read()
                     check(initial.interactive) { "Open the original Leonida menu first" }
-                    if (operation == 2) {
+                    if (operation in listOf(2,7,8)) {
                         val selected = confirm(actionRoute.last())
                         check(selected.identity == initial.identity)
-                        pulse(MenuPad.CROSS)
+                        check(if(operation==2) actionRoute.last().kind in listOf(0,2) else actionRoute.last().kind in listOf(3,4))
+                        pulse(if(operation==7) MenuPad.LEFT else if(operation==8) MenuPad.RIGHT else MenuPad.CROSS)
                         message = "Action button sent once. Verify the actual result on your TV."
                         return
                     }
@@ -439,6 +440,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
             targetRequest = 0
             clips = null
             chosenClip = null
+            wardrobe = null
             withContext(NonCancellable + Dispatchers.IO) { connection?.close() }
             while (queue.tryReceive().isSuccess) {}
             running = false
@@ -502,8 +504,12 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
             Text(actionRoute.joinToString(" / ") { it.label }, color = Cyan)
             Text("Open the original menu at its root. Navigation checks each cursor move using the pinned debugger profile. Do not use the physical controller during navigation. No game effect is assumed.", color = Muted)
             NeonButton("Navigate to action", { targetRequest = 1 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
-            NeonButton("Activate selected action", { targetRequest = 2 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
-            Text("Activate checks the exact highlighted row and sends Cross once. Use only in offline story mode.", color = Muted)
+            if(actionRoute.last().kind in listOf(0,2)) NeonButton("Activate selected control", { targetRequest = 2 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
+            else Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                GhostButton("Decrease / previous", { targetRequest=7 }, enabled=connected && targetRequest==0)
+                GhostButton("Increase / next", { targetRequest=8 }, enabled=connected && targetRequest==0)
+            }
+            Text("Every adjustment checks the exact highlighted row before sending one controller input. Use only in offline story mode.", color = Muted)
         }
         Section("Menu buttons") {
             val manualEnabled = connected && targetRequest == 0
