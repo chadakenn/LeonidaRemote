@@ -893,7 +893,7 @@ class MenuDiagnostics(
         u32Of(b1SettingBytes(identity,ranges,offset,4,1))
 
     private fun directPublish(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int,
-                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null,effect:B1Effect?=null,location:B1Location?=null): B1DirectReceipt {
+                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null,effect:B1Effect?=null,location:B1Location?=null,catalogObject:B1CatalogObject?=null): B1DirectReceipt {
         directGuard(identity,ranges,allowed)
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Previous original command still pending")
         val address=LeonidaBuild.imageBase+offset.toULong()
@@ -908,6 +908,9 @@ class MenuDiagnostics(
         } else if(location!=null) {
             require(offset==0x9f07c && value==location.kind.command)
             sendB1LocationRequest(pipe,identity,location,allowed)
+        } else if(catalogObject!=null) {
+            require(offset==0xb9e30 && value==0x100000+catalogObject.index)
+            sendB1CatalogObject(pipe,identity,catalogObject,allowed)
         } else sendB1DirectWord(pipe,identity,offset,value,allowed)
         // Never retry a one-shot command after sending it, even when readback is inconclusive.
         repeat(25) {
@@ -1590,6 +1593,94 @@ class MenuDiagnostics(
                 sendB1EntityEditorControl(pipe,identity,target,false,allowed)
             }
         }
+    }
+
+
+    /** Borrow only the original database page selector, with the visible overlay closed.
+     * Spawn only after the original loader returns the exact imported 48-byte record. */
+    fun executeB1CatalogObject(target:B1CatalogObject,allowed:()->Boolean):B1DirectReceipt {
+        require(target.valid())
+        val (identity,ranges)=directSession(allowed)
+        for(window in listOf(
+            CodeWindow(0x2a74,314,"11ca793f099b48e77ec345e25636b7d6fbae41ff73fab2d1f532437b3c2b3128"),
+            CodeWindow(0x2cf0,131,"beae92b9b6141ddd197fbfd848b8cd561114fa603cad4dc17aeb5e50d7f0423c"),
+            CodeWindow(0x2e22,327,"4713b2c8ab4fc6fc848d320c0263d6a506096bbfa4acfd4d9590a0ec1aeb85e8"),
+            CodeWindow(0x3139,40,"958a0c41ececba0a2ab2a7ccf0e7392bd287924252c366b554ee125c847906a5"),
+            CodeWindow(0x32458,26,"68f1de74530de83eb5a5aeadf484ed615772945d26cd4b4105414ca88793ea81"),
+            CodeWindow(0x3295f,24,"40c093382ff328aedb5267b3153af9aa8441b05c917d4e0f799ed92355480276"),
+            CodeWindow(0x6044,139,"0f208db85ec3c0ced5fcd4b020cc6dc5311611963ba728ca9cb7a0b573c89473"),
+            CodeWindow(0x554b9,141,"0f55c68d479dd47ca557c746ca074b3f247bc09f7647a8b25d22f4d34bb48eb2")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        fun word(offset:Int)=directWord(identity,ranges,offset)
+        fun pending()=b1SettingBytes(identity,ranges,0xba6e8,1,1)[0].toInt()!=0
+        fun idle()=listOf(0xb9e30,0xb9e34,0xba1f4,0xba1f8).all{word(it)==0}
+        fun categoryMatches()=word(0xba6e4)==2 && word(0xbb370)==103 && word(0xbb378)==13412 &&
+            b1SettingBytes(identity,ranges,0xbb3a0+target.category*32,32,1).contentEquals(target.group)
+        fun matches():Boolean {
+            if(pending() || !categoryMatches() || word(0xba6f4)!=target.category || word(0x9c13c)!=target.category) return false
+            val start=word(0xba6f8);val count=word(0xba6fc)
+            if(start !in 0..802 || count !in 1..64 || target.index !in start until start+count) return false
+            return b1SettingBytes(identity,ranges,0xba710+(target.index-start)*48,48,1).contentEquals(target.record)
+        }
+        for(field in B1ObjectField.values()) {
+            val address=LeonidaBuild.imageBase+field.offset.toULong()
+            if(ranges.none{it.start<=address && address+4uL<=it.end && it.prot and 3==3})
+                throw DiagnosticException("Object database field not writable")
+        }
+        fun put(field:B1ObjectField,value:Int) {
+            directGuard(identity,ranges,allowed)
+            sendB1ObjectField(pipe,identity,field,value,allowed)
+        }
+        if(word(0x9f004)!=0 || pending() || !idle() || word(0x9c168)!=0)
+            throw DiagnosticException("Original object database is busy")
+        var lease=0
+        try {
+            if(!matches()) {
+                if(!categoryMatches()) {
+                    if(word(0xba6e4)==-2) throw DiagnosticException("Original loader rejected object database")
+                    put(B1ObjectField.STATUS,0)
+                    lease=72
+                    put(B1ObjectField.PAGE,72)
+                    var ready=false
+                    repeat(90){
+                        if(!ready){
+                            Thread.sleep(120)
+                            directGuard(identity,ranges,allowed)
+                            if(word(0x9f004)!=72 || !idle()) throw DiagnosticException("Object database page changed")
+                            if(word(0xba6e4) in listOf(-2,-3)) throw DiagnosticException("Original loader could not load object database")
+                            ready=!pending() && categoryMatches()
+                        }
+                    }
+                    if(!ready) throw DiagnosticException("Original object categories not ready")
+                }
+                if(pending() || !idle() || !categoryMatches() || word(0x9f004)!=lease)
+                    throw DiagnosticException("Original object category changed")
+                put(B1ObjectField.CATEGORY,target.category)
+                put(B1ObjectField.CACHE_CATEGORY,-1)
+                put(B1ObjectField.CURSOR,target.index)
+                lease=73
+                put(B1ObjectField.PAGE,73)
+                var ready=false
+                repeat(90){
+                    if(!ready){
+                        Thread.sleep(120)
+                        directGuard(identity,ranges,allowed)
+                        if(word(0x9f004)!=73 || !idle() || word(0xba6f4)!=target.category)
+                            throw DiagnosticException("Object cache selection changed")
+                        ready=matches()
+                    }
+                }
+                if(!ready) throw DiagnosticException("Original object record not confirmed")
+            }
+        } finally {
+            // Restore only our page, not the user's overlay or unrelated request fields.
+            if(lease!=0 && foreground()==identity && word(0x9efb4)==0 && word(0x9f004)==lease){
+                sendB1ObjectField(pipe,identity,B1ObjectField.PAGE,0){true}
+                if(word(0x9f004)!=0) throw DiagnosticException("Object database page cleanup not confirmed")
+            }
+        }
+        return directPublish(identity,ranges,0xb9e30,0x100000+target.index,0,target.label,allowed,
+            verifyArgument={word(0x9f004)==0 && idle() && matches()},catalogObject=target)
     }
 
     fun readinessSample(): HookSample {
