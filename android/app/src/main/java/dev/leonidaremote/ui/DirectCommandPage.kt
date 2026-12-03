@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Direct original script mailbox client. No controller session or background command retries. */
 @Composable
-internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, onBack: () -> Unit) {
-    require((studio==null)!=(action==null))
+internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, onBack: () -> Unit) {
+    require(listOfNotNull(studio,action,animation).size==1)
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
     val scope=rememberCoroutineScope()
@@ -48,7 +48,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Gamepad,"Direct PS5 command")
         GhostButton("Back",{ if(busy) { authorization.set(false); consent=false } else onBack() })
-        Section(studio?.name ?: action!!.label) {
+        Section(studio?.name ?: action?.label ?: animation!!.label) {
             Text("Original game script executes the request. PBS is not required.",color=Cyan)
             Text("Requires the matching v0.4b1 loader and ps5debug on your own PS5. Close the original menu first. Command consumption is not proof that the gameplay effect succeeded.",color=Muted)
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -59,7 +59,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
                 B1StudioKind.WEAPON -> "Give weapon"
                 B1StudioKind.CHARACTER -> "Change model"
-                else -> "Execute action"
+                else -> if(animation!=null) "Play animation" else "Execute action"
             },{
                 if(!busy && consent) {
                     val host=ui.host
@@ -74,6 +74,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                                 SocketPipe(host,timeoutMs=3500,socket=wifi.network.socketFactory.createSocket()).use {
                                     val diagnostics=MenuDiagnostics(it)
                                     if(studio!=null) diagnostics.executeB1DirectStudio(studio,::allowed)
+                                    else if(animation!=null) diagnostics.executeB1QuickAnimation(animation,::allowed)
                                     else diagnostics.executeB1DirectAction(action!!,::allowed)
                                 }
                             }
