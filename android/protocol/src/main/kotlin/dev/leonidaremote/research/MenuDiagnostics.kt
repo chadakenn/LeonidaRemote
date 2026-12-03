@@ -893,7 +893,7 @@ class MenuDiagnostics(
         u32Of(b1SettingBytes(identity,ranges,offset,4,1))
 
     private fun directPublish(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int,
-                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null): B1DirectReceipt {
+                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null,effect:B1Effect?=null): B1DirectReceipt {
         directGuard(identity,ranges,allowed)
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Previous original command still pending")
         val address=LeonidaBuild.imageBase+offset.toULong()
@@ -902,7 +902,10 @@ class MenuDiagnostics(
         directGuard(identity,ranges,allowed)
         if(verifyArgument!=null && !verifyArgument()) throw DiagnosticException("Selected argument changed before command")
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Command mailbox changed")
-        sendB1DirectWord(pipe,identity,offset,value,allowed)
+        if(effect!=null) {
+            require(offset==0xb3808 && value==effect.hash)
+            sendB1Effect(pipe,identity,effect,allowed)
+        } else sendB1DirectWord(pipe,identity,offset,value,allowed)
         // Never retry a one-shot command after sending it, even when readback is inconclusive.
         repeat(25) {
             Thread.sleep(120)
@@ -1333,6 +1336,16 @@ class MenuDiagnostics(
                 verifyArgument={ directWord(identity,ranges,spec.offset)==value })
         }
         return B1DirectValueSnapshot(identity,spec,observed,receipt)
+    }
+
+    fun executeB1Effect(effect:B1Effect,allowed:()->Boolean):B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x225e,136,"5160644741c5ad65214e41c9ed335548484779f5b6ead911064de7a62f6b0c09"),5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x549a7,37,"6701c44f1c4939ff5c7c4931c1ea1d2f7b0e36d8b4996e7600ae79878d74a6d0"),5)
+        val cat=effect.category
+        val rows=verifyDirectWindow(identity,ranges,CodeWindow(cat.rva,cat.count*8,cat.sha),1)
+        if(!matchesB1Effect(effect,rows)) throw DiagnosticException("Original effect table mismatch")
+        return directPublish(identity,ranges,0xb3808,effect.hash,0,effect.label,allowed,effect=effect)
     }
 
     fun readinessSample(): HookSample {
