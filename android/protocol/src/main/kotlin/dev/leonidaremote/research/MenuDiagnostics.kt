@@ -530,6 +530,40 @@ class MenuDiagnostics(
     }
 
 
+    /** Verify the category page and static original category metadata before entering a list. */
+    fun readB1StudioCategory(target: B1StudioTarget, selected: Boolean = false): B1MenuCursor {
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page != target.kind.categoryPage ||
+            cursor.index !in 0 until (target.kind.categories + if (target.kind == B1StudioKind.CHARACTER) 1 else 0) ||
+            (selected && cursor.index != target.categoryIndex))
+            throw DiagnosticException("Original studio category cursor does not match")
+        val ranges = maps(cursor.identity.pid)
+        fun checked(window: CodeWindow, protection: Int): ByteArray {
+            val bytes = b1SettingBytes(cursor.identity, ranges, window.offset, window.size, protection)
+            if (sha256(bytes) != window.sha256) throw DiagnosticException("Studio category fingerprint mismatch")
+            return bytes
+        }
+        val code = when (target.kind) {
+            B1StudioKind.WEAPON -> CodeWindow(0x56808, 42, "bd7814d9578a292ea6b221b5e9714c87e06b85fa4f1f6f6104762212429f5031")
+            B1StudioKind.VEHICLE -> CodeWindow(0x56eac, 60, "636e5b240df8ed2f47a28f3cdce5b4216a34416bad5a4ebdc0b1e69fc3cd0398")
+            B1StudioKind.CHARACTER -> CodeWindow(0x56d94, 80, "8e2f63bde862b1d40d043a21045c0ce352782e0e90a3fa8835ac8c46c7dade7e")
+        }
+        checked(code, 5)
+        val classes = checked(when (target.kind) {
+            B1StudioKind.WEAPON -> CodeWindow(0x93480, 168, "2ea26f3044e1baabb94d9a98aa09856b7e6bbf59cc21ad65794b7cc84e8cc2c9")
+            B1StudioKind.VEHICLE -> CodeWindow(0x8bbb0, 288, "ac4dd42eb52965df9cbef3be416de1c836979e2a735bf55dfc3ec501c5aa9b74")
+            B1StudioKind.CHARACTER -> CodeWindow(0x8c690, 204, "be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96")
+        }, 1)
+        val c = ByteBuffer.wrap(classes).order(ByteOrder.LITTLE_ENDIAN)
+        val at = target.category * 12
+        val firstOffset = if (target.kind == B1StudioKind.CHARACTER) 4 else 0
+        val first = c.getShort(at+firstOffset).toInt() and 65535
+        val count = c.getShort(at+firstOffset+2).toInt() and 65535
+        if (target.index >= count || first + target.index != target.ordinal || readB1MenuCursor() != cursor)
+            throw DiagnosticException("Studio category or item identity changed")
+        return cursor
+    }
+
     /** Verify the generated category list against its original code and immutable resource tables.
      * No dynamic pointer is followed and no memory is modified. */
     fun readB1StudioSelection(target: B1StudioTarget, requireSelected: Boolean = false): B1MenuCursor {
