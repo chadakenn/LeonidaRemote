@@ -442,3 +442,12 @@ internal fun sendB1CatalogObject(pipe:BytePipe,identity:ForegroundIdentity,targe
     require(target.valid())
     writeB1Word(pipe,identity,0xb9e30,0x100000+target.index,allowed)
 }
+
+internal fun sendB1ScaleField(pipe:BytePipe,identity:ForegroundIdentity,target:B1EntitySlot,field:B1ScaleField,value:Int,allowed:()->Boolean) {
+    require(target.kind==B1EntityKind.PROP && target.identity==identity && target.matches(target.record))
+    require(when(field) {
+        B1ScaleField.PAGE -> value==0 || value==77
+        B1ScaleField.PERCENT -> value==100 || B1ScalePreview.values().any{it.percent==value}
+    })
+    writeB1Word(pipe,identity,field.offset,value,allowed)
+}
