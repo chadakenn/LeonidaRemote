@@ -529,6 +529,53 @@ class MenuDiagnostics(
         return cursor
     }
 
+
+    /** Verify the generated category list against its original code and immutable resource tables.
+     * No dynamic pointer is followed and no memory is modified. */
+    fun readB1StudioSelection(target: B1StudioTarget, requireSelected: Boolean = false): B1MenuCursor {
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page != target.kind.page)
+            throw DiagnosticException("Open the original " + target.categoryName + " item list first")
+        val ranges = maps(cursor.identity.pid)
+        val weapon = target.kind == B1StudioKind.WEAPON
+        val windows = if (weapon) listOf(
+            CodeWindow(0x541a4, 24, "c6b73e38df5e2ebe0e96a89e0d87a8e4a093b8681037b465179f1f80ec1293c3"),
+            CodeWindow(0x56b67, 68, "91535b56b76217bff946e4e7b1122ae0a55daa09d12c2a3d7ea080351a2c7d1b"),
+            CodeWindow(0x56808, 42, "bd7814d9578a292ea6b221b5e9714c87e06b85fa4f1f6f6104762212429f5031")
+        ) else listOf(
+            CodeWindow(0x54131, 16, "186bad6755801a685d41ea3c94309bcd97ff79b9e45c73bbd9bcb965473b893d"),
+            CodeWindow(0x56e5b, 76, "54785144253b4a7abc095db5feb929773686bfd7bd535e95140ac6e38312f10f"),
+            CodeWindow(0x57620, 31, "a2ec7e402a1e8be2e7f84bd742d78899e1137bc4d077131ca81545fdd3affaa1"),
+            CodeWindow(0x56eac, 60, "636e5b240df8ed2f47a28f3cdce5b4216a34416bad5a4ebdc0b1e69fc3cd0398")
+        )
+        fun checked(window: CodeWindow, protection: Int): ByteArray {
+            val bytes = b1SettingBytes(cursor.identity, ranges, window.offset, window.size, protection)
+            if (sha256(bytes) != window.sha256) throw DiagnosticException("Studio fingerprint mismatch")
+            return bytes
+        }
+        windows.forEach { checked(it, 5) }
+        val categoryAddress = if (weapon) 0xd3c24 else 0xd3c20
+        fun category() = u32Of(b1SettingBytes(cursor.identity, ranges, categoryAddress, 4, 1))
+        if (category() != target.category) throw DiagnosticException("Wrong category. Open " + target.categoryName)
+        val classes = checked(if (weapon)
+            CodeWindow(0x93480, 168, "2ea26f3044e1baabb94d9a98aa09856b7e6bbf59cc21ad65794b7cc84e8cc2c9")
+            else CodeWindow(0x8bbb0, 288, "ac4dd42eb52965df9cbef3be416de1c836979e2a735bf55dfc3ec501c5aa9b74"), 1)
+        val entries = checked(if (weapon)
+            CodeWindow(0x8a450, 3108, "c910fe29694e669b7edb3f492b3e935409b3a230cca00c83288c02b6e77f88d4")
+            else CodeWindow(0x88fe0, 5232, "929799b90f41b3bc6b671a28e9219ae0280726a1182f1b5afb72884f9c8fcc67"), 1)
+        val labels = checked(if (weapon)
+            CodeWindow(0x8d8e0, 1696, "6b167c5a1d47e1a97dbf7a2f9f5912ab484806226734e6060153aa390ae7ad8a")
+            else CodeWindow(0x8cce0, 786, "81e7fcc92033281112ac6afa4d9d1def2c776d9147bfdfb633c3f0b7a2bf6edb"), 1)
+        validateB1StudioResource(target, classes, entries, labels)
+        val c = ByteBuffer.wrap(classes).order(ByteOrder.LITTLE_ENDIAN)
+        val count = c.getShort(target.category * 12 + 2).toInt() and 65535
+        if (cursor.index !in 0 until count || (requireSelected && cursor.index != target.index))
+            throw DiagnosticException("Original studio selection does not match")
+        if (category() != target.category || readB1MenuCursor() != cursor)
+            throw DiagnosticException("Studio selection changed during verification")
+        return cursor
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
