@@ -317,3 +317,8 @@ internal fun sendB1WardrobeField(pipe: BytePipe,identity: ForegroundIdentity,fie
     })
     writeB1Word(pipe,identity,field.offset,value,allowed)
 }
+
+internal fun sendB1DirectValue(pipe:BytePipe,identity:ForegroundIdentity,spec:B1DirectValue,value:Int,allowed:()->Boolean) {
+    require(spec in B1DirectValue.all && spec.accepts(value))
+    writeB1Word(pipe,identity,spec.offset,value,allowed)
+}
