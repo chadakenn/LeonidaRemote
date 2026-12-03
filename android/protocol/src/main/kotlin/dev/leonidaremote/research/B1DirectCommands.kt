@@ -19,7 +19,7 @@ enum class B1DirectAction(val row: Int, val header: Long, val labelRva: Int, val
     FUEL(0x66170,0x210000,0x73c56,"Refill fuel & charger",0xc6230,3,vehicleActionWindow),
     UPRIGHT(0x661b0,0x270000,0x76108,"Flip upright",0xc6230,9,vehicleActionWindow),
     HEAL(0x67ca0,0x1002b0000,0x741bd,"Full heal",0xbfcf4,1,healWindow),
-    ARMOUR(0x67ce0,0x5002b0000,0x7d8bd,"Refill armour",0xbfcf4,5,healWindow),
+    ARMOUR(0x67ce0,0x5002b0000,0x7d8bd,"Refill armour",0xbfcf4,5,CodeWindow(0x80d1,168,"c7cb160fd7c7cc52004b5fcc97f4a4f8b2b7b75203999014889a893ab91da2a3")),
     ALL_WEAPONS(0x672a0,0x300290000,0x75324,"Give all weapons",0xc7454,3,ammoWindow),
     MAX_AMMO(0x67320,0x100290000,0x7614f,"Max ammo",0xc7454,1,ammoWindow),
     REFILL_CLIP(0x67360,0x200290000,0x7de3c,"Refill clip",0xc7454,2,ammoWindow),
@@ -43,6 +43,7 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
     require(identity.pid > 0 && identity.title == LeonidaBuild.TITLE && identity.appVersion == LeonidaBuild.APP_VERSION)
     val valid = B1DirectAction.values().any { it.mailbox == offset && it.value == value } ||
         when(offset) {
+            0xc9cd8 -> value in 16..82
             0x9c0f0 -> value in 0..326
             0xc7450 -> value in 1..111
             0x9f14c -> value in 0..1663
@@ -62,4 +63,76 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
     if(!allowed()) throw DiagnosticException("Authorization withdrawn before command")
     pipe.send(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array())
     status()
+}
+
+/** Original 67 quick animation entries, in the table's exact order. */
+enum class B1QuickAnimation(val label: String) {
+    P0("Techno (male)"),
+    P1("Hip hop (male)"),
+    P2("Twerk"),
+    P3("Push-ups"),
+    P4("Sit-ups"),
+    P5("Yoga"),
+    P6("Meditate"),
+    P7("Cheer"),
+    P8("Selfie"),
+    P9("Drunk (vomit)"),
+    P10("Techno (female)"),
+    P11("Techno max (male)"),
+    P12("Techno max (female)"),
+    P13("Hip hop (female)"),
+    P14("Hip hop chill (male)"),
+    P15("Hip hop cringe"),
+    P16("Latin (female)"),
+    P17("Latin (male)"),
+    P18("Rock (male)"),
+    P19("Rock (female)"),
+    P20("Rock max (male)"),
+    P21("Rock + drink"),
+    P22("Drunk dance"),
+    P23("Railing techno"),
+    P24("Pole dance (front)"),
+    P25("Pole dance (back)"),
+    P26("Pole look (loop)"),
+    P27("Pole idle (low)"),
+    P28("Pole idle (med)"),
+    P29("Pole enter"),
+    P30("Stripper idle 1"),
+    P31("Stripper idle 2"),
+    P32("Stripper walk"),
+    P33("Club dance (Jason)"),
+    P34("Club head bob (Jason)"),
+    P35("Club paired (Jason)"),
+    P36("Twerk 2"),
+    P37("Twerk (stage)"),
+    P38("Twerk (booth)"),
+    P39("Twerk (railing)"),
+    P40("Sexy hip hop"),
+    P41("Sexy hip hop max"),
+    P42("Sexy latin"),
+    P43("Sexy latin, hands up"),
+    P44("Sexy rock max"),
+    P45("Sexy techno max"),
+    P46("Sexy techno"),
+    P47("Dancer waiting A"),
+    P48("Dancer waiting B"),
+    P49("Dancer waiting C"),
+    P50("Sexy (railing)"),
+    P51("Talk (male)"),
+    P52("Talk (female)"),
+    P53("Angry (male)"),
+    P54("Angry (female)"),
+    P55("Annoyed"),
+    P56("Shocked"),
+    P57("Karen shouting"),
+    P58("Cheer (female)"),
+    P59("Smoke (railing)"),
+    P60("Drunk smoke (railing)"),
+    P61("Sunbathe"),
+    P62("Cower"),
+    P63("Music, upbeat"),
+    P64("Sleep (Jason)"),
+    P65("Sleep (Lucia)"),
+    P66("Selfie (kneel)");
+    val command: Int get() = 16 + ordinal
 }
