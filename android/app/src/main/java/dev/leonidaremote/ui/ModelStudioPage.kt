@@ -51,7 +51,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "All 327 records are selectable. Resolve names from your running console, or choose a model identifier. Experimental." else if(guard) "Select the model for future bodyguards. This does not change the player model." else "Select a character model for direct execution. Experimental; no PBS required."
+            note = if (vehicle) "All 327 records are selectable. Existing console name-cache entries can be read; uncached records use original model identifiers." else if(guard) "Select the model for future bodyguards. This does not change the player model." else "Select a character model for direct execution. Experimental; no PBS required."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -64,7 +64,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
             GhostButton("Back to mods", onBack)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)
-            if (vehicle && ui != null) GhostButton(if (resolving) "Resolving…" else "Resolve vehicle names from PS5", {
+            if (vehicle && ui != null) GhostButton(if (resolving) "Resolving…" else "Read cached vehicle names", {
                 val host = ui.host
                 resolving = true
                 scope.launch {
@@ -74,7 +74,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                         resolved = withContext(Dispatchers.IO) {
                             SocketPipe(host, timeoutMs = 4000, socket = wifi.network.socketFactory.createSocket()).use { MenuDiagnostics(it).readB1VehicleNames() }
                         }
-                        note = "Resolved ${resolved.size} runtime vehicle names. Remaining records use model identifiers."
+                        note = "Read ${resolved.size} cached vehicle names. Uncached records use model identifiers; this does not open the original menu."
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { note = e.message ?: "Name lookup failed" }
                     finally { resolving = false }
