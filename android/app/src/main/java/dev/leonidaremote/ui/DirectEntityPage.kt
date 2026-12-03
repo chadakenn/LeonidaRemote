@@ -35,13 +35,15 @@ internal fun DirectEntityPage(ui:AppUi,onBack:()->Unit) {
     var selected by remember(ui.host){mutableStateOf<B1EntitySlot?>(null)}
     var pending by remember(ui.host){mutableStateOf<B1EntityAction?>(null)}
     var nudge by remember(ui.host){mutableStateOf<B1EntityNudge?>(null)}
+    var scale by remember(ui.host){mutableStateOf<B1ScalePreview?>(null)}
     var message by remember(ui.host){mutableStateOf("Refresh to read the original tracked entity slots.")}
     val target=selected
     val action=pending
     val adjustment=nudge
-    if(target!=null && (action!=null || adjustment!=null)) {
-        DirectCommandPage(ui,entity=target,entityAction=action,entityNudge=adjustment) {
-            pending=null;nudge=null;selected=null;rows=emptyList()
+    val preview=scale
+    if(target!=null && (action!=null || adjustment!=null || preview!=null)) {
+        DirectCommandPage(ui,entity=target,entityAction=action,entityNudge=adjustment,scalePreview=preview) {
+            pending=null;nudge=null;scale=null;selected=null;rows=emptyList()
             message="Refresh after an action to avoid selecting stale records."
             authorization.set(false);consent=false
         }
@@ -110,7 +112,11 @@ internal fun DirectEntityPage(ui:AppUi,onBack:()->Unit) {
                         GhostButton(axis.label,{nudge=axis})
                     }
                 }
-                Text("Bounded position/rotation edits are experimental. Scaling and attachment editing remain unavailable.",color=Muted)
+                if(target.kind==B1EntityKind.PROP) {
+                    Text("Temporary prop scale preview",color=Cyan)
+                    B1ScalePreview.values().forEach{option->GhostButton(option.label+" · 5 seconds",{scale=option})}
+                }
+                Text("Original bounded position and rotation edits and temporary scale previews are experimental. Persistent scaling and attachment editing are not supported.",color=Muted)
             }
         }
         items(rows,key={"${it.kind.name}-${it.index}"}) { row ->
