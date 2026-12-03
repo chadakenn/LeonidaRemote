@@ -139,3 +139,20 @@ fun animationMenuRoute(root: Int): List<B1MenuStep> {
     return listOf(B1MenuStep(0,11,0x636b0,0x3f01,0x7d81f,"Animations Menu"),
         B1MenuStep(63,9+root,0x69da0+root*64,0x4601L or (root.toLong() shl 32),pointers[root],labels[root]))
 }
+
+
+/** Original wardrobe menu uses the current model's runtime-generated lists. */
+data class B1OutfitRow(val index: Int, val label: String, val button: MenuPad, val id: Int = 0)
+data class B1OutfitSnapshot(val cursor: B1MenuCursor, val identityFields: List<Int>, val rows: List<B1OutfitRow>)
+fun outfitMenuRoute(presets: Boolean = false) = listOf(
+    B1MenuStep(0,1,0x63430,0x1301,0x7aa22,"Player Model Menu"),
+    if (presets) B1MenuStep(19,2,0x642f0,0x3e01,0x79565,"Outfit presets")
+    else B1MenuStep(19,1,0x642b0,0x1601,0x7b0fa,"Outfit Changer")
+)
+val outfitCategoryNames = listOf("Hair","Face","Head & Eyes","Tops","Bottoms","Feet","Accessories","Tattoos","Body Hair","Effects")
+fun outfitRootRows(): List<B1OutfitRow> = listOf(
+    B1OutfitRow(0,"Wardrobe camera",MenuPad.CROSS),
+    B1OutfitRow(1,"Ready outfits",MenuPad.CROSS),
+    B1OutfitRow(2,"Variants of worn items",MenuPad.CROSS),
+    B1OutfitRow(3,"Body shape",MenuPad.CROSS)
+) + outfitCategoryNames.mapIndexed { i, label -> B1OutfitRow(i+4,label,MenuPad.CROSS,i) }
