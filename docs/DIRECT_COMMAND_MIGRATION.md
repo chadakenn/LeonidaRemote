@@ -5,7 +5,7 @@ Release gate: one consolidated APK, no PBS dependency, no virtual pad, no displa
 ## Current implementation
 
 - Existing ps5debug local transport and pinned PPSA38500 / 01.002.001 profile. No separate command ELF or executable injection for these mapped requests.
-- 150 typed live settings, 204 one-shot action profiles, 128 bounded numeric/choice profiles. God Mode retains its separate readback.
+- 152 typed live settings, 204 one-shot action profiles, 145 bounded numeric/choice profiles. God Mode retains its separate readback.
 - 327 vehicle records, 111 weapons, 1,664 model records, 67 quick animation presets, 70,119 searchable animation dictionaries with runtime clip enumeration and selection.
 - 12,337 garment IDs, 1,404 outfit IDs and 442 variant labels. Model-specific body and worn variant refresh and apply paths.
 - Dictionary enumeration temporarily uses an internal page selector with the overlay closed. Cleanup is attempted only while the original session still owns the request. Transport loss can prevent cleanup.
@@ -15,13 +15,15 @@ Release gate: one consolidated APK, no PBS dependency, no virtual pad, no displa
 
 ## Evidence and outstanding release gates
 
-The original static table has 229 actions, 165 toggles, 72 sliders and 90 choices (556 interactive non-submenu rows). Not every row is a unique independent gameplay feature; some are aliases, developer previews or menu appearance controls. The 482 mapped profiles plus three aliases and the existing God Mode route account for 486 of the 556 rows. They are not proof of total parity. Remaining callback-driven rows and unsupported dynamic pages require independent adapters. Exact profile fingerprints and resource counts can be checked offline, but gameplay behavior requires a compatible physical PS5. Mailbox consumption is not proof of the effect.
+The original static table has 229 actions, 165 toggles, 72 sliders and 90 choices (556 interactive non-submenu rows). Not every row is a unique independent gameplay feature; some are aliases, developer previews or menu appearance controls. The 501 mapped profiles plus three aliases and the existing God Mode route account for 505 of the 556 rows. Three typed-name rows have searchable library alternatives, not arbitrary text entry. They are not proof of total parity. Remaining callback-driven rows and unsupported dynamic pages require independent adapters. Exact profile fingerprints and resource counts can be checked offline, but gameplay behavior requires a compatible physical PS5. Mailbox consumption is not proof of the effect.
 
-Build #221 passed. Build #233 includes new vehicle-slot actions, hotkey assignments, money amount selections and the fix for nested debugger traffic during dictionary cleanup; it is not yet verified by CI at the time of this edit. Do not label those builds passed until CI reports success. Do not recommend an intermediate installation.
+Builds #221, #233, #237 and #241 passed. The latest effects studio and catalog changes are being checked by builds #250 and #251. Do not label those builds passed until CI reports success. Do not recommend an intermediate installation.
 
 Hardware acceptance: start the compatible loader and debugger without PBS, close the overlay, exercise each supported studio, verify actual effects and readback, check cancellation and restart, and test Android audio. Verify unsupported profiles fail closed. No automatic retry of one-shot actions.
 
-## Remaining static rows (original ELF audit)
+## Earlier static-row audit (before builds #237 and #241)
+
+The list below is historical: the wanted/relationship/stat/vehicle teleport rows and model persistence flags were subsequently mapped. The typed model, weapon and animation rows now have searchable library alternatives. Do not count them as unrestricted name execution.
 
 37 developer and original overlay presentation rows:
 - Preview controls: 63a50, 63a90, 63b10, 63b50, 63b90, 63c10, 63c90, 63d50, 63d90.
@@ -35,3 +37,7 @@ Hardware acceptance: start the compatible loader and debugger without PBS, close
 - Vehicle teleport selectors: 6d290, 6d350.
 
 Remaining runtime-generated pages also need adapters; the static row count does not cover those pages. Do not turn on native callbacks by writing a plain field unless the actual consumer and initialization behavior are established. Do not distribute an incomplete APK.
+
+## Effects Studio
+
+The original loader's LDT1 section 7 contains exactly 377 label keys, matching the three embedded post-processing tables (196 screen, 173 camera/grading, 8 fog/haze), with unique nonzero hashes. The Android studio imports these records from the pinned local ELF. It verifies the selected table, record and script consumer in the foreground session before publishing a typed effect request. Build #250 includes tests for exact wire encoding and wrong-record rejection. The original clear-effect action remains separate. Object spooner navigation must not redirect into animation; bodyguard model selection is not equivalent to changing the player model. These dynamic paths remain outstanding. Hardware execution has not been verified.
