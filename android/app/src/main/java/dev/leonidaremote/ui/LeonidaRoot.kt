@@ -426,6 +426,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
             StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
+            StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -445,6 +446,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
 
         NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
+        NeonButton("Object Studio", { studio = StudioPage.OBJECTS }, Modifier.fillMaxWidth())
         NeonButton("Effects Studio", { studio = StudioPage.EFFECTS }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
