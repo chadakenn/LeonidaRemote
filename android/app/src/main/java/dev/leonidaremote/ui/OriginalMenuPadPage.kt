@@ -108,6 +108,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
     val queue = remember(ui.host) { Channel<MenuPad>(capacity = 1) }
     var wardrobe by remember(ui.host) { mutableStateOf<B1OutfitSnapshot?>(null) }
     var wardrobeRow by remember(ui.host) { mutableStateOf(0) }
+    var wardrobeOffset by remember(ui.host) { mutableStateOf(0) }
     var targetRequest by remember(ui.host) { mutableStateOf(0) }
     var clips by remember(ui.host, animationTarget) { mutableStateOf<B1ClipSnapshot?>(null) }
     var chosenClip by remember(ui.host, animationTarget) { mutableStateOf<B1AnimationClip?>(null) }
@@ -205,9 +206,10 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                                     check(cursor.identity==identity && cursor.page==step.submenu)
                                 }
                                 wardrobe=snapshot()
+                                wardrobeOffset=0
                                 message="Wardrobe loaded"
                             }
-                            5 -> { wardrobe=snapshot(); message="Wardrobe list loaded" }
+                            5 -> { wardrobe=snapshot(); wardrobeOffset=0; message="Wardrobe list loaded" }
                             6,7,8 -> {
                                 val prior=wardrobe ?: error("Refresh wardrobe first")
                                 val row=prior.rows.singleOrNull { it.index==wardrobeRow } ?: error("Select a wardrobe row first")
@@ -219,10 +221,11 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                                 }
                                 moveTo(checked(),row.index) { checked() }
                                 check(checked().index==row.index)
+                                check(operation==6 || row.button==MenuPad.RIGHT) { "This wardrobe row is not adjustable" }
                                 pulse(if(operation==7) MenuPad.LEFT else if(operation==8) MenuPad.RIGHT else row.button)
                                 wardrobe=null
                                 message="Input sent. Verify on TV and refresh the current list."
-                                try { wardrobe=snapshot() } catch (_: DiagnosticException) {}
+                                try { wardrobe=snapshot(); if(wardrobe?.cursor?.page!=prior.cursor.page) wardrobeOffset=0 } catch (_: DiagnosticException) {}
                             }
                             else -> error("Unsupported wardrobe operation")
                         }
@@ -464,11 +467,21 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
             GhostButton("Refresh current wardrobe", { targetRequest=5 }, enabled=connected && targetRequest==0)
             wardrobe?.let { list ->
                 Text("Page ${list.cursor.page} · ${list.rows.size} items")
-                list.rows.forEach { row ->
-                    GhostButton(row.label, { wardrobeRow=row.index; targetRequest=6 }, enabled=connected && targetRequest==0)
+                list.rows.drop(wardrobeOffset).take(40).forEach { row ->
+                    if(row.button==MenuPad.RIGHT) {
+                        Text(row.label)
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            GhostButton("−", { wardrobeRow=row.index; targetRequest=7 }, enabled=connected && targetRequest==0)
+                            GhostButton("+", { wardrobeRow=row.index; targetRequest=8 }, enabled=connected && targetRequest==0)
+                        }
+                    } else GhostButton(row.label, { wardrobeRow=row.index; targetRequest=6 }, enabled=connected && targetRequest==0)
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    if(wardrobeOffset>0) GhostButton("Previous", { wardrobeOffset=(wardrobeOffset-40).coerceAtLeast(0) })
+                    if(wardrobeOffset+40<list.rows.size) GhostButton("Next", { wardrobeOffset+=40 })
                 }
             }
-            Text("Use the original controller below for variants, body shape, and returning to the previous menu.")
+            Text("Use the original controller below to return to the previous menu or access original outfit presets.")
         }
         if (animationTarget.isNotEmpty()) Section("Animation playback · Experimental") {
             Text(animationTarget.joinToString(" / ") { it.label }, color = Cyan)
