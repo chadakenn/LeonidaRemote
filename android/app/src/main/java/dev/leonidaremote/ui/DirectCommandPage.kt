@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Direct original script mailbox client. No controller session or background command retries. */
 @Composable
-internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, onBack: () -> Unit) {
-    require(listOfNotNull(studio,action,animation,wardrobe,effect,prop).size==1)
+internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, location:B1Location?=null, onBack: () -> Unit) {
+    require(listOfNotNull(studio,action,animation,wardrobe,effect,prop,location).size==1)
     require(!guard || studio?.kind in listOf(B1StudioKind.CHARACTER,B1StudioKind.WEAPON))
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
@@ -49,7 +49,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Gamepad,"Direct PS5 command")
         GhostButton("Back",{ if(busy) { authorization.set(false); consent=false } else onBack() })
-        Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop!!.label) {
+        Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop?.label ?: location!!.label) {
             Text("Original game script executes the request. PBS is not required.",color=Cyan)
             Text("Requires the matching v0.4b1 loader and ps5debug on your own PS5. Close the original menu first. Command consumption is not proof that the gameplay effect succeeded.",color=Muted)
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -60,7 +60,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
                 B1StudioKind.WEAPON -> if(guard) "Give weapon to guards" else "Give weapon"
                 B1StudioKind.CHARACTER -> if(guard) "Configure future bodyguards" else "Change model"
-                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null) "Spawn object" else "Execute action"
+                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null) "Spawn object" else if(location!=null) "Teleport" else "Execute action"
             },{
                 if(!busy && consent) {
                     val host=ui.host
@@ -83,6 +83,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                                     else if(wardrobe!=null) diagnostics.executeB1DirectWardrobe(wardrobe,::allowed)
                                     else if(effect!=null) diagnostics.executeB1Effect(effect,::allowed)
                                     else if(prop!=null) diagnostics.executeB1FavoriteObject(prop,::allowed)
+                                    else if(location!=null) diagnostics.executeB1Location(location,::allowed)
                                     else diagnostics.executeB1DirectAction(action!!,::allowed)
                                 }
                             }
