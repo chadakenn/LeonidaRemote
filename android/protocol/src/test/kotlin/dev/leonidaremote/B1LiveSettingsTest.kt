@@ -12,9 +12,9 @@ class B1LiveSettingsTest {
 
     @Test fun fixedUniqueAllowlistAndRanges() {
         val settings = B1Setting.values()
-        assertEquals(137, settings.size)
-        assertEquals(137, settings.map { it.offset }.distinct().size)
-        assertEquals(137, settings.map { it.row }.distinct().size)
+        assertEquals(146, settings.size)
+        assertEquals(146, settings.map { it.offset }.distinct().size)
+        assertEquals(146, settings.map { it.row }.distinct().size)
         assertTrue(settings.groupBy { it.category }.values.all { it.size <= 6 })
         assertTrue(B1Setting.VEHICLEGODMODE.matchesDescriptor(0x66270, 2))
         assertFalse(B1Setting.VEHICLEGODMODE.matchesDescriptor(0x67b60, 2))
