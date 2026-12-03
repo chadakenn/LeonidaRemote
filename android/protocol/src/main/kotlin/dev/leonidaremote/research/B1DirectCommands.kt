@@ -403,3 +403,12 @@ internal fun sendB1Effect(pipe:BytePipe,identity:ForegroundIdentity,effect:B1Eff
     require(effect.index in 0 until effect.category.count && effect.hash!=0 && effect.hash!=1)
     writeB1Word(pipe,identity,0xb3808,effect.hash,allowed)
 }
+
+internal fun sendB1LocationField(pipe:BytePipe,identity:ForegroundIdentity,target:B1Location,field:B1LocationField,allowed:()->Boolean) {
+    require(target.valid())
+    writeB1Word(pipe,identity,field.offset,target.word(field),allowed)
+}
+internal fun sendB1LocationRequest(pipe:BytePipe,identity:ForegroundIdentity,target:B1Location,allowed:()->Boolean) {
+    require(target.valid())
+    writeB1Word(pipe,identity,0x9f07c,target.kind.command,allowed)
+}
