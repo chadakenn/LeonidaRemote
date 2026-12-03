@@ -11,19 +11,20 @@ class B1DirectValuesTest {
     private val ok=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(DebugCommands.WIRE_SUCCESS).array()
 
     @Test fun descriptorBoundsAndWireEncoding() {
-        assertEquals(100,B1DirectValue.all.size)
+        assertEquals(106,B1DirectValue.all.size)
         for(spec in B1DirectValue.all) {
             val base=LeonidaBuild.imageBase
             val descriptor=ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN)
-                .putLong(spec.kind.toLong()).putLong((base+spec.labelRva.toULong()).toLong())
+                .putLong(spec.header).putLong((base+spec.labelRva.toULong()).toLong())
                 .putLong((base+spec.offset.toULong()).toLong()).putInt(spec.min).putInt(spec.max)
                 .putLong(if(spec.kind==3)spec.step.toLong() else 0L)
                 .putLong(if(spec.kind==4)(base+0x65000uL).toLong() else 0L).putLong(0).putLong(0).array()
             assertTrue(spec.label,validB1DirectValueDescriptor(spec,descriptor))
-            assertSame(spec,B1DirectValue.forDescriptor(spec.row,spec.kind.toLong(),spec.labelRva))
-            assertNull(B1DirectValue.forDescriptor(spec.row,spec.kind.toLong()+256,spec.labelRva))
+            assertSame(spec,B1DirectValue.forDescriptor(spec.row,spec.header,spec.labelRva))
+            assertNull(B1DirectValue.forDescriptor(spec.row,spec.header+256,spec.labelRva))
             descriptor[24]=(descriptor[24].toInt() xor 1).toByte()
             assertFalse(validB1DirectValueDescriptor(spec,descriptor))
+            assertEquals(spec.min,spec.parse(if(spec.kind==4) spec.min.toString() else spec.display(spec.min)))
             assertFalse(spec.accepts(spec.min-1))
             assertFalse(spec.accepts(spec.max+1))
             if(spec.step>1) assertFalse(spec.accepts(spec.min+1))
