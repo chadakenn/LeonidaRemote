@@ -18,12 +18,19 @@ import java.io.File
 @Composable
 internal fun DirectObjectPage(ui:AppUi,file:File?,onBack:()->Unit) {
     var data by remember(file) { mutableStateOf<List<B1FavoriteObject>>(emptyList()) }
-    var message by remember(file) { mutableStateOf("Reading original favorite objects…") }
+    var catalog by remember(file) { mutableStateOf<List<B1ObjectCategory>>(emptyList()) }
+    var message by remember(file) { mutableStateOf("Reading original object libraries…") }
+    var all by remember { mutableStateOf(true) }
+    var category by remember { mutableStateOf<Int?>(null) }
+    var offset by remember { mutableIntStateOf(0) }
+    var catalogTarget by remember { mutableStateOf<B1CatalogObject?>(null) }
     var selected by remember { mutableStateOf<B1FavoriteObject?>(null) }
     var action by remember { mutableStateOf<B1DirectAction?>(null) }
     var query by remember { mutableStateOf("") }
     val target=selected
     val command=action
+    val original=catalogTarget
+    if(original!=null){DirectCommandPage(ui,catalogObject=original){catalogTarget=null};return}
     if(target!=null) {
         DirectCommandPage(ui,prop=target) { selected=null }
         return
@@ -37,7 +44,8 @@ internal fun DirectObjectPage(ui:AppUi,file:File?,onBack:()->Unit) {
             data=withContext(Dispatchers.IO) {
                 requireNotNull(file) {"Import the original release ZIP first"}.inputStream().use { B1ObjectLibrary.importElf(it) }
             }
-            message="${data.size} original favorite objects"
+            catalog=withContext(Dispatchers.IO) { requireNotNull(file).inputStream().use { B1ObjectCatalog.importElf(it) } }
+            message="${catalog.sumOf{it.entries.size}} original objects · ${data.size} favorites"
         } catch(e:CancellationException) { throw e }
         catch(e:Exception) { message=e.message ?: "Object library import failed" }
     }
@@ -45,17 +53,35 @@ internal fun DirectObjectPage(ui:AppUi,file:File?,onBack:()->Unit) {
     val rows=remember(data,query) {
         data.filter { it.label.contains(query.trim(),true) }
     }
+    val catalogRows=remember(catalog,category,query){
+        catalog.filter{category==null || it.index==category}.flatMap{it.entries}.filter{it.label.contains(query.trim(),true)}
+    }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView,"Object Studio")
             GhostButton("Back",onBack)
             Text(message,color=Cyan)
-            Text("Favorite-object spawning only. The full entity database and object editing are not mapped yet.",color=Muted)
+            Text("Choose any original catalog object. The game-side loader must return the same record before spawning. Experimental.",color=Muted)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                FilterChip(all,{all=true;offset=0},{Text("All objects")})
+                FilterChip(!all,{all=false;offset=0},{Text("Favorites")})
+            }
+            if(all && category!=null) GhostButton("All categories",{category=null;offset=0})
             GhostButton("Delete last object",{action=B1DirectAction.DELETE_LAST_OBJECT})
             GhostButton("Delete all objects",{action=B1DirectAction.DELETE_ALL_OBJECTS})
-            OutlinedTextField(query,{query=it.take(160)},label={Text("Search favorite objects")},modifier=Modifier.fillMaxWidth(),singleLine=true,colors=fieldColors())
-            Text("${rows.size} matches",color=Muted)
+            OutlinedTextField(query,{query=it.take(160);offset=0},label={Text("Search objects")},modifier=Modifier.fillMaxWidth(),singleLine=true,colors=fieldColors())
+            Text("${if(all) catalogRows.size else rows.size} matches",color=Muted)
         }
-        items(rows,key={it.index}) { prop -> GhostButton(prop.label,{selected=prop}) }
+        if(all && category==null && query.isBlank()) {
+            items(catalog,key={"category-${it.index}"}) { group -> GhostButton(group.label,{category=group.index;offset=0}) }
+        } else if(all) {
+            items(catalogRows.drop(offset).take(60),key={"${it.category}-${it.index}"}) { prop -> GhostButton(prop.label,{catalogTarget=prop}) }
+            item {
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    if(offset>0) GhostButton("Previous",{offset=(offset-60).coerceAtLeast(0)})
+                    if(offset+60<catalogRows.size) GhostButton("Next",{offset+=60})
+                }
+            }
+        } else items(rows,key={it.index}) { prop -> GhostButton(prop.label,{selected=prop}) }
     }
 }
