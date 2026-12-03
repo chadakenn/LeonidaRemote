@@ -426,6 +426,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui) { studio = StudioPage.NONE }
             StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
             StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
+            StudioPage.OUTFITS -> OriginalMenuPadPage(ui, outfitMode = true) { studio = StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -444,6 +445,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
         NeonButton("Original menu controller", { originalPad = true }, Modifier.fillMaxWidth())
+        NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))
