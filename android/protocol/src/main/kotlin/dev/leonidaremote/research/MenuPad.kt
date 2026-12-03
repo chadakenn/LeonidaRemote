@@ -47,7 +47,7 @@ fun b1MoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1MenuSte
 
 /** A pinned studio item uses a category-local menu index, never a native invocation ID. */
 enum class B1StudioKind(val page: Int, val categories: Int, val entries: Int) {
-    WEAPON(48, 14, 111), VEHICLE(39, 24, 327)
+    WEAPON(48, 14, 111), VEHICLE(39, 24, 327), CHARACTER(18, 17, 1664)
 }
 data class B1StudioTarget(val kind: B1StudioKind, val category: Int, val index: Int,
     val ordinal: Int, val name: String, val categoryName: String) {
@@ -67,6 +67,7 @@ fun b1StudioMoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1S
 
 
 internal fun validateB1StudioResource(target: B1StudioTarget, classes: ByteArray, entries: ByteArray, labels: ByteArray) {
+    require(target.kind != B1StudioKind.CHARACTER)
     val weapon = target.kind == B1StudioKind.WEAPON
     val stride = if (weapon) 28 else 16
     require(classes.size == target.kind.categories * 12 && entries.size == target.kind.entries * stride)
