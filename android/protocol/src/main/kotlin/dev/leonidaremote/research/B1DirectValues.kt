@@ -79,7 +79,49 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6f440|7ca7d|d1288|4|0|2|1|29d32|6|61b1281e525c9a995c80d4aea45e82e23ea29bdd5eef973fce6bf1a0daefe024|Stance|Off~Crouch~Action mode
 6f500|7a0d5|d127c|4|0|4|1|2aace|7|b576e531b6f634cd59c05c47bb76aa327f727aebd384930c650a9cfd74dda1eb|Noise (?)|Off~Silent~25 %~50 %~75 %
 6f660|79be7|d1274|4|0|2|1|2b736|7|a87ce0d92f48ae7e55a77f1b8dd862aeff12d118116870cbf8c17fc8c83594b2|Walk on|Off~Water~Air (R1 up, L1 down)
-6fae0|77235|d37b0|4|0|11|1|2de2f|6|4c0ec1bb8c2f358ce1ab692983d4ce130d6599816381cb86c4cfa7e81afc5992|Disguise|Bike ramp~Bowling ramp~Shipping container~Giant tyre~Hay bale~Dumpster~Sofa~Piano~Portable toilet~Coffin~Shopping cart~Dinghy"""
+6fae0|77235|d37b0|4|0|11|1|2de2f|6|4c0ec1bb8c2f358ce1ab692983d4ce130d6599816381cb86c4cfa7e81afc5992|Disguise|Bike ramp~Bowling ramp~Shipping container~Giant tyre~Hay bale~Dumpster~Sofa~Piano~Portable toilet~Coffin~Shopping cart~Dinghy
+64330|7d394|d1298|4|0|3|1|2ad2e|7|63b0f2dd413688a0fa20f6ff5dbce17d0219e7b60e7a09d7b59414108b4a1a08|Random outfit every (saved!)|Off~5 s~10 s~30 s
+64d00|7d3bf|d04c0|4|0|8|1|1a981|6|da6a8b0014a4a8e8bc6cd6e5564d31f3208524ece0c49a857cec87e38097cbb1|Snap line colour|White~Red~Green~Blue~Yellow~Pink~Cyan~Orange~Black
+64d40|74c24|9ca64|4|0|8|1|1a9c3|6|f7f71911644c741803b81e03b524dd3ed0764153db1c84286d6f4756040e4316|Box colour|White~Red~Green~Blue~Yellow~Pink~Cyan~Orange~Black
+64d80|760b3|d04c4|4|0|8|1|1ac63|6|e322c6220a8bc40b9dc2ff13bd9c9b3bf283b4f86099577573e0cbcab68773b2|Skeleton colour|White~Red~Green~Blue~Yellow~Pink~Cyan~Orange~Black
+64dc0|770bc|9ca70|3|1|6|1|48766|7|20706bea65f0a457e58abe8e50608604bfebec13ee61625b89dcb3efb307bb4c|Line thickness (px)|
+67070|79065|9c984|3|1|10|1|d7f2|7|32870fab263eb340e062df79a8832f543620ac58636d26a5f38b9a607d76d91e|Rainbow speed|
+675a0|765eb|c3eec|4|0|28|1|1296d|7|52eec14a16f1f4f617036179787764dee0bafd1066a89c869cfc70236fbacc7a|Explosive bullets|Off~Grenade~Sticky bomb~Molotov~Big fire~Hi-octane~Car~Plane~Petrol pump~Train~Tanker~Truck~Helicopter~Boat~Rocket~Torpedo~Dynamite~Dynamite stack~Lightning~Firework~Gas canister~Lantern~Smoke~Tear gas~Steam~Flame jet~Water jet~Extinguisher~Bird crap
+676a0|79073|d1484|4|0|5|1|4b700|7|7be5090736f3915ded17b264c181ae37a5ffad11acd106490253f1368137d05b|Bullet type|Off~Rocket~Grenade~Flare~Stun~Spear
+678e0|7d8ad|c7808|4|0|9|1|1353d|6|f6e35d929dc9f5b736486cdfff36ed4e5ab2ab598baef7a40a68e33916f3878d|Shoot peds|Off~Person~Dog~Cat~Pig~Chicken~Alligator~Flamingo~Pelican~Deer
+67f60|79617|d1254|4|0|4|1|2a897|6|7d5f0dcc43712964c1eb18e7e8902766b67877e6516c1ad148f4f777f55dbdff|Wet clothes up to (% of body)|Off~25~50~75~100
+68420|79640|9c94c|3|10|500|10|41922|7|eee00f7f1644f426f047c277d2d4d4bc5ac8a83b2277b97b24aba43ead3dffbf|Possess radius (m)|
+69650|7dea2|9cb40|4|0|1|1|3130d|6|05da6734a04b9957658e4b8ce1d263ff70cc827d0e12560b7be5702c4200df6c|Hotkeys (R3 + button)|On~Off
+6aab0|75d6f|d1d68|4|0|3|1|4e256|7|8cf705b55518837d722daec1b036bbc4f8c182e42e9c19759e0dfafb1c822711|Walk me to waypoint|Off~Walk~Run~Wander
+6ac70|7def1|c2fc0|4|0|3|1|ccde|6|9574c3c8457d9a1ac664b6e416e631c0c1287a404924bd71278e36efebfafd3e|Ped chaos|Off~Riot~Aggressive~Purge
+6adf0|7c398|d16cc|4|0|2|1|4c0f4|7|0950aafb433b01496af9609e481c5dde8c8dc87026cb6fac108b799fa554a6e8|Waypoint blasts|Off~Visible~Invisible
+6b670|7cf17|d1b78|4|0|7|1|4ca16|7|e6d9da7bb5d6cdd6fb99d90dbcc871d54038a831940011c119dccc1dc0b35a25|Light aura|Off~White~Red~Blue~Green~Rainbow~Strobe~Police
+6b6b0|7c3a8|9cae0|3|1|30|1|4cba3|7|848ab68fd50f7dc68089ac017114720be62021f128dfbc7a7197e54e56d31f75|Aura range m|
+6bd30|79ad2|d13f8|4|0|5|1|2bc5a|6|90fbecddf79b9d75f11fc3d1eff58fbbb08c455fec0d3096f4a60fa200368fe7|Car weapons (hold R3, red aim lines)|Off~MG~Grenade~Rocket~Flare~Bombs (aircraft)
+6beb0|77194|d1408|4|0|4|1|2bc72|6|d7ac227374804e41e431ca23003899382e53dbea189b3936d990825a97465ebf|R1 stunt (hold R1)|Off~Wheelie~Stoppie~Two wheels L~Two wheels R
+6c4a0|73d70|d148c|4|0|13|1|492eb|6|7e20fd10c797e98ae2bd1dc57c736d50735b53a236b4f2d03716733ec5c7b549|Gun mode|Off~Delete~Force~Revive~Repair~Info~Grapple~Paint~Open doors~Duplicate~Objects~Magnet~Tether~Speed (aim)
+6c4e0|74244|d14c0|3|0|49|1|4bd98|7|7e29a9968a935a5820f2d2768bed6a0de0cbc5324d00aaae561cd55e68c25585|Objects: prop # (0 random)|
+6c560|7cf41|d1490|4|0|2|1|49365|6|78759aeef18da9b52ea2e9c98ec6edc35d383f57fa6e783ed61dce9b96bb9ab5|Slow-mo aim|Off~While aiming~While shooting
+6c6e0|75d9a|d14c4|4|0|7|1|4a168|6|d53dc84e46aac89ba1b7ee8666502c463a77dcf3d1fbe1e625121a7837309530|Laser colour|Red~Green~Blue~White~Yellow~Pink~Cyan~Orange
+6c760|771a7|d14b0|4|0|11|1|4af35|7|6f8e79c081decf471ee470fd8dc2d19c2769ea52168b18cde2035a48e4a88ecf|Impact FX|Off~Firework~Flashbang~RPG blast~Sparks~Electric~Embers~Blood burst~Glass~Dust~Sand~Water
+6c8c0|771b1|9cae8|3|5|200|5|51480|6|1907a6004818de7115db80b133305b709e45d88c5b998cd0390c2aa4122decc5|Top-down height (m)|
+6c980|758b2|9caf4|3|2|30|1|51c1c|6|48a5a27a3013f2a09204de77f9b0920561f1ea0bced58f0b71a7a6cedab7c9b3|Orbit distance (m, no collision)|
+6c9c0|7624b|9caf0|3|-90|90|5|51c03|7|5e30d824488a93d27f3bd1dfaf58cf4c74b9dc11d8aff1baabcf48c02d08e02b|Orbit speed (deg/s)|
+6ca00|74d5d|d1b74|4|0|2|1|4cbcf|7|96fd6fbc3f07e443d06bd1e322acfce7692f13f5d03a3459b73417e13b7f44d6|Camera shake|Off~Hand~Drunk
+6cbc0|77c63|d31e4|4|0|4|1|48c7d|7|9973f2583bfd8a116ae4deae7b91e1d0606619a428d532cc8bf11f9684a67d30|One-shot on|Head~Right hand~Left hand~Right foot~Body
+6cc00|7625f|d1b88|4|0|15|1|4c4f3|7|1dc5ac8d08d398ae5e8f3bb669a83403e594c1e56fcad4835b93b1e141b66994|Looped body FX|Off~Fire~Lightning~Smoke~Sparks~Flare~Sparkler~Bonfire~Steam~Snow~Fireflies~Butterflies~Bees~Embers~Fountain~Leaves
+6cc40|747ac|d1b84|4|0|15|1|4c5dc|6|ec805725aa5834cc4ca44b397443be02445408513a22160a400f8ecd88df3cb7|Car wheel trail|Off~Fire~Lightning~Smoke~Sparks~Flare~Sparkler~Bonfire~Steam~Snow~Fireflies~Butterflies~Bees~Embers~Fountain~Leaves
+6cd90|7373d|d31f0|4|0|4|1|48e7d|7|ab5ee5ce5a520de37a8e0fa5abe10dc9eac9214fe4d2fb8cd82d98c67818df8b|Face dict|Lucia mood (26)~Jason mood (29)~Lucia layer (35)~Lucia 1-shot (13)~Jason 1-shot (12)
+6cdd0|7cf5b|9cacc|3|1|35|1|48e6e|7|002d9185e01a2bd3cf8ea4028fba78709ae0de34ddfd9ab9c077f12a99b21eca|Face clip #|
+6cf50|771de|9cad0|3|0|13|1|49108|7|1f3bac3b8b5da159936282a3eff9b59a81a2f5dbfe88f95636dd7ea178c7ce97|Pain sound type|
+6dc10|79701|9c148|3|4|30|2|6dd6|6|16a39e6363a3aa31b6e4c1550f20e7e37be3a4c85825ee0f738905290559adb6|Rain max count|
+6f880|7b295|d31e8|4|0|2|1|48df4|7|c1d71889b0ac87856ab59257f3369bebcc920c5c30647b3530cf2cf3e2a0f771|One-shot target|Me~Last aimed~My vehicle
+6f940|7df6c|d1b90|4|0|15|1|4c67c|7|e195a00fb68be6b9982ab7d6000612d094facd1437eec1fa2fba6249e75a344d|Looped on last aimed|Off~Fire~Lightning~Smoke~Sparks~Flare~Sparkler~Bonfire~Steam~Snow~Fireflies~Butterflies~Bees~Embers~Fountain~Leaves
+6f980|7ca9f|d1b8c|4|0|15|1|4c74b|7|5c443886c6900a08f43dd176d9efc4a5fe829e68c119cd596aad6414edd237b3|Looped on my vehicle|Off~Fire~Lightning~Smoke~Sparks~Flare~Sparkler~Bonfire~Steam~Snow~Fireflies~Butterflies~Bees~Embers~Fountain~Leaves
+6f9c0|7482e|d3214|4|0|6|1|4c4d1|6|842fa337d800b7a7d4986004d0449e360234cc3657bad42d3289d385487d0d0b|Loop colour|Natural~Red~Green~Blue~Purple~Gold~Rainbow
+6fbf0|75437|d3218|4|0|2|1|29446|7|07c3cda97c25eb9c1130e97ee6186e1f01943af28ec875978e519028b0ecf2fb|Model|Cartel~Armored SWAT~Security
+6fc30|796bc|9cad4|3|1|6|1|29121|6|ef4f1f844c65635074b0fe477ba4e84bd381efc0a7d9fed5aea0d9726227b440|Count|
+6fc70|77c0b|9cb00|4|0|6|1|2e5fa|7|88ba2885b2f34495ff6ccdbd4cb08c204586d27161f2a1655702dacdefdc0b53|Weapon|None~Girardi ES9~AdB PD-90~Fortune & Son Moreland 850~Duke 556~Kozlov KZ-59~AdB M350"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int)
