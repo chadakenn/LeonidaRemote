@@ -1756,10 +1756,12 @@ class MenuDiagnostics(
         } finally {
             // If the transport breaks, report failure; do not assert that restoration succeeded.
             if(leased){
-                if(foreground()!=identity || word(0x9efb4)!=0 || !selected() || word(0x9f004)!=77)
+                if(foreground()!=identity || word(0x9efb4)!=0 || !selected() || word(0x9f004) !in listOf(0,77))
                     throw DiagnosticException("Scale cleanup not confirmed; close original editor and restart game if needed")
-                sendB1ScaleField(pipe,identity,target,B1ScaleField.PERCENT,100){true}
-                sendB1ScaleField(pipe,identity,target,B1ScaleField.PAGE,0){true}
+                if(word(0x9f004)==77) {
+                    sendB1ScaleField(pipe,identity,target,B1ScaleField.PERCENT,100){true}
+                    sendB1ScaleField(pipe,identity,target,B1ScaleField.PAGE,0){true}
+                }
                 var restored=false
                 repeat(25){
                     if(!restored){
@@ -1772,6 +1774,22 @@ class MenuDiagnostics(
                     sendB1EntityEditorControl(pipe,identity,target,false){true}
             }
         }
+    }
+
+    /** Set the original wheel toggle directly; does not select a station or claim receiver availability. */
+    fun configureB1RadioWheel(setting:B1RadioWheel,allowed:()->Boolean):B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x579f1,30,"0f60d4ba3ce95517f5872bd4509714ef3a14522023f9613d09d7f78b000de37a"),5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x16c40,313,"63aebd307ae3ac33663469b8a013916c305885d86d998126f3f3baa7b1a902b2"),5)
+        val address=LeonidaBuild.imageBase+0xc8874uL
+        if(ranges.none{it.start<=address && address+4uL<=it.end && it.prot and 3==3})
+            throw DiagnosticException("Original radio field not writable")
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,0xc8874) !in 0..1) throw DiagnosticException("Unexpected original radio state")
+        sendB1RadioWheel(pipe,identity,setting,allowed)
+        directGuard(identity,ranges,allowed)
+        return B1DirectReceipt(setting.label,if(directWord(identity,ranges,0xc8874)==setting.value)
+            B1DirectOutcome.CONSUMED else B1DirectOutcome.UNCONFIRMED)
     }
 
     fun readinessSample(): HookSample {
