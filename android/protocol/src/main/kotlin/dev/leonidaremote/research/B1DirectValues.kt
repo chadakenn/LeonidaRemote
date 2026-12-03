@@ -143,7 +143,7 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6a9b0|77c12|d3244|4|0|2|1|4f09d|7|9b6da90a0eacaf331c37e7c76e8c1c50f020663fd758f0107e711955226cd92f|Chauffeur to waypoint|Safe~Fast~Reckless|80e003a0004"""
     }
 }
-data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int)
+data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int,val receipt:B1DirectReceipt?=null)
 
 internal fun validB1DirectValueDescriptor(spec:B1DirectValue,bytes:ByteArray):Boolean {
     if(bytes.size!=64) return false
