@@ -22,6 +22,12 @@ import dev.leonidaremote.ManagerLan
 import dev.leonidaremote.research.MenuPad
 import dev.leonidaremote.research.B1MenuStep
 import dev.leonidaremote.research.B1MenuCursor
+import dev.leonidaremote.research.B1AnimationNode
+import dev.leonidaremote.research.B1AnimationClip
+import dev.leonidaremote.research.B1ClipSnapshot
+import dev.leonidaremote.research.DiagnosticException
+import dev.leonidaremote.research.validB1AnimationRoute
+import dev.leonidaremote.research.animationMenuRoute
 import dev.leonidaremote.research.B1StudioTarget
 import dev.leonidaremote.research.categoryRoute
 import dev.leonidaremote.research.categoryPage
@@ -89,7 +95,7 @@ private class MenuPadConnection(network: Network, host: String) {
 }
 
 @Composable
-internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), studioTarget: B1StudioTarget? = null, onBack: () -> Unit) {
+internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), studioTarget: B1StudioTarget? = null, animationTarget: List<B1AnimationNode> = emptyList(), onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var consent by remember(ui.host) { mutableStateOf(false) }
@@ -99,6 +105,8 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
     var message by remember(ui.host) { mutableStateOf("Start your separately installed PBS controller first.") }
     val queue = remember(ui.host) { Channel<MenuPad>(capacity = 1) }
     var targetRequest by remember(ui.host) { mutableStateOf(0) }
+    var clips by remember(ui.host, animationTarget) { mutableStateOf<B1ClipSnapshot?>(null) }
+    var chosenClip by remember(ui.host, animationTarget) { mutableStateOf<B1AnimationClip?>(null) }
     val currentUi by rememberUpdatedState(ui)
     val currentRequested by rememberUpdatedState(requested)
     val currentConsent by rememberUpdatedState(consent)
@@ -141,7 +149,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 delay(130)
             }
             suspend fun performTarget(operation: Int) {
-                check(studioTarget != null || validB1ActionRoute(actionRoute))
+                check(studioTarget != null || validB1ActionRoute(actionRoute) || validB1AnimationRoute(animationTarget))
                 while (queue.tryReceive().isSuccess) {}
                 stillAllowed()
                 val pipe = withContext(Dispatchers.IO) {
@@ -158,6 +166,85 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                         stillAllowed()
                         withContext(Dispatchers.IO) { session.send(null) }
                         return withContext(Dispatchers.IO) { diagnostics.confirmB1MenuSelection(step) }
+                    }
+                    if (animationTarget.isNotEmpty()) {
+                        check(validB1AnimationRoute(animationTarget))
+                        val dictionary = animationTarget.last()
+                        val initial = read()
+                        val identity = initial.identity
+                        suspend fun <T> awaitOriginal(block: () -> T): T {
+                            var failure: DiagnosticException? = null
+                            repeat(25) {
+                                stillAllowed()
+                                withContext(Dispatchers.IO) { session.send(null) }
+                                try { return withContext(Dispatchers.IO) { block() } }
+                                catch (e: DiagnosticException) { failure = e }
+                                delay(200)
+                            }
+                            throw failure ?: error("Original animation list did not become ready")
+                        }
+                        suspend fun clipList(): B1ClipSnapshot =
+                            awaitOriginal { diagnostics.readB1AnimationClips(dictionary) }.also {
+                                check(it.cursor.identity == identity) { "Foreground session changed" }
+                            }
+                        suspend fun moveTo(start: B1MenuCursor, index: Int, observe: suspend () -> B1MenuCursor): B1MenuCursor {
+                            var cursor = start
+                            var moves = 0
+                            while (cursor.index != index) {
+                                stillAllowed()
+                                check(++moves <= 2600) { "Animation navigation limit reached" }
+                                val before = cursor
+                                pulse(if (before.index < index) MenuPad.DOWN else MenuPad.UP)
+                                cursor = observe()
+                                check(cursorProgress(before,cursor,before.page,index)) { "Unexpected animation cursor movement" }
+                            }
+                            return cursor
+                        }
+                        if (operation == 3) {
+                            val chosen = chosenClip ?: error("Choose a clip first")
+                            val previous = clips ?: error("Load the clip list first")
+                            var current = clipList()
+                            check(current.cursor.identity == previous.cursor.identity && current.clips == previous.clips)
+                            moveTo(current.cursor,chosen.index) {
+                                current = clipList()
+                                check(current.clips == previous.clips) { "Animation clips changed" }
+                                current.cursor
+                            }
+                            current = clipList()
+                            check(current.clips == previous.clips && current.cursor.index == chosen.index)
+                            pulse(MenuPad.CROSS)
+                            message = "Play input sent once for " + chosen.name + ". Verify on TV."
+                            return
+                        }
+                        clips = null
+                        chosenClip = null
+                        var cursor = initial
+                        if (cursor.page != 71) {
+                            val route = animationMenuRoute(animationTarget.first().id)
+                            val start = route.indexOfFirst { it.page == cursor.page }
+                            check(cursor.interactive && start >= 0) { "Open the original main menu first" }
+                            for (step in route.drop(start)) {
+                                check(cursor.page == step.page && cursor.identity == identity)
+                                cursor = moveTo(cursor,step.index) { read() }
+                                check(confirm(step).identity == identity)
+                                pulse(MenuPad.CROSS)
+                                cursor = read()
+                                check(cursor.page == step.submenu && cursor.identity == identity)
+                            }
+                            for ((parent, child) in animationTarget.zipWithNext()) {
+                                suspend fun branch(selected: Boolean = false): B1MenuCursor =
+                                    awaitOriginal { diagnostics.readB1AnimationBranch(parent,child,selected) }.also {
+                                        check(it.identity == identity)
+                                    }
+                                cursor = branch()
+                                cursor = moveTo(cursor,child.id-parent.first) { branch() }
+                                check(branch(true).index == cursor.index)
+                                pulse(MenuPad.CROSS)
+                            }
+                        }
+                        clips = clipList()
+                        message = "Loaded " + (clips?.clips?.size ?: 0) + " playable clips from the PS5."
+                        return
                     }
                     if (studioTarget != null) {
                         suspend fun readStudio(selected: Boolean = false): B1MenuCursor {
@@ -286,6 +373,8 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
         finally {
             connected = false
             targetRequest = 0
+            clips = null
+            chosenClip = null
             withContext(NonCancellable + Dispatchers.IO) { connection?.close() }
             while (queue.tryReceive().isSuccess) {}
             running = false
@@ -307,6 +396,15 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 requested = !running
             }, enabled = running || (consent && ui.hostConfirmed))
             GhostButton("PBS setup and compatibility", { openExternal(context, "https://github.com/seregonwar/PBS-Payload") })
+        }
+        if (animationTarget.isNotEmpty()) Section("Animation playback · Experimental") {
+            Text(animationTarget.joinToString(" / ") { it.label }, color = Cyan)
+            Text("Open the original menu at its root and load the actual clip list from your PS5. Long lists may take time to navigate.", color = Muted)
+            NeonButton("Load playable clips", { targetRequest = 1 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
+            clips?.clips?.forEach { clip ->
+                GhostButton((if (chosenClip == clip) "✓ " else "") + clip.name, { chosenClip = clip }, enabled = connected && targetRequest == 0)
+            }
+            NeonButton("Play selected clip", { targetRequest = 3 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0 && chosenClip != null)
         }
         if (studioTarget != null) Section("Studio selection · Experimental") {
             Text(studioTarget.categoryName + " / " + studioTarget.name, color = Cyan)
