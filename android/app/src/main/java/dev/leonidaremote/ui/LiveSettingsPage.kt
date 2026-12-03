@@ -41,7 +41,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
         PageHeading(Icons.Outlined.Settings, "Live controls")
         GhostButton("Back", onBack, enabled = !research.busy)
         if (initialSetting != null) Text("Selected: ${initialSetting.label}", color = Cyan)
-        Text("24 original settings · v0.4b1 · Experimental", color = Cyan)
+        Text("${B1Setting.values().size} original settings · v0.4b1 · Experimental", color = Cyan)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(confirmed, { confirmed = it; if (!it) model.research.clearLiveSettings() },
                 enabled = ui.hostConfirmed && !research.busy)
