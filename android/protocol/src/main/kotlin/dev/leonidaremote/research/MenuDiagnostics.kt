@@ -1348,6 +1348,21 @@ class MenuDiagnostics(
         return directPublish(identity,ranges,0xb3808,effect.hash,0,effect.label,allowed,effect=effect)
     }
 
+    fun executeB1FavoriteObject(target:B1FavoriteObject,allowed:()->Boolean):B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        for(window in listOf(
+            CodeWindow(0x567e0,40,"17f9fe1ca33c828bfdd8e7f2c0fd9fd2c0383c44f9e1323bb781d8b7c734dcad"),
+            CodeWindow(0x54960,16,"fbb2ce59f20f25ba06c48ee6e4ffb887b40186c34b89aa76eb56c950a987ae76"),
+            CodeWindow(0x2a01,48,"46f1545042967e086e99226b6abd7063dd4c311f8c331df03617f080d2f8c648"),
+            CodeWindow(0x3e1f,48,"99c9a8227406a7c7e30ec2c31d392e85f7fe5fe5563f36282905287f709fd67a")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        val rows=verifyDirectWindow(identity,ranges,CodeWindow(B1ObjectLibrary.TABLE,B1ObjectLibrary.COUNT*16,B1ObjectLibrary.TABLE_SHA),1)
+        val labels=verifyDirectWindow(identity,ranges,CodeWindow(B1ObjectLibrary.LABELS,583,B1ObjectLibrary.LABELS_SHA),1)
+        if(!B1ObjectLibrary.matches(target,rows,labels)) throw DiagnosticException("Original favorite object mismatch")
+        return directPublish(identity,ranges,0xb9e34,target.index+1,0,target.label,allowed,
+            verifyArgument={directWord(identity,ranges,0xb9e30)==0})
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
