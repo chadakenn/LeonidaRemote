@@ -253,6 +253,9 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
             0x9cd54,0xbfc74,0xbfea0,0x9f07c -> B1DirectValue.all.any { it.triggerMailbox==offset && it.trigger==value }
             0xc9cd8 -> value in 16..82 || value in 0x1000..0x10ff
             0xb9e34 -> value in 1..B1ObjectLibrary.COUNT
+            0xc2154 -> value in 1..111
+            0x9c928 -> value in 0..1663
+            0x9c92c -> value==6
             0x9c0f0 -> value in 0..326
             0xc7450 -> value in 1..111
             0x9f14c -> value in 0..1663
