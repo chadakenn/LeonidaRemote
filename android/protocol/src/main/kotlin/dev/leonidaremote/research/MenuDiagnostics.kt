@@ -1093,13 +1093,12 @@ class MenuDiagnostics(
             // Only release a selector we still own, even if UI authorization was withdrawn.
             fun ownsDictionary()=foreground()==identity && field(0x9efb4)==0 && field(0x9c268)==dictionary
             if(attemptedLease && ownsDictionary() && field(0x9f004)==71) {
-                val cleanupAllowed={ ownsDictionary() && field(0x9f004)==71 }
-                sendB1DictionaryField(pipe,identity,B1DictionaryField.HIDDEN_PAGE,0,cleanupAllowed)
+                // Ownership was checked above. Never issue nested debugger requests inside a write handshake.
+                sendB1DictionaryField(pipe,identity,B1DictionaryField.HIDDEN_PAGE,0) { true }
                 if(field(0x9f004)!=0) throw DiagnosticException("Dictionary page cleanup not confirmed")
             }
             if(stagedState && ownsDictionary() && field(0x9f004)==0 && field(0x9c27c)==1) {
-                val cleanupAllowed={ ownsDictionary() && field(0x9f004)==0 && field(0x9c27c)==1 }
-                sendB1DictionaryField(pipe,identity,B1DictionaryField.STATE,0,cleanupAllowed)
+                sendB1DictionaryField(pipe,identity,B1DictionaryField.STATE,0) { true }
                 if(field(0x9c27c)!=0) throw DiagnosticException("Pending dictionary cleanup not confirmed")
             }
         }
