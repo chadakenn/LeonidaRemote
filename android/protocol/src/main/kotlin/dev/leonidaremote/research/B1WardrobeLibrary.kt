@@ -12,7 +12,7 @@ class B1WardrobeEntry internal constructor(val kind: B1WardrobeKind, val hash: I
     val identifier: String get() = "%08X".format(hash)
 }
 
-class B1WardrobeLibrary private constructor(val garments: List<B1WardrobeEntry>, val outfits: List<B1WardrobeEntry>) {
+class B1WardrobeLibrary private constructor(val garments: List<B1WardrobeEntry>, val outfits: List<B1WardrobeEntry>, val variantNames: Map<Int,String>) {
     companion object {
         fun importElf(stream: InputStream): B1WardrobeLibrary {
             val (bytes, layout) = DisplayProfiles.read(stream)
@@ -51,8 +51,28 @@ class B1WardrobeLibrary private constructor(val garments: List<B1WardrobeEntry>,
                 require(result.size==expected)
                 return result
             }
+            val variantFirst=b.getInt(start+20+8*8)
+            val variantPages=b.getInt(start+24+8*8)
+            require(variantFirst>0 && variantPages>0 && variantFirst+variantPages<=size/512)
+            val variants=linkedMapOf<Int,String>()
+            for(i in variantFirst until variantFirst+variantPages) {
+                val end=start+(i+1)*512
+                var p=start+i*512
+                val count=b.getShort(p).toInt() and 65535
+                p+=2
+                repeat(count) {
+                    require(p+4<end)
+                    val id=b.getInt(p);p+=4
+                    val stop=(p until end).firstOrNull { bytes[it]==0.toByte() } ?: error("Unterminated variant label")
+                    val label=String(bytes,p,stop-p,Charsets.UTF_8).replace("&amp;","&")
+                    require(id!=0 && variants.put(id,label)==null)
+                    p=stop+1
+                }
+                require((p until end).all { bytes[it]==0.toByte() })
+            }
+            require(variants.size==442)
             return B1WardrobeLibrary(section(B1WardrobeKind.GARMENT,0,12337),
-                section(B1WardrobeKind.OUTFIT,1,1404))
+                section(B1WardrobeKind.OUTFIT,1,1404),variants)
         }
     }
 }
