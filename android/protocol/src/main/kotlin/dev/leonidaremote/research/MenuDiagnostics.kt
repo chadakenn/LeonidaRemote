@@ -1106,6 +1106,178 @@ class MenuDiagnostics(
         return directPublish(identity,ranges,0xc9cd8,0x1000+clip.index,0,clip.label,allowed)
     }
 
+
+    private fun wardrobeIdle(identity: ForegroundIdentity,ranges: List<MapRange>): Boolean =
+        listOf(0x9f178,0x9f1b8,0x9f1bc,0x9f1c0,0x9f190,0x9f0f0,0x9f0c0,0x9f148)
+            .all { directWord(identity,ranges,it)==0 }
+
+    private fun wardrobeActorMarker(identity: ForegroundIdentity,ranges: List<MapRange>): List<Int> {
+        val bytes=ByteBuffer.wrap(b1SettingBytes(identity,ranges,0x9f108,16,1)).order(ByteOrder.LITTLE_ENDIAN)
+        return List(4) { bytes.int }
+    }
+
+    private fun wardrobeField(identity: ForegroundIdentity,ranges: List<MapRange>,field: B1WardrobeField,value: Int,allowed: () -> Boolean) {
+        directGuard(identity,ranges,allowed)
+        val address=LeonidaBuild.imageBase+field.offset.toULong()
+        if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+            throw DiagnosticException("Original wardrobe field not writable")
+        sendB1WardrobeField(pipe,identity,field,value,allowed)
+    }
+
+    private fun refreshWardrobe(identity: ForegroundIdentity,ranges: List<MapRange>,field: B1WardrobeField,allowed: () -> Boolean) {
+        require(field==B1WardrobeField.REFRESH_BODY || field==B1WardrobeField.REFRESH_WORN)
+        directGuard(identity,ranges,allowed)
+        if(!wardrobeIdle(identity,ranges) || directWord(identity,ranges,field.offset)!=0)
+            throw DiagnosticException("Wardrobe or model request is busy")
+        val before=directWord(identity,ranges,0x9eff4)
+        wardrobeField(identity,ranges,field,1,allowed)
+        repeat(65) {
+            Thread.sleep(100)
+            directGuard(identity,ranges,allowed)
+            if(directWord(identity,ranges,field.offset)==0 && directWord(identity,ranges,0x9eff4)!=before) return
+        }
+        throw DiagnosticException("Original wardrobe refresh not confirmed")
+    }
+
+    private fun verifyBodyProfile(identity: ForegroundIdentity,ranges: List<MapRange>) {
+        for(window in listOf(
+            CodeWindow(0x1d59d,103,"b32c782a4612402079df40287224672938602f33d6362d1415f5c1529b9e3cca"),
+            CodeWindow(0x1d68c,1017,"6a3673b92e069f8d76b09f21b0cfd6e67fd81fc1351b4f60f1ba305407b35b49"),
+            CodeWindow(0x1dc35,31,"4ff72ca8bd5cfefd0fec3e914595941fbd5caee6bf9eecf1d814464727b3503f")
+        )) verifyDirectWindow(identity,ranges,window,5)
+    }
+
+    private fun readBodySnapshot(identity: ForegroundIdentity,ranges: List<MapRange>): B1BodySnapshot {
+        val actor=wardrobeActorMarker(identity,ranges)
+        fun ints(offset: Int,count: Int): List<Int> {
+            val buffer=ByteBuffer.wrap(b1SettingBytes(identity,ranges,offset,count*4,1)).order(ByteOrder.LITTLE_ENDIAN)
+            return List(count) { buffer.int }
+        }
+        val keys=ByteBuffer.wrap(verifyDirectWindow(identity,ranges,
+            CodeWindow(0x88f40,156,"d15d45bedebbc077ca3e7d6b2d2122b172d76b9868d9a4ec7921f4212a82e8c2"),1)).order(ByteOrder.LITTLE_ENDIAN)
+        val table=ByteBuffer.wrap(verifyDirectWindow(identity,ranges,
+            CodeWindow(0x83440,10300,"386f6c619dfd93a6962e7f4cefeab9f91a8fce06140fb2c100507c431fe558cf"),1)).order(ByteOrder.LITTLE_ENDIAN)
+        val names=verifyDirectWindow(identity,ranges,
+            CodeWindow(0x85c80,8085,"c9caff6bd4173213e439a2fea42b9e0dcd20917fddc137a3353768c1180cc53d"),1)
+        val counts=ints(0xa5a90,39)
+        val selected=ints(0xa5950,39)
+        val hashes=ints(0xa5b30,39*32)
+        val categories=(0 until 39).mapNotNull { i ->
+            val count=counts[i]
+            require(count in 0..32)
+            if(count<=1) null else {
+                val key=keys.getInt(i*4)
+                val row=(0 until 515).lastOrNull { table.getInt(it*20)==key }
+                    ?: throw DiagnosticException("Original body label missing")
+                val at=table.getInt(row*20+8)
+                require(at in names.indices)
+                val end=(at until names.size).firstOrNull { names[it]==0.toByte() } ?: error("Body label is not terminated")
+                val name=String(names,at,end-at,Charsets.UTF_8).replace("&amp;","&")
+                val options=(0 until count).map { j -> B1BodyOption(i,j,hashes[i*32+j]) }
+                require(options.all { it.hash!=0 })
+                B1BodyCategory(i,name,selected[i]-(if(i==0) 1 else 0),options)
+            }
+        }
+        if(foreground()!=identity || actor!=wardrobeActorMarker(identity,ranges) ||
+            counts!=ints(0xa5a90,39) || hashes!=ints(0xa5b30,39*32) ||
+            selected!=ints(0xa5950,39)) throw DiagnosticException("Body options changed during read")
+        return B1BodySnapshot(identity,actor,categories)
+    }
+
+    fun refreshB1BodyOptions(allowed: () -> Boolean): B1BodySnapshot {
+        val (identity,ranges)=directSession(allowed)
+        verifyBodyProfile(identity,ranges)
+        refreshWardrobe(identity,ranges,B1WardrobeField.REFRESH_BODY,allowed)
+        return readBodySnapshot(identity,ranges)
+    }
+
+    private fun publishWardrobeVariant(identity: ForegroundIdentity,ranges: List<MapRange>,item: Int,variant: Int,
+                                       label: String,allowed: () -> Boolean): B1DirectReceipt {
+        require(item!=0 && variant!=0)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x1c961,120,"77695da1d71b2fb25402fea01c3b261e64acad86926c39488ac02bc1bbd923e3"),5)
+        directGuard(identity,ranges,allowed)
+        if(!wardrobeIdle(identity,ranges)) throw DiagnosticException("Wardrobe is busy")
+        // Original script stages variant first and publishes the item last.
+        wardrobeField(identity,ranges,B1WardrobeField.VARIANT,variant,allowed)
+        if(directWord(identity,ranges,0x9f1c0)!=variant || directWord(identity,ranges,0x9f1b8)!=0 ||
+            directWord(identity,ranges,0x9f1bc)!=0) throw DiagnosticException("Wardrobe argument changed before publish")
+        wardrobeField(identity,ranges,B1WardrobeField.ITEM,item,allowed)
+        repeat(40) {
+            Thread.sleep(120)
+            if(!allowed() || foreground()!=identity) return B1DirectReceipt(label,B1DirectOutcome.UNCONFIRMED)
+            if(directWord(identity,ranges,0x9f1b8)==0) return B1DirectReceipt(label,B1DirectOutcome.CONSUMED)
+        }
+        return B1DirectReceipt(label,B1DirectOutcome.UNCONFIRMED)
+    }
+
+    fun applyB1BodyOption(expected: B1BodySnapshot,option: B1BodyOption,allowed: () -> Boolean): B1DirectReceipt {
+        require(expected.categories.any { option in it.options })
+        val (identity,ranges)=directSession(allowed)
+        require(identity==expected.identity)
+        verifyBodyProfile(identity,ranges)
+        refreshWardrobe(identity,ranges,B1WardrobeField.REFRESH_BODY,allowed)
+        val fresh=readBodySnapshot(identity,ranges)
+        if(fresh.actor!=expected.actor || fresh.categories.none { option in it.options })
+            throw DiagnosticException("Current model options changed. Refresh before applying.")
+        return publishWardrobeVariant(identity,ranges,option.hash,0x44e21c90,
+            fresh.categories.first { option in it.options }.label,allowed)
+    }
+
+    private fun verifyWornProfile(identity: ForegroundIdentity,ranges: List<MapRange>) {
+        for(window in listOf(
+            CodeWindow(0x1d051,127,"c19b4923a893613638015074b1864f3d25d41747a69792bf4e0d34289b25248f"),
+            CodeWindow(0x1e144,35,"c095015f4c919f4d73e48898cfc2c9da947338906cfe16878ea49c0e5acb8c53"),
+            CodeWindow(0x1d537,124,"4db7c223904b5ab346820ddbdf717ddf7ae87bafa4b0edbf4e17f926dad15da8")
+        )) verifyDirectWindow(identity,ranges,window,5)
+    }
+
+    private fun readWornSnapshot(identity: ForegroundIdentity,ranges: List<MapRange>): B1WornSnapshot {
+        val actor=wardrobeActorMarker(identity,ranges)
+        val count=directWord(identity,ranges,0x9f718)
+        require(count in 0..24)
+        if(count==0) return B1WornSnapshot(identity,actor,emptyList())
+        val raw=b1SettingBytes(identity,ranges,0x9f7e0,count*40,1)
+        val table=ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        val labels=b1SettingBytes(identity,ranges,0xa10b0,count*96,1)
+        val items=(0 until count).map { i ->
+            val at=i*40
+            val id=table.getInt(at)
+            val n=table.getInt(at+36)
+            require(id!=0 && n in 2..8)
+            val variants=(0 until n).map { j -> table.getInt(at+4+j*4) }
+            val start=i*96
+            val end=(start until start+96).firstOrNull { labels[it]==0.toByte() } ?: start+96
+            val label=String(labels,start,end-start,Charsets.UTF_8).takeIf { it.isNotBlank() && it.none { c -> c.isISOControl() } }
+                ?: "Garment 0x%08X".format(id)
+            B1WornVariant(id,label,variants)
+        }
+        if(foreground()!=identity || wardrobeActorMarker(identity,ranges)!=actor ||
+            directWord(identity,ranges,0x9f718)!=count ||
+            !raw.contentEquals(b1SettingBytes(identity,ranges,0x9f7e0,count*40,1)))
+            throw DiagnosticException("Worn variant list changed")
+        return B1WornSnapshot(identity,actor,items)
+    }
+
+    fun refreshB1WornOptions(allowed: () -> Boolean): B1WornSnapshot {
+        val (identity,ranges)=directSession(allowed)
+        verifyWornProfile(identity,ranges)
+        refreshWardrobe(identity,ranges,B1WardrobeField.REFRESH_WORN,allowed)
+        return readWornSnapshot(identity,ranges)
+    }
+
+    fun applyB1WornVariant(expected: B1WornSnapshot,garment: Int,variant: Int,allowed: () -> Boolean): B1DirectReceipt {
+        require(expected.garments.any { it.garment==garment && variant in it.variants })
+        val (identity,ranges)=directSession(allowed)
+        require(identity==expected.identity)
+        verifyWornProfile(identity,ranges)
+        refreshWardrobe(identity,ranges,B1WardrobeField.REFRESH_WORN,allowed)
+        val fresh=readWornSnapshot(identity,ranges)
+        val item=fresh.garments.singleOrNull { it.garment==garment && variant in it.variants }
+            ?: throw DiagnosticException("Garment variant no longer available")
+        if(fresh.actor!=expected.actor) throw DiagnosticException("Character context changed")
+        return publishWardrobeVariant(identity,ranges,garment,variant,item.label,allowed)
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
