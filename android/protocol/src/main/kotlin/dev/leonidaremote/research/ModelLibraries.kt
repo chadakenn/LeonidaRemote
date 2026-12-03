@@ -4,7 +4,7 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-data class VehicleClass(val name: String, val count: Int, val names: List<String>)
+data class VehicleClass(val name: String, val count: Int, val names: List<String>, val targets: List<B1StudioTarget> = emptyList())
 data class ModelLibraries(val characters: List<String>, val vehicles: List<VehicleClass>)
 
 /** Display only. Verify the pinned release before interpreting its resource tables. */
@@ -54,11 +54,12 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         val count = b.getShort(at+2).toInt() and 65535
         require(start == cursor && count > 0 && start + count <= 327)
         cursor += count
-        val labels = (start until start+count).mapNotNull { j ->
+        val categoryName = textAt(b.getInt(at+4))
+        val targets = (start until start+count).mapNotNull { j ->
             val offset = b.getShort(menu + 0x89fe0 + j*16+14).toInt() and 65535
-            if (offset == 0) null else textAt(offset)
+            if (offset == 0) null else B1StudioTarget(B1StudioKind.VEHICLE, i, j-start, j, textAt(offset), categoryName)
         }
-        VehicleClass(textAt(b.getInt(at+4)), count, labels)
+        VehicleClass(categoryName, count, targets.map { it.name }, targets)
     }
     require(cursor == 327)
     return ModelLibraries(names.toList(), vehicles)
