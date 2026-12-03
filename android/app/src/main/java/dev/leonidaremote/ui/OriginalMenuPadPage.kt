@@ -22,6 +22,8 @@ import dev.leonidaremote.ManagerLan
 import dev.leonidaremote.research.MenuPad
 import dev.leonidaremote.research.B1MenuStep
 import dev.leonidaremote.research.B1MenuCursor
+import dev.leonidaremote.research.validB1ActionRoute
+import dev.leonidaremote.research.b1MoveConfirmed
 import dev.leonidaremote.research.MenuDiagnostics
 import dev.leonidaremote.research.SocketPipe
 import dev.leonidaremote.research.menuPadPacket
@@ -133,7 +135,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 delay(130)
             }
             suspend fun performTarget(operation: Int) {
-                check(actionRoute.isNotEmpty() && actionRoute.last().kind == 0)
+                check(validB1ActionRoute(actionRoute))
                 while (queue.tryReceive().isSuccess) {}
                 stillAllowed()
                 val pipe = withContext(Dispatchers.IO) {
@@ -169,12 +171,10 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                         check(cursor.interactive && cursor.identity == initial.identity && cursor.page == step.page)
                         while (cursor.index != step.index) {
                             check(++moves <= 160 && kotlin.math.abs(cursor.index - step.index) <= 160) { "Navigation limit reached" }
-                            val prior = cursor.index
-                            pulse(if (prior < step.index) MenuPad.DOWN else MenuPad.UP)
+                            val prior = cursor
+                            pulse(if (prior.index < step.index) MenuPad.DOWN else MenuPad.UP)
                             cursor = read()
-                            check(cursor.interactive && cursor.identity == initial.identity && cursor.page == step.page &&
-                                (if (prior < step.index) cursor.index in (prior + 1)..step.index
-                                 else cursor.index in step.index until prior)) { "Unexpected cursor movement; no action sent" }
+                            check(b1MoveConfirmed(prior, cursor, step)) { "Unexpected cursor movement; no action sent" }
                         }
                         cursor = confirm(step)
                         check(cursor.identity == initial.identity)
@@ -221,7 +221,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Gamepad, "Original menu controller")
-        GhostButton("Back to mods", { if (running) requested = false else onBack() })
+        GhostButton("Back", { if (running) requested = false else onBack() })
         Section("Optional PBS controller") {
             Text("Operates the original TV menu using controller input, not direct native action commands. Requires a separately running compatible PBS payload on port 7520. No automatic deployment.", color = Muted)
             Row(verticalAlignment = Alignment.CenterVertically) {
