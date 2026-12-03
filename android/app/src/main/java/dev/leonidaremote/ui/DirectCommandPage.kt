@@ -24,11 +24,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Direct original script mailbox client. No controller session or background command retries. */
 @Composable
-internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, location:B1Location?=null, spawnPed:Boolean=false, entity:B1EntitySlot?=null, entityAction:B1EntityAction?=null, entityNudge:B1EntityNudge?=null,catalogObject:B1CatalogObject?=null, onBack: () -> Unit) {
+internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, location:B1Location?=null, spawnPed:Boolean=false, entity:B1EntitySlot?=null, entityAction:B1EntityAction?=null, entityNudge:B1EntityNudge?=null,catalogObject:B1CatalogObject?=null, scalePreview:B1ScalePreview?=null, onBack: () -> Unit) {
     require(listOfNotNull(studio,action,animation,wardrobe,effect,prop,location,entity,catalogObject).size==1)
     require(!guard || studio?.kind in listOf(B1StudioKind.CHARACTER,B1StudioKind.WEAPON))
     require(!spawnPed || !guard && studio?.kind==B1StudioKind.CHARACTER)
-    require(if(entity==null) entityAction==null && entityNudge==null else listOfNotNull(entityAction,entityNudge).size==1)
+    require(if(entity==null) entityAction==null && entityNudge==null && scalePreview==null else listOfNotNull(entityAction,entityNudge,scalePreview).size==1)
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
     val scope=rememberCoroutineScope()
@@ -53,6 +53,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
         GhostButton("Back",{ if(busy) { authorization.set(false); consent=false } else onBack() })
         Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop?.label ?: location?.label ?: catalogObject?.label ?: entity!!.label) {
             Text("Original game script executes the request. PBS is not required.",color=Cyan)
+            if(scalePreview!=null) Text("Temporary five-second prop preview. The original editor restores its model data. Not a persistent scale change; keep your connection active.",color=Muted)
             Text("Requires the matching v0.4b1 loader and ps5debug on your own PS5. Close the original menu first. Command consumption is not proof that the gameplay effect succeeded.",color=Muted)
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(consent,{ consent=it; authorization.set(it) },enabled=!busy)
@@ -62,7 +63,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
                 B1StudioKind.WEAPON -> if(guard) "Give weapon to guards" else "Give weapon"
                 B1StudioKind.CHARACTER -> if(guard) "Configure future bodyguards" else if(spawnPed) "Spawn character in world" else "Change model"
-                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null || catalogObject!=null) "Spawn object" else if(location!=null) "Teleport" else if(entityAction!=null) entityAction.label else if(entityNudge!=null) entityNudge.label else "Execute action"
+                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null || catalogObject!=null) "Spawn object" else if(location!=null) "Teleport" else if(entityAction!=null) entityAction.label else if(entityNudge!=null) entityNudge.label else if(scalePreview!=null) scalePreview.label else "Execute action"
             },{
                 if(!busy && consent) {
                     val host=ui.host
@@ -88,6 +89,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                                     else if(prop!=null) diagnostics.executeB1FavoriteObject(prop,::allowed)
                                     else if(catalogObject!=null) diagnostics.executeB1CatalogObject(catalogObject,::allowed)
                                     else if(location!=null) diagnostics.executeB1Location(location,::allowed)
+                                    else if(entity!=null && scalePreview!=null) diagnostics.previewB1PropScale(entity,scalePreview,::allowed)
                                     else if(entity!=null && entityNudge!=null) diagnostics.executeB1EntityNudge(entity,entityNudge,::allowed)
                                     else if(entity!=null) diagnostics.executeB1EntityAction(entity,requireNotNull(entityAction),::allowed)
                                     else diagnostics.executeB1DirectAction(action!!,::allowed)
@@ -95,7 +97,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                             }
                             message=if(receipt==null) "Guard model configuration read back successfully. Spawn guards separately; the player model is unchanged."
                             else if(receipt.outcome==B1DirectOutcome.CONSUMED)
-                                "Original game script consumed the request. Verify the result in game."
+                                if(scalePreview!=null) "Temporary scale preview ended; original restoration state confirmed." else "Original game script consumed the request. Verify the result in game."
                             else "Request sent, but consumption not confirmed. Check the game; no automatic retry."
                         } catch(e:CancellationException) { throw e }
                         catch(e:Exception) { message=(e.message ?: "Direct command failed")+". If a command was sent, verify before trying again." }
