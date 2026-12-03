@@ -51,7 +51,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "All 327 records are selectable. 286 hash-matched model keys supplement the original 41 labels. All 327 entries have searchable names or model identifiers. Read existing console names; unmatched records retain their original hashes." else if(guard) "Select the model for future bodyguards. This does not change the player model." else if(spawnPed) "Spawn the selected model in the world without replacing your character." else "Select a character model for direct execution. Experimental; no PBS required."
+            note = if (vehicle) "All 327 records are selectable. 286 hash-matched model keys supplement the original 41 labels. All 327 entries have searchable names or model identifiers. Optional cached console names supplement the model identifiers." else if(guard) "Select the model for future bodyguards. This does not change the player model." else if(spawnPed) "Spawn the selected model in the world without replacing your character." else "Select a character model for direct execution. Experimental; no PBS required."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -74,7 +74,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                         resolved = withContext(Dispatchers.IO) {
                             SocketPipe(host, timeoutMs = 4000, socket = wifi.network.socketFactory.createSocket()).use { MenuDiagnostics(it).readB1VehicleNames() }
                         }
-                        note = "Read ${resolved.size} cached vehicle names. Uncached records use model identifiers; this does not open the original menu."
+                        note = "Read ${resolved.size} cached vehicle names. Original model identifiers remain searchable."
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { note = e.message ?: "Name lookup failed" }
                     finally { resolving = false }
@@ -82,14 +82,23 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
             }, enabled = ui.hostConfirmed && !resolving)
             if (data != null) {
                 Text(if (vehicle) "327 vehicle records · 24 classes" else "${data!!.characters.size} character labels", color = Cyan)
-                OutlinedTextField(query, { query = it.take(256) }, label = { Text(if (vehicle) "Search vehicle names or classes" else "Search characters") },
+                OutlinedTextField(query, { query = it.take(256) }, label = { Text(if (vehicle) "Search names, model identifiers, hashes or classes" else "Search characters") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             }
         }
         if (vehicle) data?.vehicles?.forEach { group ->
             val classMatch = group.name.contains(query.trim(), true)
-            val targets = group.targets.map { entry -> entry.copy(name = if (entry.modelHash != null) resolved[entry.ordinal] ?: entry.name else entry.name) }
-                .filter { classMatch || it.name.contains(query.trim(), true) }
+            val search = query.trim()
+            val targets = group.targets.filter { entry ->
+                classMatch || entry.name.contains(search, true) ||
+                    resolved[entry.ordinal]?.contains(search, true) == true ||
+                    entry.modelHash?.let { "0x%08X".format(it).contains(search, true) } == true
+            }.map { entry ->
+                val cached = resolved[entry.ordinal]
+                if (!cached.isNullOrBlank() && !cached.equals(entry.name, true))
+                    entry.copy(name = "$cached · ${entry.name}")
+                else entry
+            }
             if (classMatch || targets.isNotEmpty()) {
                 item(key = group.name) {
                     GhostButton("${if (group.name in expanded) "−" else "+"} ${group.name} (${group.count})",
