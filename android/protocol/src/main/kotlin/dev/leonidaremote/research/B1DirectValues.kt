@@ -6,22 +6,24 @@ import java.nio.ByteOrder
 /** Exact plain integer/choice descriptors. Controls requiring native callbacks are excluded. */
 class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal val offset:Int,
     val kind:Int,val min:Int,val max:Int,val step:Int,internal val consumer:CodeWindow,
-    val label:String,val choices:List<String>) {
+    val label:String,val choices:List<String>,val header:Long=kind.toLong()) {
+    val decimals:Int get() = if(kind==3) ((header ushr 24) and 0xff).toInt() else 0
     fun accepts(value:Int)=value in min..max && (value-min)%step==0
-    fun display(value:Int)=if(kind==4) choices.getOrNull(value) ?: value.toString() else value.toString()
+    fun display(value:Int)=if(kind==4) choices.getOrNull(value) ?: value.toString() else java.math.BigDecimal.valueOf(value.toLong(),decimals).toPlainString()
+    fun parse(text:String):Int? = runCatching { java.math.BigDecimal(text).movePointRight(decimals).intValueExact() }.getOrNull()?.takeIf { accepts(it) }
     companion object {
         val all:List<B1DirectValue> by lazy {
             DATA.lineSequence().filter { it.isNotBlank() }.map { line ->
                 val p=line.split('|')
                 B1DirectValue(p[0].toInt(16),p[1].toInt(16),p[2].toInt(16),p[3].toInt(),
                     p[4].toInt(),p[5].toInt(),p[6].toInt(),CodeWindow(p[7].toInt(16),p[8].toInt(),p[9]),p[10],
-                    p[11].takeIf { it.isNotBlank() }?.split('~').orEmpty())
+                    p[11].takeIf { it.isNotBlank() }?.split('~').orEmpty(),p.getOrNull(12)?.toLong(16) ?: p[3].toLong())
             }.toList().also { rows ->
                 require(rows.map { it.row }.distinct().size==rows.size && rows.map { it.offset }.distinct().size==rows.size)
                 require(rows.all { it.step>0 && it.min<=it.max && (it.kind==3 || it.kind==4 && it.choices.size==it.max+1) })
             }
         }
-        fun forDescriptor(row:Int,header:Long,labelRva:Int)=all.singleOrNull { it.row==row && it.kind.toLong()==header && it.labelRva==labelRva }
+        fun forDescriptor(row:Int,header:Long,labelRva:Int)=all.singleOrNull { it.row==row && it.header==header && it.labelRva==labelRva }
         private const val DATA="""64f00|757e2|9c974|3|10|500|10|1a377|7|5a1fe7317da4f2921ce5e1b4313dd824e631ee3383451f9cbb8ca328987940c5|Max distance (m)|
 65120|79456|c3ed0|4|0|2|1|248a0|7|c0029f71a27c99d914b60860719c9f14dc1060e78786c9fd388fe1454823a0f5|Blackout|Off~City~Everything
 65330|7d853|b3800|4|0|6|1|2053|7|ce1696d491cbec05be316dda9c099a3ff64f3aa71ee501022ec43b7e1b29818d|Waves & wind|Game~Calm~Light~Medium~Strong~Storm~Hurricane
@@ -121,7 +123,13 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6f9c0|7482e|d3214|4|0|6|1|4c4d1|6|842fa337d800b7a7d4986004d0449e360234cc3657bad42d3289d385487d0d0b|Loop colour|Natural~Red~Green~Blue~Purple~Gold~Rainbow
 6fbf0|75437|d3218|4|0|2|1|29446|7|07c3cda97c25eb9c1130e97ee6186e1f01943af28ec875978e519028b0ecf2fb|Model|Cartel~Armored SWAT~Security
 6fc30|796bc|9cad4|3|1|6|1|29121|6|ef4f1f844c65635074b0fe477ba4e84bd381efc0a7d9fed5aea0d9726227b440|Count|
-6fc70|77c0b|9cb00|4|0|6|1|2e5fa|7|88ba2885b2f34495ff6ccdbd4cb08c204586d27161f2a1655702dacdefdc0b53|Weapon|None~Girardi ES9~AdB PD-90~Fortune & Son Moreland 850~Duke 556~Kozlov KZ-59~AdB M350"""
+6fc70|77c0b|9cb00|4|0|6|1|2e5fa|7|88ba2885b2f34495ff6ccdbd4cb08c204586d27161f2a1655702dacdefdc0b53|Weapon|None~Girardi ES9~AdB PD-90~Fortune & Son Moreland 850~Duke 556~Kozlov KZ-59~AdB M350
+64fc0|74c2f|9ca4c|3|0|30|1|1a385|8|ef2b7d0d24298e96b18e304abe3c9129205eca925bca5e34bc86852fbb52ec67|Lag compensation (frames)||1000003
+65e10|7d3dc|b2bf8|3|0|120|5|23f6|6|5e47bb441f6cbe5a58cd0dd06dd36876ccc35c33765e6644e764e0adc9e9c1fa|Wave height||1000003
+6ca40|771c5|9cae4|3|1|30|1|4cc6b|8|81bbf007997bf3fb45fbda30951b897a3b1f3c90b03894564bbf38aed0cba7d5|Shake amount||1000003
+6cc80|7a5e2|9cac8|3|2|30|1|48c8f|8|15ae21fca859c5314632acc9cf6736ba0e4e128a949300d2c5aaf436ca0d8d19|FX scale||1000003
+6f900|73ddd|9cadc|3|2|50|1|4c80a|6|98e41cf6cd12a24e232be40e7dc4de4aba28be9099993b352215eed37e283615|Repeat every s||1000003
+6fb20|742ad|9cafc|3|-100|300|10|5217c|7|66c26cd0360a2936cc6e3009264147a80e54bfc36fb323ba4905e38dfae969b2|Height (m)||2000003"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int)
@@ -130,7 +138,7 @@ internal fun validB1DirectValueDescriptor(spec:B1DirectValue,bytes:ByteArray):Bo
     if(bytes.size!=64) return false
     val b=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     val base=LeonidaBuild.imageBase
-    return b.long==spec.kind.toLong() && b.long.toULong()==base+spec.labelRva.toULong() &&
+    return b.long==spec.header && b.long.toULong()==base+spec.labelRva.toULong() &&
         b.long.toULong()==base+spec.offset.toULong() && b.int==spec.min && b.int==spec.max &&
         b.long==(if(spec.kind==3) spec.step.toLong() else 0L) &&
         (if(spec.kind==3) b.long==0L else b.long.toULong() in base+0x60000uL..base+0x72000uL) &&
