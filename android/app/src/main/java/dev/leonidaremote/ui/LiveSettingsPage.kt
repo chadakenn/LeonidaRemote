@@ -94,7 +94,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                         model.research.clearLiveSettings()
                         readPending = true
                         category = name
-                    }, enabled = !research.busy)
+                    }, modifier = Modifier.fillMaxWidth(), enabled = !research.busy)
                 }
             } else {
                 if (!confirmed) Text("Confirm offline story mode to load settings.", color = Muted, fontSize = 13.sp)
@@ -132,7 +132,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                     GhostButton("Refresh values", {
                         readPending = false
                         model.research.readLiveSettings(selected)
-                    }, enabled = available)
+                    }, modifier = Modifier.fillMaxWidth(), enabled = available)
                 }
                 Text("Close the original menu before changing settings. Spawn options affect future spawns.", color = Muted, fontSize = 12.sp)
             }
