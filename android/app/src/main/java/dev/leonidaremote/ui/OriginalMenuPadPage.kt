@@ -20,6 +20,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.leonidaremote.AppUi
 import dev.leonidaremote.ManagerLan
 import dev.leonidaremote.research.MenuPad
+import dev.leonidaremote.research.B1MenuStep
+import dev.leonidaremote.research.B1MenuCursor
+import dev.leonidaremote.research.MenuDiagnostics
+import dev.leonidaremote.research.SocketPipe
 import dev.leonidaremote.research.menuPadPacket
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -77,7 +81,7 @@ private class MenuPadConnection(network: Network, host: String) {
 }
 
 @Composable
-internal fun OriginalMenuPadPage(ui: AppUi, onBack: () -> Unit) {
+internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var consent by remember(ui.host) { mutableStateOf(false) }
@@ -86,7 +90,9 @@ internal fun OriginalMenuPadPage(ui: AppUi, onBack: () -> Unit) {
     var running by remember(ui.host) { mutableStateOf(false) }
     var message by remember(ui.host) { mutableStateOf("Start your separately installed PBS controller first.") }
     val queue = remember(ui.host) { Channel<MenuPad>(capacity = 1) }
+    var targetRequest by remember(ui.host) { mutableStateOf(0) }
     val currentUi by rememberUpdatedState(ui)
+    val currentRequested by rememberUpdatedState(requested)
     val currentConsent by rememberUpdatedState(consent)
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -112,8 +118,87 @@ internal fun OriginalMenuPadPage(ui: AppUi, onBack: () -> Unit) {
             withContext(Dispatchers.IO) { session.connect() }
             connected = true
             message = "Connected. Watch your TV and use the buttons below. No action result is inferred."
+            suspend fun stillAllowed() {
+                currentCoroutineContext().ensureActive()
+                check(currentRequested && currentConsent && currentUi.hostConfirmed && currentUi.host == host &&
+                    ManagerLan.wifi(context)?.network == wifi.network && ManagerLan.onSubnet(context, host)) {
+                    "Console connection or consent changed"
+                }
+            }
+            suspend fun pulse(button: MenuPad) {
+                stillAllowed()
+                withContext(Dispatchers.IO) { session.send(button) }
+                delay(100)
+                withContext(Dispatchers.IO) { session.send(null) }
+                delay(130)
+            }
+            suspend fun performTarget(operation: Int) {
+                check(actionRoute.isNotEmpty() && actionRoute.last().kind == 0)
+                while (queue.tryReceive().isSuccess) {}
+                stillAllowed()
+                val pipe = withContext(Dispatchers.IO) {
+                    SocketPipe(host, timeoutMs = 1500, socket = wifi.network.socketFactory.createSocket())
+                }
+                try {
+                    val diagnostics = MenuDiagnostics(pipe)
+                    suspend fun read(): B1MenuCursor {
+                        stillAllowed()
+                        withContext(Dispatchers.IO) { session.send(null) }
+                        return withContext(Dispatchers.IO) { diagnostics.readB1MenuCursor() }
+                    }
+                    suspend fun confirm(step: B1MenuStep): B1MenuCursor {
+                        stillAllowed()
+                        withContext(Dispatchers.IO) { session.send(null) }
+                        return withContext(Dispatchers.IO) { diagnostics.confirmB1MenuSelection(step) }
+                    }
+                    val initial = read()
+                    check(initial.interactive) { "Open the original Leonida menu first" }
+                    if (operation == 2) {
+                        val selected = confirm(actionRoute.last())
+                        check(selected.identity == initial.identity)
+                        pulse(MenuPad.CROSS)
+                        message = "Action button sent once. Verify the actual result on your TV."
+                        return
+                    }
+                    val start = if (initial.page == 0) 0 else if (initial.page == actionRoute.last().page)
+                        actionRoute.lastIndex else error("Return to the original main menu first")
+                    var cursor = initial
+                    var moves = 0
+                    for (position in start until actionRoute.size) {
+                        val step = actionRoute[position]
+                        check(cursor.interactive && cursor.identity == initial.identity && cursor.page == step.page)
+                        while (cursor.index != step.index) {
+                            check(++moves <= 160 && kotlin.math.abs(cursor.index - step.index) <= 160) { "Navigation limit reached" }
+                            val prior = cursor.index
+                            pulse(if (prior < step.index) MenuPad.DOWN else MenuPad.UP)
+                            cursor = read()
+                            check(cursor.interactive && cursor.identity == initial.identity && cursor.page == step.page &&
+                                (if (prior < step.index) cursor.index in (prior + 1)..step.index
+                                 else cursor.index in step.index until prior)) { "Unexpected cursor movement; no action sent" }
+                        }
+                        cursor = confirm(step)
+                        check(cursor.identity == initial.identity)
+                        if (position < actionRoute.lastIndex) {
+                            check(step.kind == 1 && step.submenu == actionRoute[position + 1].page)
+                            pulse(MenuPad.CROSS)
+                            cursor = read()
+                            check(cursor.interactive && cursor.identity == initial.identity &&
+                                cursor.page == step.submenu) { "Unexpected submenu; no action sent" }
+                        }
+                    }
+                    message = "Target selected. Check the TV, then tap Activate selected action."
+                } finally {
+                    withContext(NonCancellable + Dispatchers.IO) { pipe.close() }
+                }
+            }
             while (currentConsent && currentUi.hostConfirmed && currentUi.host == host &&
                 ManagerLan.wifi(context)?.network == wifi.network && ManagerLan.onSubnet(context, host)) {
+                if (targetRequest != 0) {
+                    val operation = targetRequest
+                    message = if (operation == 1) "Locating target in original menu…" else "Checking selected action…"
+                    performTarget(operation)
+                    targetRequest = 0
+                }
                 val button = queue.tryReceive().getOrNull()
                 withContext(Dispatchers.IO) { session.send(button) }
                 if (button != null) {
@@ -126,6 +211,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, onBack: () -> Unit) {
         catch (e: Exception) { message = e.message ?: "Controller disconnected" }
         finally {
             connected = false
+            targetRequest = 0
             withContext(NonCancellable + Dispatchers.IO) { connection?.close() }
             while (queue.tryReceive().isSuccess) {}
             running = false
@@ -148,24 +234,32 @@ internal fun OriginalMenuPadPage(ui: AppUi, onBack: () -> Unit) {
             }, enabled = running || (consent && ui.hostConfirmed))
             GhostButton("PBS setup and compatibility", { openExternal(context, "https://github.com/seregonwar/PBS-Payload") })
         }
+        if (actionRoute.isNotEmpty()) Section("Selected action · Experimental") {
+            Text(actionRoute.joinToString(" / ") { it.label }, color = Cyan)
+            Text("Open the original menu at its root. Navigation checks each cursor move using the pinned debugger profile. Do not use the physical controller during navigation. No game effect is assumed.", color = Muted)
+            NeonButton("Navigate to action", { targetRequest = 1 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
+            NeonButton("Activate selected action", { targetRequest = 2 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
+            Text("Activate checks the exact highlighted row and sends Cross once. Use only in offline story mode.", color = Muted)
+        }
         Section("Menu buttons") {
-            val send: (MenuPad) -> Unit = { if (connected && requested && consent) queue.trySend(it) }
-            NeonButton("Open / close menu (R3 + Right)", { send(MenuPad.MENU) }, Modifier.fillMaxWidth(), enabled = connected)
+            val manualEnabled = connected && targetRequest == 0
+            val send: (MenuPad) -> Unit = { if (manualEnabled && requested && consent) queue.trySend(it) }
+            NeonButton("Open / close menu (R3 + Right)", { send(MenuPad.MENU) }, Modifier.fillMaxWidth(), enabled = manualEnabled)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                NeonButton("↑", { send(MenuPad.UP) }, enabled = connected)
+                NeonButton("↑", { send(MenuPad.UP) }, enabled = manualEnabled)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("←", { send(MenuPad.LEFT) }, Modifier.weight(1f), enabled = connected)
-                NeonButton("↓", { send(MenuPad.DOWN) }, Modifier.weight(1f), enabled = connected)
-                NeonButton("→", { send(MenuPad.RIGHT) }, Modifier.weight(1f), enabled = connected)
+                NeonButton("←", { send(MenuPad.LEFT) }, Modifier.weight(1f), enabled = manualEnabled)
+                NeonButton("↓", { send(MenuPad.DOWN) }, Modifier.weight(1f), enabled = manualEnabled)
+                NeonButton("→", { send(MenuPad.RIGHT) }, Modifier.weight(1f), enabled = manualEnabled)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("Cross", { send(MenuPad.CROSS) }, Modifier.weight(1f), enabled = connected)
-                NeonButton("Circle", { send(MenuPad.CIRCLE) }, Modifier.weight(1f), enabled = connected)
+                NeonButton("Cross", { send(MenuPad.CROSS) }, Modifier.weight(1f), enabled = manualEnabled)
+                NeonButton("Circle", { send(MenuPad.CIRCLE) }, Modifier.weight(1f), enabled = manualEnabled)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("Square", { send(MenuPad.SQUARE) }, Modifier.weight(1f), enabled = connected)
-                NeonButton("Triangle", { send(MenuPad.TRIANGLE) }, Modifier.weight(1f), enabled = connected)
+                NeonButton("Square", { send(MenuPad.SQUARE) }, Modifier.weight(1f), enabled = manualEnabled)
+                NeonButton("Triangle", { send(MenuPad.TRIANGLE) }, Modifier.weight(1f), enabled = manualEnabled)
             }
             Text("Keep watching the TV. Leaving the page or app releases the session. If input fails, use the physical controller and report the bug.", color = Muted)
         }
