@@ -163,3 +163,20 @@ internal fun sendB1DictionaryField(pipe: BytePipe,identity: ForegroundIdentity,f
 }
 data class B1DirectClip(val index: Int,val hash: Int,val label: String)
 data class B1DirectClipList(val identity: ForegroundIdentity,val dictionary: Int,val clips: List<B1DirectClip>)
+
+data class B1BodyOption(val category: Int,val index: Int,val hash: Int)
+data class B1BodyCategory(val index: Int,val label: String,val current: Int,val options: List<B1BodyOption>)
+data class B1BodySnapshot(val identity: ForegroundIdentity,val actor: List<Int>,val categories: List<B1BodyCategory>)
+data class B1WornVariant(val garment: Int,val label: String,val variants: List<Int>)
+data class B1WornSnapshot(val identity: ForegroundIdentity,val actor: List<Int>,val garments: List<B1WornVariant>)
+
+internal enum class B1WardrobeField(val offset: Int) {
+    REFRESH_BODY(0xa5944), REFRESH_WORN(0x9f714), VARIANT(0x9f1c0), ITEM(0x9f1b8)
+}
+internal fun sendB1WardrobeField(pipe: BytePipe,identity: ForegroundIdentity,field: B1WardrobeField,value: Int,allowed: () -> Boolean) {
+    require(when(field) {
+        B1WardrobeField.REFRESH_BODY,B1WardrobeField.REFRESH_WORN -> value==1
+        B1WardrobeField.VARIANT,B1WardrobeField.ITEM -> value!=0
+    })
+    writeB1Word(pipe,identity,field.offset,value,allowed)
+}
