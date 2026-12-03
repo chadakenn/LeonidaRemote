@@ -1059,17 +1059,21 @@ class MenuDiagnostics(
             if(field(f.offset)!=v) throw DiagnosticException("Dictionary request state changed")
         }
         // Stage all request fields before enabling the original script's page gate.
-        put(B1DictionaryField.HASH,dictionary)
-        put(B1DictionaryField.COUNT,0)
-        put(B1DictionaryField.NAME_PROGRESS,0)
-        put(B1DictionaryField.NAME_BATCH,0)
-        put(B1DictionaryField.TICKS,0)
-        put(B1DictionaryField.STATE,1)
-        if(field(0x9f004)!=0) throw DiagnosticException("Original page changed before dictionary load")
+        var stagedState=false
         var attemptedLease=false
         try {
+            put(B1DictionaryField.HASH,dictionary)
+            put(B1DictionaryField.COUNT,0)
+            put(B1DictionaryField.NAME_PROGRESS,0)
+            put(B1DictionaryField.NAME_BATCH,0)
+            put(B1DictionaryField.TICKS,0)
+            stagedState=true
+            put(B1DictionaryField.STATE,1)
+            if(field(0x9f004)!=0) throw DiagnosticException("Original page changed before dictionary load")
             attemptedLease=true
-            put(B1DictionaryField.HIDDEN_PAGE,71)
+            // Script advances its state immediately, so the page need not remain unchanged after publish.
+            directGuard(identity,ranges,allowed)
+            sendB1DictionaryField(pipe,identity,B1DictionaryField.HIDDEN_PAGE,71,allowed)
             repeat(90) {
                 Thread.sleep(120)
                 directGuard(identity,ranges,allowed)
@@ -1078,7 +1082,7 @@ class MenuDiagnostics(
                 when(field(0x9c27c)) {
                     2 -> {
                         val count=field(0x9c26c)
-                        if(count==0 || field(0x9c270)>=count || it>=70)
+                        if(count==0 || field(0x9c270)>=count)
                             return directClipList(identity,ranges,dictionary)
                     }
                     -1,-2 -> throw DiagnosticException("Original game could not load this dictionary")
@@ -1087,10 +1091,16 @@ class MenuDiagnostics(
             throw DiagnosticException("Dictionary did not finish loading")
         } finally {
             // Only release a selector we still own, even if UI authorization was withdrawn.
-            if(attemptedLease && foreground()==identity && field(0x9efb4)==0 && field(0x9f004)==71) {
-                val cleanupAllowed={ foreground()==identity && field(0x9efb4)==0 && field(0x9f004)==71 }
+            fun ownsDictionary()=foreground()==identity && field(0x9efb4)==0 && field(0x9c268)==dictionary
+            if(attemptedLease && ownsDictionary() && field(0x9f004)==71) {
+                val cleanupAllowed={ ownsDictionary() && field(0x9f004)==71 }
                 sendB1DictionaryField(pipe,identity,B1DictionaryField.HIDDEN_PAGE,0,cleanupAllowed)
                 if(field(0x9f004)!=0) throw DiagnosticException("Dictionary page cleanup not confirmed")
+            }
+            if(stagedState && ownsDictionary() && field(0x9f004)==0 && field(0x9c27c)==1) {
+                val cleanupAllowed={ ownsDictionary() && field(0x9f004)==0 && field(0x9c27c)==1 }
+                sendB1DictionaryField(pipe,identity,B1DictionaryField.STATE,0,cleanupAllowed)
+                if(field(0x9c27c)!=0) throw DiagnosticException("Pending dictionary cleanup not confirmed")
             }
         }
     }
