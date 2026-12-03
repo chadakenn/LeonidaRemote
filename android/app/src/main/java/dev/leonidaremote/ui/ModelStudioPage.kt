@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, onBack: () -> Unit) {
+internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, guard:Boolean=false, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var resolved by remember(ui?.host) { mutableStateOf<Map<Int, String>>(emptyMap()) }
@@ -45,13 +45,13 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     var selected by remember { mutableStateOf<B1StudioTarget?>(null) }
     val target = selected
     if (target != null && ui != null) {
-        DirectCommandPage(ui, studio = target) { selected = null }
+        DirectCommandPage(ui, studio = target, guard=guard) { selected = null }
         return
     }
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "All 327 records are selectable. Resolve names from your running console, or choose a model identifier. Experimental." else "Select a character model for direct execution. Experimental; no PBS required."
+            note = if (vehicle) "All 327 records are selectable. Resolve names from your running console, or choose a model identifier. Experimental." else if(guard) "Select the model for future bodyguards. This does not change the player model." else "Select a character model for direct execution. Experimental; no PBS required."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -60,7 +60,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(if (vehicle) Icons.Outlined.DirectionsCar else Icons.Outlined.Face,
-                if (vehicle) "Vehicle Studio" else "Character Studio")
+                if (vehicle) "Vehicle Studio" else if(guard) "Bodyguard Model Studio" else "Character Studio")
             GhostButton("Back to mods", onBack)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)
