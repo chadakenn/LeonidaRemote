@@ -267,7 +267,7 @@ internal fun WeaponsStudioPage(
     var selected by remember { mutableStateOf<dev.leonidaremote.research.B1StudioTarget?>(null) }
     val target = selected
     if (target != null && ui != null) {
-        OriginalMenuPadPage(ui, studioTarget = target) { selected = null }
+        DirectCommandPage(ui, studio = target) { selected = null }
         return
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -309,7 +309,7 @@ internal fun WeaponsStudioPage(
             PageHeading(Icons.Outlined.Star, "Weapons Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Choose an original weapon to select through the verified menu controller. Experimental.", color = Warn, fontSize = 12.sp)
+            Text("Choose an original weapon to give directly. Experimental; no PBS required.", color = Warn, fontSize = 12.sp)
             if (weapons == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
