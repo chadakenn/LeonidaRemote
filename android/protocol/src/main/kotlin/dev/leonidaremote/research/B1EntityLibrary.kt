@@ -67,3 +67,10 @@ enum class B1EntityNudge(val label:String,internal val field:Int,internal val sh
         }
     }
 }
+
+/** The original prop scaling option is an editor-scoped experiment, not a permanent transform. */
+enum class B1ScalePreview(val percent:Int) {
+    HALF(50), LARGE(150), DOUBLE(200);
+    val label:String get()="Preview scale $percent%"
+}
+internal enum class B1ScaleField(val offset:Int) { PAGE(0x9f004), PERCENT(0x9c6b0) }
