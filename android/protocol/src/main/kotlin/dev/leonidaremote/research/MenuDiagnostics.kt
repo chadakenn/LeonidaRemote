@@ -1293,6 +1293,10 @@ class MenuDiagnostics(
         verifyDirectWindow(identity,ranges,spec.consumer,5)
         if(!validB1DirectValueDescriptor(spec,b1SettingBytes(identity,ranges,spec.row,64,1)))
             throw DiagnosticException("Original value descriptor mismatch")
+        spec.readyOffset?.let { ready ->
+            if(directWord(identity,ranges,ready) !in spec.min..spec.max)
+                throw DiagnosticException("Original game has not initialized this stat. This control is unavailable until the stat is initialized.")
+        }
         val value=directWord(identity,ranges,spec.offset)
         if(value !in spec.min..spec.max) throw DiagnosticException("Original value outside expected range")
         return value
@@ -1316,6 +1320,7 @@ class MenuDiagnostics(
         if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
             throw DiagnosticException("Original setting is not writable")
         directGuard(identity,ranges,allowed)
+        spec.readyOffset?.let { if(directWord(identity,ranges,it) !in spec.min..spec.max) throw DiagnosticException("Original stat is no longer initialized") }
         if(directWord(identity,ranges,spec.offset)!=expected.value) throw DiagnosticException("Setting changed before write")
         if(value!=expected.value) sendB1DirectValue(pipe,identity,spec,value,allowed)
         Thread.sleep(250)
