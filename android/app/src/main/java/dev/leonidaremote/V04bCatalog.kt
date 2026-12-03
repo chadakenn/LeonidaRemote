@@ -112,7 +112,7 @@ internal fun staticActionRoute(groups: List<V04bGroup>, pageId: Int, rowIndex: I
     // The original wanted menu can substitute a different runtime descriptor table.
     if (pageId == 51) return null
     val target = byId[pageId]?.rows?.getOrNull(rowIndex) ?: return null
-    if (target.kind != 0) return null
+    if (target.kind !in listOf(0,2,3,4)) return null
     fun step(id: Int, index: Int, row: V04bLabel) =
         B1MenuStep(id, index, row.descriptorRva, row.header, row.labelRva, row.label)
     val routes = mutableMapOf(0 to emptyList<B1MenuStep>())
