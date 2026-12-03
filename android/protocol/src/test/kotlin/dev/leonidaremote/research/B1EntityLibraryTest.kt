@@ -24,6 +24,38 @@ class B1EntityLibraryTest {
         assertFalse(slot.matches(ByteArray(16)))
     }
 
+    @Test fun recoveredVehicleKeysAreDistinct() {
+        assertEquals(126,B1VehicleModelKeys.keys.size)
+        assertEquals(0x00abb0c0,B1VehicleModelKeys.hash("carbonrs"))
+        assertEquals(0xff2cd77b.toInt(),B1VehicleModelKeys.hash("bogan"))
+        assertEquals("carbonrs (model)",B1VehicleModelKeys.label(0x00abb0c0))
+    }
+
+    @Test fun entityWireSelectorsAndBoundaries() {
+        val kind=B1EntityKind.PED
+        val bytes=ByteArray(kind.capacity*kind.stride)
+        bytes[16]=42
+        val target=readB1EntityTable(identity,kind,bytes).single()
+        val status=java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putInt(dev.leonidaremote.loader.DebugCommands.WIRE_SUCCESS)
+            .putInt(dev.leonidaremote.loader.DebugCommands.WIRE_SUCCESS).array()
+        for(selectKind in listOf(true,false)) {
+            val pipe=ScriptedPipe(status)
+            sendB1EntitySelection(pipe,identity,target,selectKind){true}
+            val address=java.nio.ByteBuffer.wrap(pipe.sent.first()).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(16)
+            assertEquals((LeonidaBuild.imageBase+(if(selectKind)0xba1a0uL else 0xba1a4uL)).toLong(),address)
+            assertEquals(if(selectKind)kind.code else target.index,java.nio.ByteBuffer.wrap(pipe.sent.last()).order(java.nio.ByteOrder.LITTLE_ENDIAN).int)
+        }
+        for(value in listOf(0x200000,0x20067f)+B1EntityAction.values().map{it.command}) {
+            val pipe=ScriptedPipe(status)
+            sendB1DirectWord(pipe,identity,0xb9e30,value){true}
+            assertEquals(2,pipe.sent.size)
+        }
+        val pipe=ScriptedPipe(status)
+        assertFalse(runCatching{sendB1DirectWord(pipe,identity,0xb9e30,0x200680){true}}.isSuccess)
+        assertTrue(pipe.sent.isEmpty())
+    }
+
     @Test fun capacityAndActions() {
         assertEquals(80,B1EntityKind.values().sumOf{it.capacity})
         assertEquals(7,B1EntityAction.values().size)
