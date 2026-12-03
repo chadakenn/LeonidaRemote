@@ -32,10 +32,14 @@ class B1DirectCommandsTest {
         assertEquals((16..82).toList(),B1QuickAnimation.values().map { it.command })
         for(animation in B1QuickAnimation.values())
             sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,animation.command) { true }
-        for(value in listOf(15,83,4096))
+        for(value in listOf(15,83,4095,4352))
             assertThrows(IllegalArgumentException::class.java) {
                 sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,value) { true }
             }
+    }
+    @Test fun directClipCommandRange() {
+        for(value in listOf(4096,4097,4351))
+            sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,value) { true }
     }
     @Test fun everyStaticActionUsesTypedWord() {
         assertEquals(14,B1DirectAction.values().size)
