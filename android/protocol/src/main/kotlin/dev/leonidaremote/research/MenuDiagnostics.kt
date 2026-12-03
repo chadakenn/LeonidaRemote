@@ -1278,6 +1278,41 @@ class MenuDiagnostics(
         return publishWardrobeVariant(identity,ranges,garment,variant,item.label,allowed)
     }
 
+
+    private fun readDirectValue(identity:ForegroundIdentity,ranges:List<MapRange>,spec:B1DirectValue):Int {
+        require(spec in B1DirectValue.all)
+        verifyDirectWindow(identity,ranges,spec.consumer,5)
+        if(!validB1DirectValueDescriptor(spec,b1SettingBytes(identity,ranges,spec.row,64,1)))
+            throw DiagnosticException("Original value descriptor mismatch")
+        val value=directWord(identity,ranges,spec.offset)
+        if(value !in spec.min..spec.max) throw DiagnosticException("Original value outside expected range")
+        return value
+    }
+    fun readB1DirectValue(spec:B1DirectValue,allowed:()->Boolean):B1DirectValueSnapshot {
+        val (identity,ranges)=directSession(allowed)
+        val value=readDirectValue(identity,ranges,spec)
+        directGuard(identity,ranges,allowed)
+        return B1DirectValueSnapshot(identity,spec,value)
+    }
+    fun changeB1DirectValue(expected:B1DirectValueSnapshot,value:Int,allowed:()->Boolean):B1DirectValueSnapshot {
+        val spec=expected.control
+        require(spec.accepts(value))
+        val (identity,ranges)=directSession(allowed)
+        if(identity!=expected.identity || readDirectValue(identity,ranges,spec)!=expected.value)
+            throw DiagnosticException("Original setting changed; refresh")
+        val address=LeonidaBuild.imageBase+spec.offset.toULong()
+        if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+            throw DiagnosticException("Original setting is not writable")
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,spec.offset)!=expected.value) throw DiagnosticException("Setting changed before write")
+        if(value!=expected.value) sendB1DirectValue(pipe,identity,spec,value,allowed)
+        Thread.sleep(250)
+        directGuard(identity,ranges,allowed)
+        val observed=readDirectValue(identity,ranges,spec)
+        if(observed!=value) throw DiagnosticException("Write not confirmed; refresh before retrying")
+        return B1DirectValueSnapshot(identity,spec,observed)
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
