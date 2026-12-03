@@ -78,6 +78,10 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         VehicleClass(categoryName, count, targets.filter { it.modelHash == null }.map { it.name }, targets)
     }
     require(cursor == 327)
+    val unnamedHashes=vehicles.flatMap { it.targets }.mapNotNull { it.modelHash }
+    require(unnamedHashes.size==286 && unnamedHashes.toSet()==B1VehicleModelKeys.keys.keys) {
+        "Vehicle identifier coverage does not match the pinned original resource"
+    }
     return ModelLibraries(names.toList(), vehicles, characterTargets)
 }
 
@@ -96,6 +100,15 @@ internal object B1VehicleModelKeys {
         h+=h shl 15
         return h
     }
-    internal val keys:Map<Int,String> = "carbonrs flatdeck declasse500 duster2 coquette bandito trotter verus polmav vigero3 cliffhanger yougaxl squalo blast traincar2 cruiser jubilee crusher apc packer pontoon tankercar hustler fortune fcr freightgrain bombora contender rhino sanchez buzzard biff airgator arcturus schutzen mule mesa duster reclaimer train youga2 freight dinghy moocher jet bmx comet7 caddy ambulance hemming tulip forklift picador hauler brigade airtug telehandler crane shasa walton mambagt seaenchantress stockade clarion calder bulldozer taco vitello benson carbonizzare speeder700gt dump manana coach spreader shuttle boxville mallard nepa wastelander volatus mammatus rubble double maverick valkyrie raiden schafter3 torlan vivanite shifter nimbus lazer rebel riot zion2 wheelchair tao marquis seashark yakuruna dodo ganado ripley landstalker2 asterope2 seasparrow emperor sandking_4dr zombieb caddy2 dominatorclassic sedna kayak allander hellion swift minivan buffalo coastguard rhode journey sentinelclassic2 cargobob aleutian bogan devanity dorado neon primo rancher speedo woodland vstr hermes manchez furia montagnexl ruiner cavalcade3 penumbra montagne coquette2 bison yosemite1500 blista2 shamal vamos dubsta cypher granger animus tempesta yosemite futo deviant banshee sprayer tribike elegy gauntlet4 dominator gauntlet5 tiptruck crawler slamvan stanierg2 dominator9 coquette4 vectre infernus2 toros jugular rumpo cheetah2 kamacho sovereign107 willard growler scorcher blazer4 patriot3 chino phoenix enduro intruder riata sultan astron thrax italirsx drafter impaler5 tailgater2 esskey parkland marshall impaler6 seacab ragno windsor2 emerus outlaw buccaneer dominator7 tulip2 burrito feroci paragon zorrusso fr36 avarus baller8".split(' ').associateBy(::hash).also { require(it.size==213) }
-    fun label(hash:Int):String=keys[hash]?.let { "$it (model)" } ?: "Model 0x%08X".format(hash)
+    internal val embeddedKeys:Map<Int,String> = "carbonrs flatdeck declasse500 duster2 coquette bandito trotter verus polmav vigero3 cliffhanger yougaxl squalo blast traincar2 cruiser jubilee crusher apc packer pontoon tankercar hustler fortune fcr freightgrain bombora contender rhino sanchez buzzard biff airgator arcturus schutzen mule mesa duster reclaimer train youga2 freight dinghy moocher jet bmx comet7 caddy ambulance hemming tulip forklift picador hauler brigade airtug telehandler crane shasa walton mambagt seaenchantress stockade clarion calder bulldozer taco vitello benson carbonizzare speeder700gt dump manana coach spreader shuttle boxville mallard nepa wastelander volatus mammatus rubble double maverick valkyrie raiden schafter3 torlan vivanite shifter nimbus lazer rebel riot zion2 wheelchair tao marquis seashark yakuruna dodo ganado ripley landstalker2 asterope2 seasparrow emperor sandking_4dr zombieb caddy2 dominatorclassic sedna kayak allander hellion swift minivan buffalo coastguard rhode journey sentinelclassic2 cargobob aleutian bogan devanity dorado neon primo rancher speedo woodland vstr hermes manchez furia montagnexl ruiner cavalcade3 penumbra montagne coquette2 bison yosemite1500 blista2 shamal vamos dubsta cypher granger animus tempesta yosemite futo deviant banshee sprayer tribike elegy gauntlet4 dominator gauntlet5 tiptruck crawler slamvan stanierg2 dominator9 coquette4 vectre infernus2 toros jugular rumpo cheetah2 kamacho sovereign107 willard growler scorcher blazer4 patriot3 chino phoenix enduro intruder riata sultan astron thrax italirsx drafter impaler5 tailgater2 esskey parkland marshall impaler6 seacab ragno windsor2 emerus outlaw buccaneer dominator7 tulip2 burrito feroci paragon zorrusso fr36 avarus baller8".split(' ').associateBy(::hash).also { require(it.size==213) }
+    // Public candidate names, matched individually against all 73 remaining distinct
+    // hashes in the exact v0.4b1 loader. No vehicle records or assets imported.
+    // Source: https://gta6-vehicles.skbv.online/settings.php.txt
+    internal val externalKeys:Map<Int,String> = "stanier55 golfcarthotrod lasso penumbraff sugoi sungrazer buffalo6 chavosxs cometretro dominatorbuggy greta grouse meritlx wymankitcar lowline pmp700 schafters stallion stanier akane baller2 granger3600lx gresleyxt reblagts xls bison4 bison3800 bison900 bobcatxl caracara4x4 montagnepu reclaimerclassic riataclassic sandkingxt guardiantx2 bfinjection4 spritz alvinov1 eboost lectro nightblade2 nimbe pulsebike sfb1000 aphid erode lombike blade500 azure cretacean dibnah inflatableflamingo skivvy crake dzy200 dzy80 jet2 firetruk2 ridgway iota mb210 phantom3 airbus bus2 bison1800 tractor2 voyager towtruck baletrailer quadtrailer airmule freightcar metromule".split(' ').associateBy(::hash).also {
+        require(it.size==73 && it.keys.none { key -> key in embeddedKeys })
+    }
+    internal val keys:Map<Int,String> = embeddedKeys+externalKeys
+    fun label(hash:Int):String=embeddedKeys[hash]?.let { "$it (model)" }
+        ?: externalKeys[hash]?.let { "$it (catalog model)" }
+        ?: "Model 0x%08X".format(hash)
 }
