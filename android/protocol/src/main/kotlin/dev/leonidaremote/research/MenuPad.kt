@@ -43,3 +43,24 @@ fun b1MoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1MenuSte
             before.index > target.index -> after.index in target.index until before.index
             else -> false
         }
+
+
+/** A pinned studio item uses a category-local menu index, never a native invocation ID. */
+enum class B1StudioKind(val page: Int, val categories: Int, val entries: Int) {
+    WEAPON(48, 14, 111), VEHICLE(39, 24, 327)
+}
+data class B1StudioTarget(val kind: B1StudioKind, val category: Int, val index: Int,
+    val ordinal: Int, val name: String, val categoryName: String) {
+    init {
+        require(category in 0 until kind.categories && index in 0 until kind.entries &&
+            ordinal in 0 until kind.entries && name.isNotBlank() && categoryName.isNotBlank())
+    }
+}
+fun b1StudioMoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1StudioTarget): Boolean =
+    before.interactive && after.interactive && before.identity == after.identity &&
+        before.page == target.kind.page && after.page == before.page &&
+        when {
+            before.index < target.index -> after.index in (before.index + 1)..target.index
+            before.index > target.index -> after.index in target.index until before.index
+            else -> false
+        }
