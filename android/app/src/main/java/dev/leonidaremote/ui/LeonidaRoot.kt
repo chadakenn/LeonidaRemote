@@ -401,7 +401,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
-        if (file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION)) {
+        if (file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)) {
             libraries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) } }.getOrNull()
             }
@@ -427,6 +427,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
+            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui=ui, guard=true) { studio=StudioPage.NONE }
+            StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { studio=StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -446,6 +448,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
 
         NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
+        NeonButton("Bodyguard models", { studio=StudioPage.GUARD_MODELS }, Modifier.fillMaxWidth())
+        NeonButton("Bodyguard weapons", { studio=StudioPage.GUARD_WEAPONS }, Modifier.fillMaxWidth())
         NeonButton("Object Studio", { studio = StudioPage.OBJECTS }, Modifier.fillMaxWidth())
         NeonButton("Effects Studio", { studio = StudioPage.EFFECTS }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
