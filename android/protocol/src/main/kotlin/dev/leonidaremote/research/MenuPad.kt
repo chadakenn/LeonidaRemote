@@ -26,9 +26,11 @@ data class B1MenuStep(val page: Int, val index: Int, val descriptorRva: Int, val
 }
 
 
-fun validB1ActionRoute(route: List<B1MenuStep>): Boolean =
+fun validB1ActionRoute(route: List<B1MenuStep>): Boolean = validB1ControlRoute(route) && route.last().kind == 0
+
+fun validB1ControlRoute(route: List<B1MenuStep>): Boolean =
     route.isNotEmpty() && route.size <= 16 && route.first().page == 0 &&
-        route.last().kind == 0 && route.none { it.page == 51 } &&
+        route.last().kind in listOf(0,2,3,4) && route.none { it.page == 51 } &&
         route.map { it.page }.distinct().size == route.size &&
         route.zipWithNext().all { (current, next) ->
             current.kind == 1 && current.submenu == next.page &&
