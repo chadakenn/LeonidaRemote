@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, guard:Boolean=false, onBack: () -> Unit) {
+internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, guard:Boolean=false, spawnPed:Boolean=false, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var resolved by remember(ui?.host) { mutableStateOf<Map<Int, String>>(emptyMap()) }
@@ -45,13 +45,13 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     var selected by remember { mutableStateOf<B1StudioTarget?>(null) }
     val target = selected
     if (target != null && ui != null) {
-        DirectCommandPage(ui, studio = target, guard=guard) { selected = null }
+        DirectCommandPage(ui, studio = target, guard=guard,spawnPed=spawnPed) { selected = null }
         return
     }
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "All 327 records are selectable. Existing console name-cache entries can be read; uncached records use original model identifiers." else if(guard) "Select the model for future bodyguards. This does not change the player model." else "Select a character model for direct execution. Experimental; no PBS required."
+            note = if (vehicle) "All 327 records are selectable. 126 recovered model keys supplement the original 41 labels. Read existing console names; unmatched records retain their original hashes." else if(guard) "Select the model for future bodyguards. This does not change the player model." else if(spawnPed) "Spawn the selected model in the world without replacing your character." else "Select a character model for direct execution. Experimental; no PBS required."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -60,7 +60,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(if (vehicle) Icons.Outlined.DirectionsCar else Icons.Outlined.Face,
-                if (vehicle) "Vehicle Studio" else if(guard) "Bodyguard Model Studio" else "Character Studio")
+                if (vehicle) "Vehicle Studio" else if(guard) "Bodyguard Model Studio" else if(spawnPed) "Spawn Peds & Animals" else "Character Studio")
             GhostButton("Back to mods", onBack)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)
