@@ -150,6 +150,14 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     row.descriptorRva==0x6b5f0 && row.header==4L && row.labelRva==0x7aff1 -> 0x68260
                     else -> row.descriptorRva
                 },row.header,row.labelRva)
+                // These original keyboard entries have a searchable native-library alternative.
+                // This is not unrestricted text-to-hash execution; only verified library entries work.
+                val searchStudio = when {
+                    row.descriptorRva==0x64370 && row.header==0x100350000L && row.labelRva==0x75d08 -> StudioPage.CHARACTER
+                    row.descriptorRva==0x672e0 && row.header==0x200350000L && row.labelRva==0x74c6a -> StudioPage.WEAPONS
+                    row.descriptorRva==0x69be0 && row.header==0x300350000L && row.labelRva==0x77142 -> StudioPage.ANIMATION
+                    else -> null
+                }
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
@@ -165,6 +173,10 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     else if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
                     else if (direct != null && ui != null) GhostButton("Execute directly", { directAction = direct })
                     else if (directValue != null && ui != null) GhostButton("Open direct setting", { valueTarget=directValue })
+                    else if (searchStudio != null && onOpenStudio != null) {
+                        GhostButton("Search original library", { onOpenStudio(searchStudio) })
+                        Text("Select a verified library entry. Arbitrary typed names are not supported.", color=Muted, fontSize=11.sp)
+                    }
                     else if (route != null && ui != null) Text("Direct adapter not mapped yet", color = Muted, fontSize = 11.sp)
                     else if (row.kind in 0..4) Text("Direct execution not mapped yet", color = Muted, fontSize = 11.sp)
                 }
