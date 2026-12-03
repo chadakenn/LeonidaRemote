@@ -117,6 +117,19 @@ enum class B1Setting(val label: String, val category: String, internal val offse
     PSYCHOKINESIS("Psychokinesis (cars float round me)", "Movement extras 2", 0xd1294, 0x6f760, 0x7d9de, 2, CodeWindow(0x2acb6, 7, "37c39419fa04f7650fa8982d6ac8a889953a2d638404450ec1fa96ed501b6100")),
     SINKWATER("Sink in water (infinite breath)", "Movement extras 2", 0xd1268, 0x6f7e0, 0x7480e, 2, CodeWindow(0x2a527, 7, "137ef415f58e7911fb26e7aac73ec0c0a93149333707fd43b3b212826df1e596")),
     DISGUISECAR("Disguise my car", "Vehicle extras 2", 0xd1d60, 0x6fb60, 0x73767, 2, CodeWindow(0x2ddc7, 7, "2b4694d4d4a87c4db10d2c598601762a3f111a118801a7f506e954f6b379e175")),
+    NITRO("Nitro (fire with L3)", "Vehicle extras 3", 0xc6204, 0x664f0, 0x74718, 2, CodeWindow(0xe55f, 6, "df7c53bbad26b6ba4626ae4c32f4b2d590ee462ff5d55834dab9eb795de4c1d9")),
+    VEHICLEJUMP("Jump (L3)", "Vehicle extras 3", 0xd38d8, 0x665b0, 0x7904e, 2, CodeWindow(0x31550, 7, "9c17c9f4eacf6463a3d5979914d839af4da81701734debe876bc5d49eb494ad3")),
+    MAXPERFORMANCE("Max performance", "Vehicle extras 3", 0xd38e4, 0x667f0, 0x7b733, 2, CodeWindow(0x102b3, 7, "32d4b0d734f4267e994258f53eb7d38343ac534197b8db892718306464f098f0")),
+    GUARDINVINCIBLE("Invincible", "Bodyguards", 0x9c8f8, 0x6a670, 0x741ff, 2, CodeWindow(0x21fb1, 6, "0675551bc468d9f5f57b814856ab380e41bf77b002e58daeed6042a7272fcfe8")),
+    SEATBELT("Seatbelt", "Vehicle extras 3", 0xd125c, 0x6b810, 0x7bdb4, 2, CodeWindow(0x29cde, 6, "e9a8632ccdbfeab8eeb74cb4eab149591f4580ead2890be9edd377c471b75896")),
+    INSTANTSTOP("Instant stop (L2+X)", "Vehicle extras 3", 0xd13fc, 0x6bcf0, 0x73d3f, 2, CodeWindow(0x2bc54, 6, "2f345a6c5d76e96a741694813a89c62c0064cae90aff23ae68b67868648d92b1")),
+    COLLISIONBOMB("Collision bomb", "Vehicle extras 3", 0xd13f0, 0x6bdb0, 0x78744, 2, CodeWindow(0x2d960, 6, "8440ae196959743d6fc0b88ad2f446d6b2355cf7df6d92ac8d7bcb27ad60da76")),
+    AREAVEHICLES("Vehicles", "Area filters", 0x9c95c, 0x6d010, 0x79b58, 2, CodeWindow(0x24d12, 6, "3d630bf236ad78701f84efcba0aa131cb5ea0358a6cc2495f2fa474edadff350")),
+    AREAPEDS("Peds", "Area filters", 0x9c960, 0x6d050, 0x771ee, 2, CodeWindow(0x24d1d, 6, "9d0f53db093a5f947cf27989689da59b8557b38e8d91335ddd6c18c64fa8d091")),
+    AREAANIMALS("Animals", "Area filters", 0xc35d0, 0x6d090, 0x777a1, 2, CodeWindow(0x24d2b, 6, "09cb66d5c5c7a5636e09355677bc466d5e63a0213085bd9f3090896569c78531")),
+    AREAOBJECTS("Objects", "Area filters", 0xc35d4, 0x6d0d0, 0x73735, 2, CodeWindow(0x24d36, 6, "b78c2be57296af7d4a63d40cae924e4b776520b4bf9e736365059bfe3ff0c090")),
+    THINBODY("Thin body (squeeze through gaps)", "Model options", 0xd1284, 0x6f480, 0x7b899, 2, CodeWindow(0x29cf3, 6, "a57a1c87b3da1f9c0aa0f426f28076805dbd6e4bdf6b7eb6330bd959fa5a014b")),
+    MUTEPAIN("Mute pain sounds", "Model options", 0xd1280, 0x6f4c0, 0x7428a, 2, CodeWindow(0x29d13, 6, "d16c6ebb99e4296697a47d06e128c562791d4a6b7a6aa4a972b29fd7a1bdeeb0")),
     ;
     val values: List<String> get() = if (kind == 4) listOf("Off", "km/h", "mph") else listOf("Off", "On")
     fun accepts(value: Int) = value in values.indices
