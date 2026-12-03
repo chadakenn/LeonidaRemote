@@ -23,6 +23,10 @@ import dev.leonidaremote.research.MenuPad
 import dev.leonidaremote.research.B1MenuStep
 import dev.leonidaremote.research.B1MenuCursor
 import dev.leonidaremote.research.B1StudioTarget
+import dev.leonidaremote.research.categoryRoute
+import dev.leonidaremote.research.categoryPage
+import dev.leonidaremote.research.categoryIndex
+import dev.leonidaremote.research.cursorProgress
 import dev.leonidaremote.research.b1StudioMoveConfirmed
 import dev.leonidaremote.research.validB1ActionRoute
 import dev.leonidaremote.research.b1MoveConfirmed
@@ -161,8 +165,50 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                             withContext(Dispatchers.IO) { session.send(null) }
                             return withContext(Dispatchers.IO) { diagnostics.readB1StudioSelection(studioTarget, selected) }
                         }
-                        var cursor = readStudio()
+                        var cursor = read()
                         val identity = cursor.identity
+                        if (operation != 2 && cursor.page != studioTarget.kind.page) {
+                            val route = studioTarget.kind.categoryRoute()
+                            val start = route.indexOfFirst { it.page == cursor.page }
+                            if (cursor.page != studioTarget.kind.categoryPage) {
+                                check(cursor.interactive && start >= 0) { "Open the original main menu first" }
+                                for (position in start until route.size) {
+                                    val step = route[position]
+                                    check(cursor.interactive && cursor.identity == identity && cursor.page == step.page)
+                                    var moves = 0
+                                    while (cursor.index != step.index) {
+                                        check(++moves <= 160)
+                                        val before = cursor
+                                        pulse(if (cursor.index < step.index) MenuPad.DOWN else MenuPad.UP)
+                                        cursor = read()
+                                        check(cursorProgress(before, cursor, step.page, step.index)) { "Unexpected menu movement" }
+                                    }
+                                    check(confirm(step).identity == identity)
+                                    pulse(MenuPad.CROSS)
+                                    cursor = read()
+                                    check(cursor.interactive && cursor.identity == identity && cursor.page == step.submenu) { "Unexpected submenu" }
+                                }
+                            }
+                            suspend fun category(selected: Boolean = false): B1MenuCursor {
+                                stillAllowed()
+                                withContext(Dispatchers.IO) { session.send(null) }
+                                return withContext(Dispatchers.IO) { diagnostics.readB1StudioCategory(studioTarget, selected) }
+                            }
+                            cursor = category()
+                            check(cursor.identity == identity)
+                            var moves = 0
+                            while (cursor.index != studioTarget.categoryIndex) {
+                                check(++moves <= 32)
+                                val before = cursor
+                                pulse(if (cursor.index < studioTarget.categoryIndex) MenuPad.DOWN else MenuPad.UP)
+                                cursor = category()
+                                check(cursorProgress(before, cursor, studioTarget.kind.categoryPage, studioTarget.categoryIndex)) { "Unexpected category movement" }
+                            }
+                            check(category(true).identity == identity)
+                            pulse(MenuPad.CROSS)
+                        }
+                        cursor = readStudio()
+                        check(cursor.identity == identity)
                         if (operation == 2) {
                             check(readStudio(true).identity == identity)
                             pulse(MenuPad.CROSS)
@@ -264,7 +310,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
         }
         if (studioTarget != null) Section("Studio selection · Experimental") {
             Text(studioTarget.categoryName + " / " + studioTarget.name, color = Cyan)
-            Text("Use the controller below to open the original item list for this exact category. The app checks the live category and selected row before sending input.", color = Muted)
+            Text("Open the original main menu, then tap Navigate to item. The app verifies each submenu, category and row. If already in a different item list, return to the category list first.", color = Muted)
             NeonButton("Navigate to item", { targetRequest = 1 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
             NeonButton("Activate selected item", { targetRequest = 2 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
         }
