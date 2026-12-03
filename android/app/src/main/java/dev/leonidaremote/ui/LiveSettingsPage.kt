@@ -25,11 +25,11 @@ import dev.leonidaremote.AppUi
 import dev.leonidaremote.research.B1Setting
 
 @Composable
-internal fun LiveSettingsPage(model: AppModel, ui: AppUi, onBack: () -> Unit) {
+internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: String = "Player", initialSetting: B1Setting? = null, onBack: () -> Unit) {
     val research by model.research.ui.collectAsState()
     var confirmed by remember(ui.host, ui.hostConfirmed) { mutableStateOf(false) }
     val categories = remember { B1Setting.values().groupBy { it.category } }
-    var category by remember { mutableStateOf("Player") }
+    var category by remember(initialCategory) { mutableStateOf(initialCategory.takeIf { it in categories } ?: "Player") }
     DisposableEffect(ui.host, ui.hostConfirmed) {
         onDispose { model.research.clearLiveSettings() }
     }
@@ -39,7 +39,8 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Settings, "Live controls")
-        GhostButton("Back to mods", onBack, enabled = !research.busy)
+        GhostButton("Back", onBack, enabled = !research.busy)
+        if (initialSetting != null) Text("Selected: ${initialSetting.label}", color = Cyan)
         Text("24 original settings · v0.4b1 · Experimental", color = Cyan)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(confirmed, { confirmed = it; if (!it) model.research.clearLiveSettings() },
@@ -59,7 +60,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, onBack: () -> Unit) {
             NeonButton(if (research.busy) "Working…" else "Read category", { model.research.readLiveSettings(category) },
                 modifier = Modifier.fillMaxWidth(), enabled = available)
             Text(research.settingsMessage, color = Muted, fontSize = 12.sp)
-            categories.getValue(category).forEach { setting ->
+            categories.getValue(category).sortedBy { if (it == initialSetting) 0 else 1 }.forEach { setting ->
                 val value = snapshot?.values?.get(setting)
                 if (setting.values.size == 2) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
