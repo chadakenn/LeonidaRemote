@@ -537,6 +537,31 @@ class MenuDiagnostics(
         if (!cursor.interactive || cursor.page != target.kind.page)
             throw DiagnosticException("Open the original " + target.categoryName + " item list first")
         val ranges = maps(cursor.identity.pid)
+        if (target.kind == B1StudioKind.CHARACTER) {
+            fun checked(window: CodeWindow, protection: Int): ByteArray {
+                val bytes = b1SettingBytes(cursor.identity, ranges, window.offset, window.size, protection)
+                if (sha256(bytes) != window.sha256) throw DiagnosticException("Character model fingerprint mismatch")
+                return bytes
+            }
+            listOf(
+                CodeWindow(0x57cc6, 144, "bb029892f570cb2c5ab09ee846024b3920228002a231e289c60b0580253f210b"),
+                CodeWindow(0x5404d, 17, "7df3b8aa2336bdab5d87ef873cad2cf0388a96c2f0ad7d95bfee4f9d54002e1f"),
+                CodeWindow(0x54083, 13, "92f364e7f3466f6483377e3871cc154042739ce0d44d6b3294032638b2fd77d0")
+            ).forEach { checked(it, 5) }
+            val classes = ByteBuffer.wrap(checked(CodeWindow(0x8c690, 204,
+                "be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96"), 1)).order(ByteOrder.LITTLE_ENDIAN)
+            checked(CodeWindow(0x7e640, 19968,
+                "77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2"), 1)
+            val first = classes.getShort(target.category * 12 + 4).toInt() and 65535
+            val count = classes.getShort(target.category * 12 + 6).toInt() and 65535
+            fun category() = u32Of(b1SettingBytes(cursor.identity, ranges, 0xd6fd0, 4, 1))
+            if (category() != target.category || target.index >= count || first + target.index != target.ordinal ||
+                cursor.index !in 0 until count || (requireSelected && cursor.index != target.index))
+                throw DiagnosticException("Open the original " + target.categoryName + " model list first")
+            if (readB1MenuCursor() != cursor || category() != target.category)
+                throw DiagnosticException("Character selection changed during verification")
+            return cursor
+        }
         val weapon = target.kind == B1StudioKind.WEAPON
         val windows = if (weapon) listOf(
             CodeWindow(0x541a4, 24, "c6b73e38df5e2ebe0e96a89e0d87a8e4a093b8681037b465179f1f80ec1293c3"),
