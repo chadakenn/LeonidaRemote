@@ -444,7 +444,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         }
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
-        NeonButton("Original menu controller", { originalPad = true }, Modifier.fillMaxWidth())
+
         NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -455,7 +455,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
             NeonButton("Vehicle Studio", { studio = StudioPage.VEHICLES }, Modifier.weight(1f))
         }
-        Text("Live studios use the original console menu through PBS. Verify the result on your TV; use offline story mode only.", color = Muted, fontSize = 13.sp)
+        Text("Weapon, vehicle, character and mapped actions use original script commands directly. Wardrobe and individual animation adapters are still being migrated.", color = Muted, fontSize = 13.sp)
     }
 }
 
