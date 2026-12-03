@@ -5,7 +5,7 @@ Release gate: one consolidated APK, no PBS dependency, no virtual pad, no displa
 ## Current implementation
 
 - Existing ps5debug local transport and pinned PPSA38500 / 01.002.001 profile. No separate command ELF or executable injection for these mapped requests.
-- 119 typed live settings, 196 one-shot action profiles, 58 bounded numeric/choice profiles. God Mode retains its separate readback.
+- 150 typed live settings, 204 one-shot action profiles, 128 bounded numeric/choice profiles. God Mode retains its separate readback.
 - 327 vehicle records, 111 weapons, 1,664 model records, 67 quick animation presets, 70,119 searchable animation dictionaries with runtime clip enumeration and selection.
 - 12,337 garment IDs, 1,404 outfit IDs and 442 variant labels. Model-specific body and worn variant refresh and apply paths.
 - Dictionary enumeration temporarily uses an internal page selector with the overlay closed. Cleanup is attempted only while the original session still owns the request. Transport loss can prevent cleanup.
@@ -15,8 +15,23 @@ Release gate: one consolidated APK, no PBS dependency, no virtual pad, no displa
 
 ## Evidence and outstanding release gates
 
-The original static table has 229 actions, 165 toggles, 72 sliders and 90 choices (556 interactive non-submenu rows). Not every row is a unique independent gameplay feature; some are aliases, developer previews or menu appearance controls. The 373 mapped profiles are not proof of total parity. Remaining callback-driven rows and unsupported dynamic pages require independent adapters. Exact profile fingerprints and resource counts can be checked offline, but gameplay behavior requires a compatible physical PS5. Mailbox consumption is not proof of the effect.
+The original static table has 229 actions, 165 toggles, 72 sliders and 90 choices (556 interactive non-submenu rows). Not every row is a unique independent gameplay feature; some are aliases, developer previews or menu appearance controls. The 482 mapped profiles plus three aliases and the existing God Mode route account for 486 of the 556 rows. They are not proof of total parity. Remaining callback-driven rows and unsupported dynamic pages require independent adapters. Exact profile fingerprints and resource counts can be checked offline, but gameplay behavior requires a compatible physical PS5. Mailbox consumption is not proof of the effect.
 
-Builds #188, #190 and #192 passed. Later builds include additional mappings, numeric controls, interruption cleanup and tests. Do not label those builds passed until CI reports success. Do not recommend an intermediate installation.
+Build #221 passed. Build #233 includes new vehicle-slot actions, hotkey assignments, money amount selections and the fix for nested debugger traffic during dictionary cleanup; it is not yet verified by CI at the time of this edit. Do not label those builds passed until CI reports success. Do not recommend an intermediate installation.
 
 Hardware acceptance: start the compatible loader and debugger without PBS, close the overlay, exercise each supported studio, verify actual effects and readback, check cancellation and restart, and test Android audio. Verify unsupported profiles fail closed. No automatic retry of one-shot actions.
+
+## Remaining static rows (original ELF audit)
+
+37 developer and original overlay presentation rows:
+- Preview controls: 63a50, 63a90, 63b10, 63b50, 63b90, 63c10, 63c90, 63d50, 63d90.
+- Notification previews: 64670, 646b0, 64730, 64770, 647b0, 647f0, 64870, 648b0, 64930, 649b0.
+- Original TV menu layout: 690e0, 69120, 69160, 691a0, 691e0, 69220, 692a0, 692e0, 69320, 693a0, 693e0, 69420, 69460, 694a0, 694e0, 69520, 69560, 695a0.
+
+33 other rows require special adapters:
+- Typed model/weapon/animation/entity names and model persistence: 64370, 64570, 645b0, 672e0, 69be0, 69c20, 6a4f0, 6a830, 6d790, 6d850.
+- Player stats, relationship and wanted callbacks: 686d0, 68710, 68790, 68810, 68850, 68890, 688d0, 68990, 68a10, 68a50, 68a90, 68ad0, 68e40, 68f40, 69040.
+- Other one-shot and special wardrobe/actor actions: 685e0, 69990, 6b170, 6b1b0, 6b1f0, 6b990.
+- Vehicle teleport selectors: 6d290, 6d350.
+
+Remaining runtime-generated pages also need adapters; the static row count does not cover those pages. Do not turn on native callbacks by writing a plain field unless the actual consumer and initialization behavior are established. Do not distribute an incomplete APK.
