@@ -64,3 +64,26 @@ fun b1StudioMoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1S
             before.index > target.index -> after.index in target.index until before.index
             else -> false
         }
+
+
+internal fun validateB1StudioResource(target: B1StudioTarget, classes: ByteArray, entries: ByteArray, labels: ByteArray) {
+    val weapon = target.kind == B1StudioKind.WEAPON
+    val stride = if (weapon) 28 else 16
+    require(classes.size == target.kind.categories * 12 && entries.size == target.kind.entries * stride)
+    val c = java.nio.ByteBuffer.wrap(classes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    val e = java.nio.ByteBuffer.wrap(entries).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    fun label(offset: Int): String {
+        require(offset in 1 until labels.size)
+        var end = offset
+        while (end < labels.size && labels[end] != 0.toByte()) end++
+        require(end < labels.size && end > offset)
+        return String(labels, offset, end-offset, Charsets.UTF_8).replace("&amp;", "&")
+    }
+    val at = target.category * 12
+    val first = c.getShort(at).toInt() and 65535
+    val count = c.getShort(at+2).toInt() and 65535
+    require(target.index < count && first + target.index == target.ordinal)
+    require(label(c.getInt(at+4)) == target.categoryName)
+    val offset = e.getShort(target.ordinal * stride + if (weapon) 22 else 14).toInt() and 65535
+    require(label(offset) == target.name)
+}
