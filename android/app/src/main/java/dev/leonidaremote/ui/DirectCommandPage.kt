@@ -24,8 +24,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Direct original script mailbox client. No controller session or background command retries. */
 @Composable
-internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, onBack: () -> Unit) {
+internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, onBack: () -> Unit) {
     require(listOfNotNull(studio,action,animation,wardrobe,effect,prop).size==1)
+    require(!guard || studio?.kind in listOf(B1StudioKind.CHARACTER,B1StudioKind.WEAPON))
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
     val scope=rememberCoroutineScope()
@@ -57,8 +58,8 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
             }
             NeonButton(if(busy) "Sending…" else when(studio?.kind) {
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
-                B1StudioKind.WEAPON -> "Give weapon"
-                B1StudioKind.CHARACTER -> "Change model"
+                B1StudioKind.WEAPON -> if(guard) "Give weapon to guards" else "Give weapon"
+                B1StudioKind.CHARACTER -> if(guard) "Configure future bodyguards" else "Change model"
                 else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null) "Spawn object" else "Execute action"
             },{
                 if(!busy && consent) {
@@ -73,7 +74,11 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                             val receipt=withContext(Dispatchers.IO) {
                                 SocketPipe(host,timeoutMs=3500,socket=wifi.network.socketFactory.createSocket()).use {
                                     val diagnostics=MenuDiagnostics(it)
-                                    if(studio!=null) diagnostics.executeB1DirectStudio(studio,::allowed)
+                                    if(guard && studio?.kind==B1StudioKind.CHARACTER) {
+                                        diagnostics.configureB1GuardModel(studio,::allowed)
+                                        null
+                                    } else if(guard && studio?.kind==B1StudioKind.WEAPON) diagnostics.executeB1GuardWeapon(studio,::allowed)
+                                    else if(studio!=null) diagnostics.executeB1DirectStudio(studio,::allowed)
                                     else if(animation!=null) diagnostics.executeB1QuickAnimation(animation,::allowed)
                                     else if(wardrobe!=null) diagnostics.executeB1DirectWardrobe(wardrobe,::allowed)
                                     else if(effect!=null) diagnostics.executeB1Effect(effect,::allowed)
@@ -81,7 +86,8 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                                     else diagnostics.executeB1DirectAction(action!!,::allowed)
                                 }
                             }
-                            message=if(receipt.outcome==B1DirectOutcome.CONSUMED)
+                            message=if(receipt==null) "Guard model configuration read back successfully. Spawn guards separately; the player model is unchanged."
+                            else if(receipt.outcome==B1DirectOutcome.CONSUMED)
                                 "Original game script consumed the request. Verify the result in game."
                             else "Request sent, but consumption not confirmed. Check the game; no automatic retry."
                         } catch(e:CancellationException) { throw e }
