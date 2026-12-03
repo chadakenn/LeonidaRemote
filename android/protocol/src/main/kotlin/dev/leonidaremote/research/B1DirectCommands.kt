@@ -427,3 +427,18 @@ internal fun sendB1EntityEditorControl(pipe:BytePipe,identity:ForegroundIdentity
     require(identity==target.identity && target.matches(target.record))
     writeB1Word(pipe,identity,if(initialize) 0xbe1b0 else 0xba1a0,if(initialize) 1 else 0,allowed)
 }
+
+internal fun sendB1ObjectField(pipe:BytePipe,identity:ForegroundIdentity,field:B1ObjectField,value:Int,allowed:()->Boolean) {
+    require(when(field) {
+        B1ObjectField.PAGE -> value in listOf(0,72,73)
+        B1ObjectField.STATUS -> value==0
+        B1ObjectField.CATEGORY -> value in 0..102
+        B1ObjectField.CACHE_CATEGORY -> value==-1
+        B1ObjectField.CURSOR -> value in 0..802
+    })
+    writeB1Word(pipe,identity,field.offset,value,allowed)
+}
+internal fun sendB1CatalogObject(pipe:BytePipe,identity:ForegroundIdentity,target:B1CatalogObject,allowed:()->Boolean) {
+    require(target.valid())
+    writeB1Word(pipe,identity,0xb9e30,0x100000+target.index,allowed)
+}
