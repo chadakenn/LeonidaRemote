@@ -12,8 +12,13 @@ class B1LiveSettingsTest {
 
     @Test fun fixedUniqueAllowlistAndRanges() {
         val settings = B1Setting.values()
-        assertEquals(24, settings.size)
-        assertEquals(24, settings.map { it.offset }.distinct().size)
+        assertEquals(44, settings.size)
+        assertEquals(44, settings.map { it.offset }.distinct().size)
+        assertEquals(44, settings.map { it.row }.distinct().size)
+        assertTrue(settings.groupBy { it.category }.values.all { it.size <= 6 })
+        assertTrue(B1Setting.VEHICLEGODMODE.matchesDescriptor(0x66270, 2))
+        assertFalse(B1Setting.VEHICLEGODMODE.matchesDescriptor(0x67b60, 2))
+        assertFalse(B1Setting.VEHICLEGODMODE.matchesDescriptor(0x66270, 4))
         assertTrue(settings.all { it.offset % 4 == 0 && it.offset != 0xbfcb0 && it.offset != 0xbfcd0 })
         for (s in settings) {
             val base = LeonidaBuild.imageBase
