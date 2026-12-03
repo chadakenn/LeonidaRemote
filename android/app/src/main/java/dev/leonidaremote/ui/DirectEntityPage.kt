@@ -34,12 +34,14 @@ internal fun DirectEntityPage(ui:AppUi,onBack:()->Unit) {
     var rows by remember(ui.host){mutableStateOf(emptyList<B1EntitySlot>())}
     var selected by remember(ui.host){mutableStateOf<B1EntitySlot?>(null)}
     var pending by remember(ui.host){mutableStateOf<B1EntityAction?>(null)}
+    var nudge by remember(ui.host){mutableStateOf<B1EntityNudge?>(null)}
     var message by remember(ui.host){mutableStateOf("Refresh to read the original tracked entity slots.")}
     val target=selected
     val action=pending
-    if(target!=null && action!=null) {
-        DirectCommandPage(ui,entity=target,entityAction=action) {
-            pending=null;selected=null;rows=emptyList()
+    val adjustment=nudge
+    if(target!=null && (action!=null || adjustment!=null)) {
+        DirectCommandPage(ui,entity=target,entityAction=action,entityNudge=adjustment) {
+            pending=null;nudge=null;selected=null;rows=emptyList()
             message="Refresh after an action to avoid selecting stale records."
             authorization.set(false);consent=false
         }
@@ -102,7 +104,13 @@ internal fun DirectEntityPage(ui:AppUi,onBack:()->Unit) {
                 B1EntityAction.values().filter{it.supports(target.kind)}.forEach { cmd ->
                     GhostButton(cmd.label,{pending=cmd})
                 }
-                Text("These are original script actions, not a continuous transform editor. The game validates the actual entity handle.",color=Muted)
+                if(B1EntityNudge.X_PLUS.supports(target.kind)) {
+                    Text("Position and rotation",color=Cyan)
+                    B1EntityNudge.values().filter{it.supports(target.kind)}.forEach { axis ->
+                        GhostButton(axis.label,{nudge=axis})
+                    }
+                }
+                Text("Bounded position/rotation edits are experimental. Scaling and attachment editing remain unavailable.",color=Muted)
             }
         }
         items(rows,key={"${it.kind.name}-${it.index}"}) { row ->
