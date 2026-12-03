@@ -455,7 +455,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
             NeonButton("Vehicle Studio", { studio = StudioPage.VEHICLES }, Modifier.weight(1f))
         }
-        Text("Browse original resources offline. Spawning and one-shot commands are not available yet.", color = Muted, fontSize = 13.sp)
+        Text("Live studios use the original console menu through PBS. Verify the result on your TV; use offline story mode only.", color = Muted, fontSize = 13.sp)
     }
 }
 
