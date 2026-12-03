@@ -11,7 +11,7 @@ class B1DirectValuesTest {
     private val ok=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(DebugCommands.WIRE_SUCCESS).array()
 
     @Test fun descriptorBoundsAndWireEncoding() {
-        assertEquals(106,B1DirectValue.all.size)
+        assertEquals(116,B1DirectValue.all.size)
         for(spec in B1DirectValue.all) {
             val base=LeonidaBuild.imageBase
             val descriptor=ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN)
@@ -36,6 +36,19 @@ class B1DirectValuesTest {
             assertTrue(runCatching{sendB1DirectValue(invalid,identity,spec,spec.max+1){true}}.isFailure)
             assertTrue(invalid.sent.isEmpty())
         }
+    }
+
+    @Test fun actionChoicesUseOnlyVerifiedTriggers() {
+        val choices=B1DirectValue.all.filter { it.trigger!=null }
+        assertEquals(10,choices.size)
+        for(spec in choices) {
+            val pipe=ScriptedPipe(ok+ok)
+            sendB1DirectWord(pipe,identity,0x9cd54,spec.trigger!!){true}
+            assertEquals(2,pipe.sent.size)
+        }
+        val invalid=ScriptedPipe(ok+ok)
+        assertTrue(runCatching{sendB1DirectWord(invalid,identity,0x9cd54,0x7fff){true}}.isFailure)
+        assertTrue(invalid.sent.isEmpty())
     }
 
     @Test fun dictionaryCleanupCannotUseArbitraryPageOrState() {
