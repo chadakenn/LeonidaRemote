@@ -248,6 +248,7 @@ internal fun AnimationStudioPage(
 internal fun WeaponsStudioPage(
     libraries: DisplayLibraries?,
     onImported: (DisplayLibraries) -> Unit,
+    ui: dev.leonidaremote.AppUi? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -256,6 +257,12 @@ internal fun WeaponsStudioPage(
     var category by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<dev.leonidaremote.research.B1StudioTarget?>(null) }
+    val target = selected
+    if (target != null && ui != null) {
+        OriginalMenuPadPage(ui, studioTarget = target) { selected = null }
+        return
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -295,7 +302,7 @@ internal fun WeaponsStudioPage(
             PageHeading(Icons.Outlined.Star, "Weapons Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Browse original weapons. Remote selection is not available yet.", color = Warn, fontSize = 12.sp)
+            Text("Choose an original weapon to select through the verified menu controller. Experimental.", color = Warn, fontSize = 12.sp)
             if (weapons == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
@@ -326,6 +333,7 @@ internal fun WeaponsStudioPage(
                 ) {
                     Text(weapon.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text(weapon.category, color = Muted, fontSize = 12.sp)
+                    weapon.target?.let { target -> if (ui != null) GhostButton("Select on PS5", { selected = target }) }
                 }
             }
         }
