@@ -140,7 +140,10 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6fcf0|7682b|d3224|4|0|1|1|29405|7|182d439e84a395ce09341f12a921a991135dd2481278a5103a7c0d09a78dc2c3|Vehicle attackers|Car~Heli (?)|80a003a0004
 6fd30|7da0d|d321c|4|0|2|1|29557|6|e6ad1a2bbe4b03b4e1797c689e5f040cef2b78ac93b9413a08a2fc5e9c7385d3|Clone of me as|Neutral~Companion~Enemy|803003a0004
 6a970|736fd|d3228|4|0|2|1|2961d|7|17e5bb762e8fc6be2ae6f07a45cc5a8fbd8ba6646ff34b8a2dbf5cf06957316f|Pet|German shepherd~Doberman~Border collie|80d003a0004
-6a9b0|77c12|d3244|4|0|2|1|4f09d|7|9b6da90a0eacaf331c37e7c76e8c1c50f020663fd758f0107e711955226cd92f|Chauffeur to waypoint|Safe~Fast~Reckless|80e003a0004"""
+6a9b0|77c12|d3244|4|0|2|1|4f09d|7|9b6da90a0eacaf331c37e7c76e8c1c50f020663fd758f0107e711955226cd92f|Chauffeur to waypoint|Safe~Fast~Reckless|80e003a0004
+6bf70|76c56|d13dc|4|0|3|1|2be31|26|f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad|Indicators|Off~Hazards~Left~Right
+6c030|7ca46|d13c8|4|0|4|1|2be31|26|f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad|See-through|Off~25 %~50 %~75 %~90 %
+6f580|7b8ba|d3124|3|0|1066|1|28d88|7|182aa427fe33607aa764543af7e4acfedfa0d5ff737f6798b1b7df9156677d9e|Damage pack #|"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int,val receipt:B1DirectReceipt?=null)
