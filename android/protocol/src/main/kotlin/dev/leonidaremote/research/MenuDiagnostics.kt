@@ -722,6 +722,89 @@ class MenuDiagnostics(
         return B1ClipSnapshot(cursor,hash,clips)
     }
 
+
+    /** Original wardrobe rows, with runtime identity checked again before input. */
+    fun readB1OutfitSnapshot(): B1OutfitSnapshot {
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page !in listOf(20,22,23,24,25))
+            throw DiagnosticException("Open a supported wardrobe list; variants and body shape use the original controller")
+        val ranges = maps(cursor.identity.pid)
+        fun read(offset: Int, size: Int, protection: Int = 1) =
+            b1SettingBytes(cursor.identity, ranges, offset, size, protection)
+        fun field(offset: Int) = u32Of(read(offset,4))
+        fun checked(offset: Int, size: Int, hash: String, protection: Int = 5): ByteArray {
+            val bytes = read(offset,size,protection)
+            if (sha256(bytes) != hash) throw DiagnosticException("Wardrobe fingerprint mismatch")
+            return bytes
+        }
+        checked(0x56d08,67,"3492d5360f83564d73f52e107d6adb2d2e25db30ed29a476767f466a081a3658")
+        val fields = mutableListOf<Int>()
+        val rows = when (cursor.page) {
+            22 -> outfitRootRows()
+            25 -> {
+                checked(0x5698d,111,"99136e0ad9c3f3b08a65258ac6f047b2d47dfedce62a1649f1aa43b81d7110ea")
+                val cat = field(0xd725c); val first = field(0xd7008); val count = field(0xd6fe8)
+                require(cat in 0..9 && first in 0..514 && count in 1..515-first)
+                fields.addAll(listOf(cat,first,count))
+                val data = checked(0x83440,10300,"386f6c619dfd93a6962e7f4cefeab9f91a8fce06140fb2c100507c431fe558cf",1)
+                val labels = checked(0x85c80,8085,"c9caff6bd4173213e439a2fea42b9e0dcd20917fddc137a3353768c1180cc53d",1)
+                val table = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+                (0 until count).map { i ->
+                    val at=(first+i)*20
+                    require(data[at+18].toInt() == cat)
+                    val offset=table.getInt(at+8)
+                    require(offset in labels.indices)
+                    val end=(offset until labels.size).firstOrNull { labels[it] == 0.toByte() } ?: labels.size
+                    val name=String(labels,offset,end-offset,Charsets.UTF_8).replace("&amp;","&")
+                    B1OutfitRow(i,name,MenuPad.CROSS,first+i)
+                }
+            }
+            24 -> {
+                checked(0x56aa4,93,"257cf5d62593bb44a38bf6ee13f646797db092eecb1609ae6a07d347f6ddd1a7")
+                val sub=field(0xd7260); require(sub in 0..530)
+                fields.add(sub)
+                listOf("Male","Female","Other").mapIndexed { i,name ->
+                    val count=field(0xd6fd8+i*4); require(count in 0..2999)
+                    fields.add(count)
+                    B1OutfitRow(i,"$name ($count)",MenuPad.CROSS,i)
+                }
+            }
+            23 -> {
+                checked(0x56832,90,"63e2fab3bf50e697969597c76e866973015ec15b9b709f4a86175ea21ba70d6e")
+                val sub=field(0xd7260); val gender=field(0xd6fe4); require(sub in 0..530 && gender in 0..2)
+                val first=field(0xd700c+gender*4); val count=field(0xd6fd8+gender*4)
+                // b4e30 is the fixed original wardrobe item array; bound reads to its allocation.
+                require(first in 0..8191 && count in 0..minOf(2999,8192-first))
+                fields.addAll(listOf(sub,gender,first,count))
+                val data=if(count>0) ByteBuffer.wrap(read(0xb4e30+first*8,count*8)).order(ByteOrder.LITTLE_ENDIAN) else null
+                listOf(B1OutfitRow(0,"Undo / restore original",MenuPad.CROSS)) + (0 until count).map { i ->
+                    val hash=data!!.getInt(i*8)
+                    B1OutfitRow(i+1,"Item ${i+1} · %08X".format(hash),MenuPad.CROSS,hash)
+                }
+            }
+            else -> {
+                checked(0x56dec,90,"5cca1be4093d8f1357063a913c28532e3b8b352fb34098b4e05e993732397217")
+                val count=field(0xd6fd4); require(count in 0..2000)
+                fields.add(count)
+                if(count==0) emptyList() else {
+                    val ptr=ByteBuffer.wrap(read(0xd7000,8)).order(ByteOrder.LITTLE_ENDIAN).long.toULong()
+                    val bytes=count*32
+                    require(ptr>0uL && ptr+bytes.toULong()>ptr && ranges.any { it.start<=ptr && ptr+bytes.toULong()<=it.end && it.prot and 1 == 1 })
+                    request(LeonidaBuild.MEM_READ,packRead(cursor.identity.pid,ptr,bytes)); status()
+                    val data=ByteBuffer.wrap(pipe.recvExact(bytes)).order(ByteOrder.LITTLE_ENDIAN)
+                    fields.add(ptr.toInt()); fields.add((ptr shr 32).toInt())
+                    (0 until count).map { i ->
+                        val hash=data.getInt(i*32)
+                        B1OutfitRow(i,"Ready outfit ${i+1} · %08X".format(hash),MenuPad.CROSS,hash)
+                    }
+                }
+            }
+        }
+        if (readB1MenuCursor()!=cursor || (rows.isNotEmpty() && cursor.index !in rows.indices))
+            throw DiagnosticException("Wardrobe list changed during read")
+        return B1OutfitSnapshot(cursor,fields,rows)
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
