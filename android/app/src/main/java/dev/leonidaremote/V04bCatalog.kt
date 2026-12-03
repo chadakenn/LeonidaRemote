@@ -7,7 +7,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.CodingErrorAction
 
-internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null)
+internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null, val descriptorRva: Int = 0)
 internal data class V04bGroup(val id: Int, val rows: List<V04bLabel>, val generatedCount: Int? = null)
 
 /**
@@ -78,7 +78,7 @@ internal object V04bCatalog {
             }.getOrNull() ?: continue
             if (label.isBlank() || label.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) continue
             val target = if (kind == 1) (data.getLong(address + BIAS) ushr 8 and 255L).toInt() else null
-            candidates[address] = V04bLabel(label, kind, target)
+            candidates[address] = V04bLabel(label, kind, target, address)
         }
         val groups = mutableListOf<V04bGroup>()
         // Original page table ends exactly where the first static descriptor begins.
