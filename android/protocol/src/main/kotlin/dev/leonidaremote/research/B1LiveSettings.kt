@@ -148,6 +148,15 @@ enum class B1Setting(val label: String, val category: String, internal val offse
     ROW_6D1D0("Open doors (parked cars)", "Area filters 2", 0xd16b8, 0x6d1d0, 0x7df22, 2, CodeWindow(0x4d7de, 7, "9bc3667183f017a1d76e136d66430f54a680fae2a65aab7eb455fbe69cf0d283")),
     ROW_6DED0("Night vision", "Screen effects", 0xd1b7c, 0x6ded0, 0x7b882, 2, CodeWindow(0x49455, 7, "b113166339f3fffc4613426932effe554580029a8b1a61297194b88285fdd352")),
     ROW_6F8C0("Repeat one-shot", "Effects", 0xd1b94, 0x6f8c0, 0x7b8c8, 2, CodeWindow(0x4c7f1, 7, "81b3a90e9e42a1d15ec4b64604882f6f9a062fe79b3602bbf4973c6f0157cc35")),
+    FPS60("60 FPS mode", "Performance", 0xbfd18, 0x65bf0, 0x770ef, 2, CodeWindow(0x7990, 7, "e44d5e32d77826006f4cf948d74bfd3fe0434e8884c79ebf4ecb21878d07ab6d")),
+    MASSACRE("Massacre", "World effects 3", 0xd16c8, 0x6ae30, 0x78728, 2, CodeWindow(0x4c0fd, 7, "4f8c8a66e03e4458d20cc9c2ae93789e6ee603d5ae8ab18ccabbf0a5c8028f0d")),
+    JUMPAROUND("Jump-around", "World effects 3", 0xd16c4, 0x6ae70, 0x7d922, 2, CodeWindow(0x50670, 7, "c0c7483233423ef843afed501a3361e00c97e831e9661746e3565d166c8000bf")),
+    GHOSTRIDER("Ghost rider", "Player effects", 0xd1b80, 0x6b950, 0x7cf2d, 2, CodeWindow(0x4c56c, 7, "07b9cf111bc71dab3bbbcf964d1daa7cb60e23e7c19df5be7f07a8e5f6a756bc")),
+    HULK("Hulk: god, jump, punch", "Player effects", 0xd1b70, 0x6b9d0, 0x7537f, 2, CodeWindow(0x4c8f6, 6, "15d1e40116d46570b4b7c94620cc5b16db4ee3fa5d1d223ea10612cfc5b713b8")),
+    FREEZEVEHICLE("Freeze vehicle", "Vehicle extras 4", 0xd13b4, 0x6bbb0, 0x781ea, 2, CodeWindow(0x2d97d, 6, "6e645125d8d7f90ddc008e6d8bc4acd857091f44ac4d51c065ff931478280458")),
+    AIRSTRIKEGUN("Airstrike gun (shoot > 10 m)", "Weapon effects 4", 0xd1488, 0x6c3a0, 0x77c46, 2, CodeWindow(0x491ce, 7, "196bff6466c8994f0b13fa7e824a2c83c144aec2a854a6b0319358fb6b47c8ea")),
+    TENFOLDBULLETS("Tenfold bullets", "Weapon effects 4", 0xd14a0, 0x6c3e0, 0x7a08c, 2, CodeWindow(0x4afb5, 7, "d7bc1622df254c1b33cc72e1005a6424c8ecdb86c4aa1ea7d4b00b587a41a1d6")),
+    GUIDEDROCKET("Guided rocket", "Weapon effects 4", 0xd14a4, 0x6c420, 0x76237, 2, CodeWindow(0x4985e, 7, "8bbe09589772c7c32f39707e64e90a7102e18c56bdad6f04a5fe0f15b2519b0c")),
     ;
     val values: List<String> get() = if (kind == 4) listOf("Off", "km/h", "mph") else listOf("Off", "On")
     fun accepts(value: Int) = value in values.indices
