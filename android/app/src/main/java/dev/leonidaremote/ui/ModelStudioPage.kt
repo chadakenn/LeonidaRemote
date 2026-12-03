@@ -20,6 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.leonidaremote.research.ModelLibraries
 import dev.leonidaremote.AppUi
+import dev.leonidaremote.ManagerLan
+import dev.leonidaremote.research.MenuDiagnostics
+import dev.leonidaremote.research.SocketPipe
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import dev.leonidaremote.research.B1StudioTarget
 import dev.leonidaremote.research.importModelLibraries
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +34,10 @@ import java.io.File
 
 @Composable
 internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var resolved by remember(ui?.host) { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var resolving by remember { mutableStateOf(false) }
     var data by remember(file) { mutableStateOf<ModelLibraries?>(null) }
     var note by remember(file) { mutableStateOf(if (file == null) "Install the release ZIP first." else "Loading saved resources…") }
     var query by remember { mutableStateOf("") }
@@ -42,7 +51,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = if (vehicle) "Select a named vehicle to use the original menu controller. Experimental." else "Select a character model using the original menu controller. Experimental."
+            note = if (vehicle) "All 327 records are selectable. Resolve names from your running console, or choose a model identifier. Experimental." else "Select a character model using the original menu controller. Experimental."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -55,6 +64,22 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
             GhostButton("Back to mods", onBack)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)
+            if (vehicle && ui != null) GhostButton(if (resolving) "Resolving…" else "Resolve vehicle names from PS5", {
+                val host = ui.host
+                resolving = true
+                scope.launch {
+                    try {
+                        check(ui.hostConfirmed && ManagerLan.onSubnet(context, host)) { "Confirm your PS5 on home Wi-Fi first." }
+                        val wifi = ManagerLan.wifi(context) ?: error("Wi-Fi unavailable")
+                        resolved = withContext(Dispatchers.IO) {
+                            SocketPipe(host, timeoutMs = 4000, socket = wifi.network.socketFactory.createSocket()).use { MenuDiagnostics(it).readB1VehicleNames() }
+                        }
+                        note = "Resolved ${resolved.size} runtime vehicle names. Remaining records use model identifiers."
+                    } catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { note = e.message ?: "Name lookup failed" }
+                    finally { resolving = false }
+                }
+            }, enabled = ui.hostConfirmed && !resolving)
             if (data != null) {
                 Text(if (vehicle) "327 vehicle records · 24 classes" else "${data!!.characters.size} character labels", color = Cyan)
                 OutlinedTextField(query, { query = it.take(256) }, label = { Text(if (vehicle) "Search vehicle names or classes" else "Search characters") },
@@ -63,20 +88,19 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
         }
         if (vehicle) data?.vehicles?.forEach { group ->
             val classMatch = group.name.contains(query.trim(), true)
-            val names = group.names.filter { classMatch || it.contains(query.trim(), true) }
-            if (classMatch || names.isNotEmpty()) {
+            val targets = group.targets.map { entry -> entry.copy(name = if (entry.modelHash != null) resolved[entry.ordinal] ?: entry.name else entry.name) }
+                .filter { classMatch || it.name.contains(query.trim(), true) }
+            if (classMatch || targets.isNotEmpty()) {
                 item(key = group.name) {
                     GhostButton("${if (group.name in expanded) "−" else "+"} ${group.name} (${group.count})",
                         { expanded = if (group.name in expanded) expanded - group.name else expanded + group.name })
                 }
                 if (group.name in expanded || query.isNotBlank()) {
-                    items(group.targets.filter { it.name in names }) { entry ->
+                    items(targets, key = { it.ordinal }) { entry ->
                         if (ui != null) GhostButton(entry.name, { selected = entry })
                         else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
                     }
-                    if (group.count > group.names.size) item {
-                        Text("${group.count - group.names.size} names require in-game resolution.", color = Muted, fontSize = 12.sp)
-                    }
+
                 }
             }
         } else {
