@@ -41,11 +41,11 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Local PS5 discovery / connection | Observed on a real PS5 |
 | v0.4b1 menu fingerprint | Observed on a real PS5 |
 | ZIP extraction and local ELF import | Passed on Android #79 |
-| Weapons Studio | 111 labels, 14 categories; passed on Android #79 |
+| Weapons Studio | 111 original selections with verified controller navigation; hardware test pending |
 | Animation Studio | 70,119 entries; passed on Android #79 |
 | All menus | Recovered 55 indexed static pages, 751 rows, submenu links; new UI untested on phone |
-| Character Studio | 1,664 labels loaded on a real Android phone |
-| Vehicle Studio | 327 records and 24 classes displayed on Android; 41 static names available |
+| Character Studio | 1,664 models across 17 categories; experimental verified controller navigation |
+| Vehicle Studio | 327 records across 24 classes; 41 named vehicles selectable via experimental controller navigation |
 | Recent animations and persistent package | Implemented; restart/history testing pending |
 | Stored payload transfer / ZIP install to PS5 | Hardware test pending |
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
@@ -57,7 +57,7 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Original menu controller | Native D-pad and face buttons via separately running PBS; compatibility test pending |
 | Beta support | User-reviewed GitHub issue drafts |
 
-Dynamic studio selections, including model/outfit, individual vehicle and weapon spawn, and animation playback, are not yet implemented. Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
+Weapon, named-vehicle and character model selection now navigate the original menu via PBS and ps5debug with pinned category and row checks; hardware validation remains outstanding. Dynamic outfit and individual animation selection, plus unnamed vehicle resolution, are not yet implemented. Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
 ## Documentation
 
