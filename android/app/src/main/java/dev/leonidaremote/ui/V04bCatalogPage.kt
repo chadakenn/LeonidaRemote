@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.leonidaremote.AppModel
+import dev.leonidaremote.AppUi
+import dev.leonidaremote.research.B1Setting
 import dev.leonidaremote.V04bCatalog
 import dev.leonidaremote.V04bGroup
 import kotlinx.coroutines.CancellationException
@@ -35,12 +38,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit) {
+internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = null, ui: AppUi? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
+    var selectedSetting by remember { mutableStateOf<B1Setting?>(null) }
+    val focused = selectedSetting
+    if (focused != null && model != null && ui != null) {
+        LiveSettingsPage(model, ui, initialCategory = focused.category, initialSetting = focused) { selectedSetting = null }
+        return
+    }
     var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
     val goBack: () -> Unit = { if (query.isNotBlank()) query = "" else if (trail.size > 1) trail = trail.dropLast(1) else onBack() }
     BackHandler(onBack = goBack)
@@ -88,7 +97,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
             GhostButton(if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
-            Text("Original static menu structure. Dynamic pages and direct action execution need the running menu. Use Original menu controller to operate the TV menu.", color = Muted, fontSize = 12.sp)
+            Text("Original menu structure. Mapped settings open live controls; other actions still require the original menu controller.", color = Muted, fontSize = 12.sp)
             Text(trail.joinToString(" / ") { it.second }, color = Cyan)
             OutlinedTextField(query, { query = it.take(256) }, label = { Text("Search all menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
@@ -105,6 +114,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
                     query = ""
                 })
             } else {
+                val mapped = if (model != null && ui != null && row.kind in listOf(2, 4) && groups.sumOf { group -> group.rows.count { it.label == row.label && it.kind == row.kind } } == 1) B1Setting.values().singleOrNull { it.label == row.label && (if (it.values.size == 2) 2 else 4) == row.kind } else null
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
                         fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal)
@@ -115,6 +125,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
                         4 -> "Choice"
                         else -> "Information"
                     }, color = Muted, fontSize = 12.sp)
+                    if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
+                    else if (row.kind in 0..4) Text("Direct execution not mapped", color = Muted, fontSize = 11.sp)
                 }
             }
         }
