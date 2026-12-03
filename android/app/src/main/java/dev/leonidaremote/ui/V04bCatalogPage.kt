@@ -133,7 +133,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         20,22,23,24,25,26,27 -> StudioPage.OUTFITS
                         12,14 -> StudioPage.LOCATIONS
                         35 -> StudioPage.EFFECTS
-                        65 -> StudioPage.OBJECTS
+                        65,72,73 -> StudioPage.OBJECTS
                         74,75 -> StudioPage.SPAWN_PEDS
                         76,77 -> StudioPage.ENTITIES
                         70,71 -> StudioPage.ANIMATION
@@ -163,7 +163,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     row.descriptorRva==0x69be0 && row.header==0x300350000L && row.labelRva==0x77142 -> StudioPage.ANIMATION
                     row.descriptorRva==0x6a4f0 && row.header==0xc00320000L && row.labelRva==0x75d08 -> StudioPage.GUARD_MODELS
                     row.descriptorRva==0x6a830 && row.header==0x600350000L && row.labelRva==0x73ccb -> StudioPage.GUARD_WEAPONS
-                    row.descriptorRva==0x6d790 && row.header==0x2000370000L && row.labelRva==0x7c3ee -> null
+                    row.descriptorRva==0x6d790 && row.header==0x2000370000L && row.labelRva==0x7c3ee -> StudioPage.OBJECTS
                     row.descriptorRva==0x6d850 && row.header==0x2100370000L && row.labelRva==0x777a9 -> StudioPage.SPAWN_PEDS
                     else -> null
                 }
