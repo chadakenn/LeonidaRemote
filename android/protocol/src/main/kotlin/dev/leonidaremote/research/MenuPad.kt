@@ -88,3 +88,28 @@ internal fun validateB1StudioResource(target: B1StudioTarget, classes: ByteArray
     val offset = e.getShort(target.ordinal * stride + if (weapon) 22 else 14).toInt() and 65535
     require(label(offset) == target.name)
 }
+
+
+/** Exact static paths from the supplied v0.4b1 ELF into the original generated category lists. */
+fun B1StudioKind.categoryRoute(): List<B1MenuStep> = when (this) {
+    B1StudioKind.CHARACTER -> listOf(
+        B1MenuStep(0, 1, 0x63430, 0x1301L, 0x7aa22, "Player Model Menu"),
+        B1MenuStep(19, 0, 0x64270, 0x1101L, 0x74c0f, "Model Changer"))
+    B1StudioKind.VEHICLE -> listOf(
+        B1MenuStep(0, 4, 0x634f0, 0x2501L, 0x78b98, "Vehicle Menu"),
+        B1MenuStep(37, 0, 0x65f30, 0x2601L, 0x7d879, "Spawn Vehicle"))
+    B1StudioKind.WEAPON -> listOf(
+        B1MenuStep(0, 6, 0x63570, 0x2e01L, 0x76088, "Weapon Menu"),
+        B1MenuStep(46, 0, 0x67220, 0x2f01L, 0x7d8a1, "Give weapon"))
+}
+val B1StudioKind.categoryPage: Int get() = page - 1
+val B1StudioTarget.categoryIndex: Int get() = category + if (kind == B1StudioKind.CHARACTER) 1 else 0
+
+fun cursorProgress(before: B1MenuCursor, after: B1MenuCursor, page: Int, index: Int): Boolean =
+    before.interactive && after.interactive && before.identity == after.identity &&
+        before.page == page && after.page == page &&
+        when {
+            before.index < index -> after.index in (before.index + 1)..index
+            before.index > index -> after.index in index until before.index
+            else -> false
+        }
