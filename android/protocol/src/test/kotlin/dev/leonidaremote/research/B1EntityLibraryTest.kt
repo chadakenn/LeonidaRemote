@@ -25,10 +25,12 @@ class B1EntityLibraryTest {
     }
 
     @Test fun recoveredVehicleKeysAreDistinct() {
-        assertEquals(126,B1VehicleModelKeys.keys.size)
+        assertEquals(213,B1VehicleModelKeys.keys.size)
         assertEquals(0x00abb0c0,B1VehicleModelKeys.hash("carbonrs"))
         assertEquals(0xff2cd77b.toInt(),B1VehicleModelKeys.hash("bogan"))
         assertEquals("carbonrs (model)",B1VehicleModelKeys.label(0x00abb0c0))
+        assertEquals("hermes (model)",B1VehicleModelKeys.label(15219735))
+        assertEquals("baller8 (model)",B1VehicleModelKeys.label(3431608412L.toInt()))
     }
 
     @Test fun entityWireSelectorsAndBoundaries() {
