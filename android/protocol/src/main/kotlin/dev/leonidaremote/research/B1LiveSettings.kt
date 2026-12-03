@@ -161,6 +161,8 @@ enum class B1Setting(val label: String, val category: String, internal val offse
     KEEPENGINE("Keep engine on", "Vehicle extras 5", 0xd13c0, 0x6bc30, 0x75893, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
     SIREN("Siren", "Vehicle extras 5", 0xd13cc, 0x6bfb0, 0x74d41, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
     MUTESIREN("Mute siren", "Vehicle extras 5", 0xd13d0, 0x6bff0, 0x767d0, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
+    LUCIASOFTSWAP("Lucia plays as this model", "Model persistence", 0xafd50, 0x64570, 0x79574, 2, CodeWindow(0x1111, 145, "df74315833e863491570e561cd57bd874bc6a3c83a8ace62942c39daadcc3ecc")),
+    JASONSOFTSWAP("Jason plays as this model", "Model persistence", 0xafd54, 0x645b0, 0x78bab, 2, CodeWindow(0x1111, 145, "df74315833e863491570e561cd57bd874bc6a3c83a8ace62942c39daadcc3ecc")),
     ;
     val values: List<String> get() = if (kind == 4) listOf("Off", "km/h", "mph") else listOf("Off", "On")
     fun accepts(value: Int) = value in values.indices
