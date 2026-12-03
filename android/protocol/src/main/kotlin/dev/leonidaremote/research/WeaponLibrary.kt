@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.Locale
 
-data class WeaponDisplay(val ordinal: Int, val category: String, val name: String)
+data class WeaponDisplay(val ordinal: Int, val category: String, val name: String, val target: B1StudioTarget? = null)
 
 /** Original in-game selection names only. Ordinals are display IDs, not commands. */
 class WeaponLibrary private constructor(val entries: List<WeaponDisplay>) {
@@ -42,7 +42,10 @@ class WeaponLibrary private constructor(val entries: List<WeaponDisplay>) {
                 require(first == rows.size && count in 1..(layout.weaponCount - first))
                 val name = label(b.getInt(at + 4))
                 for (i in first until first + count) {
-                    rows.add(WeaponDisplay(i, name, label(u16(layout.weapons + i * 28 + 22))))
+                    val item = label(u16(layout.weapons + i * 28 + 22))
+                    val target = if (SupportedRelease.acceptsHash(layout.hash))
+                        B1StudioTarget(B1StudioKind.WEAPON, category, i-first, i, item, name) else null
+                    rows.add(WeaponDisplay(i, name, item, target))
                 }
             }
             require(rows.size == layout.weaponCount && rows.map { it.name }.distinct().size == layout.weaponCount && rows.map { it.category }.distinct().size == 14)
