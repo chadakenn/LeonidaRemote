@@ -50,7 +50,7 @@ enum class B1StudioKind(val page: Int, val categories: Int, val entries: Int) {
     WEAPON(48, 14, 111), VEHICLE(39, 24, 327), CHARACTER(18, 17, 1664)
 }
 data class B1StudioTarget(val kind: B1StudioKind, val category: Int, val index: Int,
-    val ordinal: Int, val name: String, val categoryName: String) {
+    val ordinal: Int, val name: String, val categoryName: String, val modelHash: Int? = null) {
     init {
         require(category in 0 until kind.categories && index in 0 until kind.entries &&
             ordinal in 0 until kind.entries && name.isNotBlank() && categoryName.isNotBlank())
@@ -86,7 +86,9 @@ internal fun validateB1StudioResource(target: B1StudioTarget, classes: ByteArray
     require(target.index < count && first + target.index == target.ordinal)
     require(label(c.getInt(at+4)) == target.categoryName)
     val offset = e.getShort(target.ordinal * stride + if (weapon) 22 else 14).toInt() and 65535
-    require(label(offset) == target.name)
+    if (offset == 0 && !weapon) {
+        require(target.modelHash != null && e.getInt(target.ordinal * stride + 8) == target.modelHash)
+    } else require(label(offset) == target.name)
 }
 
 
