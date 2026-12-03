@@ -22,6 +22,8 @@ import dev.leonidaremote.ManagerLan
 import dev.leonidaremote.research.MenuPad
 import dev.leonidaremote.research.B1MenuStep
 import dev.leonidaremote.research.B1MenuCursor
+import dev.leonidaremote.research.B1StudioTarget
+import dev.leonidaremote.research.b1StudioMoveConfirmed
 import dev.leonidaremote.research.validB1ActionRoute
 import dev.leonidaremote.research.b1MoveConfirmed
 import dev.leonidaremote.research.MenuDiagnostics
@@ -83,7 +85,7 @@ private class MenuPadConnection(network: Network, host: String) {
 }
 
 @Composable
-internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), onBack: () -> Unit) {
+internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = emptyList(), studioTarget: B1StudioTarget? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var consent by remember(ui.host) { mutableStateOf(false) }
@@ -135,7 +137,7 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 delay(130)
             }
             suspend fun performTarget(operation: Int) {
-                check(validB1ActionRoute(actionRoute))
+                check(studioTarget != null || validB1ActionRoute(actionRoute))
                 while (queue.tryReceive().isSuccess) {}
                 stillAllowed()
                 val pipe = withContext(Dispatchers.IO) {
@@ -152,6 +154,32 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                         stillAllowed()
                         withContext(Dispatchers.IO) { session.send(null) }
                         return withContext(Dispatchers.IO) { diagnostics.confirmB1MenuSelection(step) }
+                    }
+                    if (studioTarget != null) {
+                        suspend fun readStudio(selected: Boolean = false): B1MenuCursor {
+                            stillAllowed()
+                            withContext(Dispatchers.IO) { session.send(null) }
+                            return withContext(Dispatchers.IO) { diagnostics.readB1StudioSelection(studioTarget, selected) }
+                        }
+                        var cursor = readStudio()
+                        val identity = cursor.identity
+                        if (operation == 2) {
+                            check(readStudio(true).identity == identity)
+                            pulse(MenuPad.CROSS)
+                            message = "Selection button sent once. Verify the result on your TV."
+                            return
+                        }
+                        var moves = 0
+                        while (cursor.index != studioTarget.index) {
+                            check(++moves <= 160)
+                            val before = cursor
+                            pulse(if (cursor.index < studioTarget.index) MenuPad.DOWN else MenuPad.UP)
+                            cursor = readStudio()
+                            check(b1StudioMoveConfirmed(before, cursor, studioTarget)) { "Unexpected studio cursor; no action sent" }
+                        }
+                        check(readStudio(true).identity == identity)
+                        message = "Item selected. Check the TV, then activate."
+                        return
                     }
                     val initial = read()
                     check(initial.interactive) { "Open the original Leonida menu first" }
@@ -233,6 +261,12 @@ internal fun OriginalMenuPadPage(ui: AppUi, actionRoute: List<B1MenuStep> = empt
                 requested = !running
             }, enabled = running || (consent && ui.hostConfirmed))
             GhostButton("PBS setup and compatibility", { openExternal(context, "https://github.com/seregonwar/PBS-Payload") })
+        }
+        if (studioTarget != null) Section("Studio selection · Experimental") {
+            Text(studioTarget.categoryName + " / " + studioTarget.name, color = Cyan)
+            Text("Use the controller below to open the original item list for this exact category. The app checks the live category and selected row before sending input.", color = Muted)
+            NeonButton("Navigate to item", { targetRequest = 1 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
+            NeonButton("Activate selected item", { targetRequest = 2 }, Modifier.fillMaxWidth(), enabled = connected && targetRequest == 0)
         }
         if (actionRoute.isNotEmpty()) Section("Selected action · Experimental") {
             Text(actionRoute.joinToString(" / ") { it.label }, color = Cyan)
