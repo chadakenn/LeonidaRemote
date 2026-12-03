@@ -69,11 +69,13 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         require(start == cursor && count > 0 && start + count <= 327)
         cursor += count
         val categoryName = textAt(b.getInt(at+4))
-        val targets = (start until start+count).mapNotNull { j ->
+        val targets = (start until start+count).map { j ->
             val offset = b.getShort(menu + 0x89fe0 + j*16+14).toInt() and 65535
-            if (offset == 0) null else B1StudioTarget(B1StudioKind.VEHICLE, i, j-start, j, textAt(offset), categoryName)
+            val hash = b.getInt(menu + 0x89fe0 + j*16 + 8)
+            val name = if (offset == 0) "Model 0x%08X".format(hash) else textAt(offset)
+            B1StudioTarget(B1StudioKind.VEHICLE, i, j-start, j, name, categoryName, if (offset == 0) hash else null)
         }
-        VehicleClass(categoryName, count, targets.map { it.name }, targets)
+        VehicleClass(categoryName, count, targets.filter { it.modelHash == null }.map { it.name }, targets)
     }
     require(cursor == 327)
     return ModelLibraries(names.toList(), vehicles, characterTargets)
