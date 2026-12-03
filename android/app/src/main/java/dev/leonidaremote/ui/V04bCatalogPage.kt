@@ -131,7 +131,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         38,39 -> StudioPage.VEHICLES
                         47,48 -> StudioPage.WEAPONS
                         20,22,23,24,25,26,27 -> StudioPage.OUTFITS
-                        12,13,14 -> StudioPage.LOCATIONS
+                        12,14 -> StudioPage.LOCATIONS
                         35 -> StudioPage.EFFECTS
                         65 -> StudioPage.OBJECTS
                         70,71 -> StudioPage.ANIMATION
@@ -160,7 +160,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     row.descriptorRva==0x672e0 && row.header==0x200350000L && row.labelRva==0x74c6a -> StudioPage.WEAPONS
                     row.descriptorRva==0x69be0 && row.header==0x300350000L && row.labelRva==0x77142 -> StudioPage.ANIMATION
                     row.descriptorRva==0x6a4f0 && row.header==0xc00320000L && row.labelRva==0x75d08 -> StudioPage.GUARD_MODELS
-                    row.descriptorRva==0x6a830 && row.header==0x600350000L -> StudioPage.GUARD_WEAPONS
+                    row.descriptorRva==0x6a830 && row.header==0x600350000L && row.labelRva==0x73ccb -> StudioPage.GUARD_WEAPONS
                     else -> null
                 }
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
