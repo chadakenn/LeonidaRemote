@@ -893,7 +893,7 @@ class MenuDiagnostics(
         u32Of(b1SettingBytes(identity,ranges,offset,4,1))
 
     private fun directPublish(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int,
-                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null,effect:B1Effect?=null): B1DirectReceipt {
+                              value: Int,idle: Int,label: String,allowed: () -> Boolean,verifyArgument: (() -> Boolean)? = null,effect:B1Effect?=null,location:B1Location?=null): B1DirectReceipt {
         directGuard(identity,ranges,allowed)
         if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Previous original command still pending")
         val address=LeonidaBuild.imageBase+offset.toULong()
@@ -905,6 +905,9 @@ class MenuDiagnostics(
         if(effect!=null) {
             require(offset==0xb3808 && value==effect.hash)
             sendB1Effect(pipe,identity,effect,allowed)
+        } else if(location!=null) {
+            require(offset==0x9f07c && value==location.kind.command)
+            sendB1LocationRequest(pipe,identity,location,allowed)
         } else sendB1DirectWord(pipe,identity,offset,value,allowed)
         // Never retry a one-shot command after sending it, even when readback is inconclusive.
         repeat(25) {
@@ -1406,6 +1409,32 @@ class MenuDiagnostics(
         val labels=verifyDirectWindow(identity,ranges,CodeWindow(0x8d8e0,1696,"6b167c5a1d47e1a97dbf7a2f9f5912ab484806226734e6060153aa390ae7ad8a"),1)
         validateB1StudioResource(target,classes,rows,labels)
         return directPublish(identity,ranges,0xc2154,target.ordinal+1,0,target.name,allowed)
+    }
+
+    fun executeB1Location(target:B1Location,allowed:()->Boolean):B1DirectReceipt {
+        require(target.valid())
+        val (identity,ranges)=directSession(allowed)
+        for(window in listOf(
+            CodeWindow(0x54610,108,"ba3a34426d66faeadf80962da1447bf727e420085bc56c9167de9365082d4904"),
+            CodeWindow(0x1ecf6,70,"4c132822c9be6ff94c259b43bed4c12cc2ad25ce94eb5077a7c3901a63a0e489"),
+            CodeWindow(0x1f069,71,"e3ebd70993c4350258c305bfe11ed89be82721dcb7c7bd2565a43789cfcd29cf"),
+            CodeWindow(0x1f27d,51,"d5588ceacf0f5b587ee4a3d4957033fd915067b50560d4f832d6f18724c8910b")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x88ed0,90,"3ecabe0018dfffb7d097cefc9095d039509ba29a7b7af6c47d293994b0f13655"),1)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x8878c,932,"46fb60d110a309f65c12da941cd975c55c305185814d21595d4c8fd09c16d59c"),1)
+        for(field in B1LocationField.values()) {
+            val address=LeonidaBuild.imageBase+field.offset.toULong()
+            if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+                throw DiagnosticException("Original destination argument is not writable")
+        }
+        for(field in B1LocationField.values()) {
+            directGuard(identity,ranges,allowed)
+            if(directWord(identity,ranges,0x9f07c)!=0) throw DiagnosticException("Another teleport is pending")
+            sendB1LocationField(pipe,identity,target,field,allowed)
+        }
+        return directPublish(identity,ranges,0x9f07c,target.kind.command,0,target.label,allowed,
+            verifyArgument={B1LocationField.values().all { directWord(identity,ranges,it.offset)==target.word(it) }},
+            location=target)
     }
 
     fun readinessSample(): HookSample {
