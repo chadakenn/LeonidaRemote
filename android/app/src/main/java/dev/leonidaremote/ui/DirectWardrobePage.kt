@@ -23,6 +23,12 @@ internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
     var outfits by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var offset by remember { mutableIntStateOf(0) }
+    var adjustment by remember { mutableStateOf<Boolean?>(null) }
+    val adjust=adjustment
+    if(adjust!=null) {
+        DirectWardrobeAdjustments(ui,adjust,data?.variantNames.orEmpty()) { adjustment=null }
+        return
+    }
     val target=selected
     if(target!=null) {
         DirectCommandPage(ui,wardrobe=target) { selected=null }
@@ -47,6 +53,8 @@ internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
             PageHeading(Icons.Outlined.Person,"Direct Outfit Studio")
             GhostButton("Back to mods",onBack)
             Text(message,color=Cyan)
+            GhostButton("Body adjustments",{adjustment=true})
+            GhostButton("Worn clothing variants",{adjustment=false})
             Text("The original game script checks whether the selected item works on your current model. Not every catalog garment fits every character.",color=Muted)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 FilterChip(!outfits,{outfits=false;offset=0},{Text("Garments")})
