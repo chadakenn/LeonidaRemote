@@ -101,6 +101,7 @@ internal fun CharacterStudioPage(onBack: () -> Unit) {
 internal fun AnimationStudioPage(
     libraries: DisplayLibraries?,
     onImported: (DisplayLibraries) -> Unit,
+    ui: dev.leonidaremote.AppUi? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,6 +117,11 @@ internal fun AnimationStudioPage(
     var offset by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var liveTarget by remember { mutableStateOf<List<dev.leonidaremote.research.B1AnimationNode>>(emptyList()) }
+    if (liveTarget.isNotEmpty() && ui != null) {
+        OriginalMenuPadPage(ui, animationTarget = liveTarget) { liveTarget = emptyList() }
+        return
+    }
     val current = libraries?.animations
     LaunchedEffect(current?.fingerprint) {
         favorites = if (current == null) emptySet() else loadFavorites(context, current)
@@ -148,7 +154,7 @@ internal fun AnimationStudioPage(
     val message = note ?: if (libraries == null) {
         "Import the extracted original Leonida v0.4b1 ELF."
     } else {
-        "${libraries.animations.size} animations · ready to browse."
+        "${libraries.animations.size} animation dictionaries · ready to select."
     }
     val page = remember(current, query, category, favoritesOnly, favorites, recentOnly, recent, offset) { if (recentOnly) current?.recent(recent, query, offset, 40) else current?.search(
         query = query,
@@ -159,8 +165,9 @@ internal fun AnimationStudioPage(
     ) }
     viewed?.let { entry ->
         AlertDialog(onDismissRequest = { viewed = null }, title = { Text(entry.label.replace('_', ' ')) },
-            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nBrowse only; no playback.") },
-            confirmButton = { TextButton(onClick = { viewed = null }) { Text("Close") } })
+            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nSelect the dictionary to load its actual playable clips from PS5.") },
+            confirmButton = { if (ui != null && dev.leonidaremote.research.validB1AnimationRoute(entry.route)) TextButton(onClick = { liveTarget = entry.route; viewed = null }) { Text("Load clips on PS5") } },
+            dismissButton = { TextButton(onClick = { viewed = null }) { Text("Close") } })
     }
     if (categoryPicker && current != null) AlertDialog(onDismissRequest = { categoryPicker = false },
         title = { Text("Animation categories") },
@@ -183,7 +190,7 @@ internal fun AnimationStudioPage(
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Browse and save favorites. Remote playback is not available yet.", color = Warn, fontSize = 12.sp)
+            Text("Select a dictionary, load the original console clips, and choose playback. Experimental.", color = Warn, fontSize = 12.sp)
             if (current == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (current != null && page != null) {
