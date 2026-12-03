@@ -726,8 +726,8 @@ class MenuDiagnostics(
     /** Original wardrobe rows, with runtime identity checked again before input. */
     fun readB1OutfitSnapshot(): B1OutfitSnapshot {
         val cursor = readB1MenuCursor()
-        if (!cursor.interactive || cursor.page !in listOf(20,22,23,24,25))
-            throw DiagnosticException("Open a supported wardrobe list; variants and body shape use the original controller")
+        if (!cursor.interactive || cursor.page !in listOf(20,22,23,24,25,26,27))
+            throw DiagnosticException("Open a supported wardrobe list")
         val ranges = maps(cursor.identity.pid)
         fun read(offset: Int, size: Int, protection: Int = 1) =
             b1SettingBytes(cursor.identity, ranges, offset, size, protection)
@@ -774,12 +774,54 @@ class MenuDiagnostics(
                 val sub=field(0xd7260); val gender=field(0xd6fe4); require(sub in 0..530 && gender in 0..2)
                 val first=field(0xd700c+gender*4); val count=field(0xd6fd8+gender*4)
                 // b4e30 is the fixed original wardrobe item array; bound reads to its allocation.
-                require(first in 0..8191 && count in 0..minOf(2999,8192-first))
+                require(first in 0..2560 && count in 0..2560-first)
                 fields.addAll(listOf(sub,gender,first,count))
                 val data=if(count>0) ByteBuffer.wrap(read(0xb4e30+first*8,count*8)).order(ByteOrder.LITTLE_ENDIAN) else null
                 listOf(B1OutfitRow(0,"Undo / restore original",MenuPad.CROSS)) + (0 until count).map { i ->
                     val hash=data!!.getInt(i*8)
                     B1OutfitRow(i+1,"Item ${i+1} · %08X".format(hash),MenuPad.CROSS,hash)
+                }
+            }
+            26 -> {
+                checked(0x56770,112,"bcbb385f2c4fabecca82a908f702478cf0749e981a3b8e3d5525033782ce813a")
+                val count=field(0x9f718); require(count in 0..24)
+                fields.add(count)
+                if (count==0) emptyList() else {
+                    val data=ByteBuffer.wrap(read(0x9f7e0,count*40)).order(ByteOrder.LITTLE_ENDIAN)
+                    val labels=read(0xa10b0,count*96)
+                    (0 until count).mapNotNull { i ->
+                        val id=data.getInt(i*40); val variants=data.getInt(i*40+36)
+                        require(variants in 0..8)
+                        fields.add(id); fields.add(variants)
+                        if(variants<2) null else {
+                            val start=i*96
+                            val end=(start until start+96).firstOrNull { labels[it]==0.toByte() } ?: start+96
+                            val name=String(labels,start,end-start,Charsets.UTF_8).takeIf { it.isNotBlank() && it.none { c -> c.isISOControl() } } ?: "Garment ${i+1}"
+                            B1OutfitRow(i,"$name · $variants variants",MenuPad.RIGHT,id)
+                        }
+                    }
+                }
+            }
+            27 -> {
+                checked(0x56cb8,34,"46f17a6e6e53ae21091a57d0f71223f94440a96d8d07d3f3d7944a6b43aab204")
+                checked(0x57694,66,"ef32f37dc2c7b9d203967ca0386435769e39b290f08865fa2355ddf628afb887")
+                val counts=ByteBuffer.wrap(read(0xa5a90,39*4)).order(ByteOrder.LITTLE_ENDIAN)
+                val pointers=ByteBuffer.wrap(read(0xa9650,39*8)).order(ByteOrder.LITTLE_ENDIAN)
+                (0 until 39).mapNotNull { i ->
+                    val count=counts.getInt(i*4); require(count in 0..4096); fields.add(count)
+                    val ptr=pointers.getLong(i*8).toULong()
+                    if (count<2) null else {
+                        val fixed=when(i) { 0 -> "Build"; 1 -> "Weight"; else -> null }
+                        val range=ranges.firstOrNull { ptr>=it.start && ptr<it.end && it.prot and 1 == 1 }
+                        val name=if(fixed!=null) fixed else if(ptr>0uL && range!=null) {
+                            val size=minOf(96uL,range.end-ptr).toInt()
+                            request(LeonidaBuild.MEM_READ,packRead(cursor.identity.pid,ptr,size)); status()
+                            val raw=pipe.recvExact(size)
+                            val end=raw.indexOf(0).let { if(it<0) raw.size else it }
+                            String(raw,0,end,Charsets.UTF_8).takeIf { it.isNotBlank() && it.none { c -> c.isISOControl() || c=='\uFFFD' } } ?: "Body adjustment ${i+1}"
+                        } else "Body adjustment ${i+1}"
+                        B1OutfitRow(i,"$name · $count options",MenuPad.RIGHT,i)
+                    }
                 }
             }
             else -> {
@@ -800,7 +842,7 @@ class MenuDiagnostics(
                 }
             }
         }
-        if (readB1MenuCursor()!=cursor || (rows.isNotEmpty() && cursor.index !in rows.indices))
+        if (readB1MenuCursor()!=cursor || (rows.isNotEmpty() && cursor.page !in listOf(26,27) && cursor.index !in rows.indices))
             throw DiagnosticException("Wardrobe list changed during read")
         return B1OutfitSnapshot(cursor,fields,rows)
     }
