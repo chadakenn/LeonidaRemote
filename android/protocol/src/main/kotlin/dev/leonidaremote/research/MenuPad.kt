@@ -24,3 +24,22 @@ data class B1MenuStep(val page: Int, val index: Int, val descriptorRva: Int, val
     val kind: Int get() = (header and 255L).toInt()
     val submenu: Int? get() = if (kind == 1) ((header ushr 8) and 255L).toInt() else null
 }
+
+
+fun validB1ActionRoute(route: List<B1MenuStep>): Boolean =
+    route.isNotEmpty() && route.size <= 16 && route.first().page == 0 &&
+        route.last().kind == 0 && route.none { it.page == 51 } &&
+        route.map { it.page }.distinct().size == route.size &&
+        route.zipWithNext().all { (current, next) ->
+            current.kind == 1 && current.submenu == next.page &&
+                current.header == (1L or (next.page.toLong() shl 8))
+        }
+
+fun b1MoveConfirmed(before: B1MenuCursor, after: B1MenuCursor, target: B1MenuStep): Boolean =
+    before.interactive && after.interactive && before.identity == after.identity &&
+        before.page == target.page && after.page == target.page &&
+        when {
+            before.index < target.index -> after.index in (before.index + 1)..target.index
+            before.index > target.index -> after.index in target.index until before.index
+            else -> false
+        }
