@@ -394,3 +394,8 @@ internal fun sendB1DirectValue(pipe:BytePipe,identity:ForegroundIdentity,spec:B1
     require(spec in B1DirectValue.all && spec.accepts(value))
     writeB1Word(pipe,identity,spec.offset,value,allowed)
 }
+
+internal fun sendB1Effect(pipe:BytePipe,identity:ForegroundIdentity,effect:B1Effect,allowed:()->Boolean) {
+    require(effect.index in 0 until effect.category.count && effect.hash!=0 && effect.hash!=1)
+    writeB1Word(pipe,identity,0xb3808,effect.hash,allowed)
+}
