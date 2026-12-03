@@ -43,7 +43,7 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
     require(identity.pid > 0 && identity.title == LeonidaBuild.TITLE && identity.appVersion == LeonidaBuild.APP_VERSION)
     val valid = B1DirectAction.values().any { it.mailbox == offset && it.value == value } ||
         when(offset) {
-            0xc9cd8 -> value in 16..82
+            0xc9cd8 -> value in 16..82 || value in 0x1000..0x10ff
             0x9c0f0 -> value in 0..326
             0xc7450 -> value in 1..111
             0x9f14c -> value in 0..1663
@@ -51,6 +51,11 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
             else -> false
         }
     require(valid) { "Not a supported original command word" }
+    writeB1Word(pipe,identity,offset,value,allowed)
+}
+
+private fun writeB1Word(pipe: BytePipe,identity: ForegroundIdentity,offset: Int,value: Int,allowed: () -> Boolean) {
+    require(identity.pid > 0 && identity.title == LeonidaBuild.TITLE && identity.appVersion == LeonidaBuild.APP_VERSION)
     fun status() {
         if (ByteBuffer.wrap(pipe.recvExact(4)).order(ByteOrder.LITTLE_ENDIAN).int != DebugCommands.WIRE_SUCCESS)
             throw DiagnosticException("Debugger rejected direct command")
@@ -136,3 +141,25 @@ enum class B1QuickAnimation(val label: String) {
     P66("Selfie (kneel)");
     val command: Int get() = 16 + ordinal
 }
+
+/** Only an imported wardrobe record can select one of these two original script mailboxes. */
+internal fun sendB1Wardrobe(pipe: BytePipe,identity: ForegroundIdentity,entry: B1WardrobeEntry,allowed: () -> Boolean) {
+    require(entry.hash!=0)
+    writeB1Word(pipe,identity,if(entry.kind==B1WardrobeKind.GARMENT) 0x9f1b8 else 0x9f178,entry.hash,allowed)
+}
+
+internal enum class B1DictionaryField(val offset: Int) {
+    HASH(0x9c268), COUNT(0x9c26c), NAME_PROGRESS(0x9c270), NAME_BATCH(0x9c274),
+    STATE(0x9c27c), TICKS(0x9c280), HIDDEN_PAGE(0x9f004)
+}
+internal fun sendB1DictionaryField(pipe: BytePipe,identity: ForegroundIdentity,field: B1DictionaryField,value: Int,allowed: () -> Boolean) {
+    require(when(field) {
+        B1DictionaryField.HASH -> value!=0
+        B1DictionaryField.STATE -> value==1
+        B1DictionaryField.HIDDEN_PAGE -> value==0 || value==71
+        else -> value==0
+    })
+    writeB1Word(pipe,identity,field.offset,value,allowed)
+}
+data class B1DirectClip(val index: Int,val hash: Int,val label: String)
+data class B1DirectClipList(val identity: ForegroundIdentity,val dictionary: Int,val clips: List<B1DirectClip>)
