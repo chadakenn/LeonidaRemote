@@ -45,6 +45,11 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var selectedSetting by remember { mutableStateOf<B1Setting?>(null) }
+    var controllerOpen by remember { mutableStateOf(false) }
+    if (controllerOpen && ui != null) {
+        OriginalMenuPadPage(ui) { controllerOpen = false }
+        return
+    }
     val focused = selectedSetting
     if (focused != null && model != null && ui != null) {
         LiveSettingsPage(model, ui, initialCategory = focused.category, initialSetting = focused) { selectedSetting = null }
@@ -98,6 +103,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
             Text("Original menu structure. Mapped settings open live controls; other actions still require the original menu controller.", color = Muted, fontSize = 12.sp)
+            if (ui != null) GhostButton("Open TV menu controller", { controllerOpen = true })
             Text(trail.joinToString(" / ") { it.second }, color = Cyan)
             OutlinedTextField(query, { query = it.take(256) }, label = { Text("Search all menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
@@ -126,7 +132,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         else -> "Information"
                     }, color = Muted, fontSize = 12.sp)
                     if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
-                    else if (row.kind in 0..4) Text("Direct execution not mapped", color = Muted, fontSize = 11.sp)
+                    else if (row.kind in 0..4) Text("Use TV menu controller · direct execution not mapped", color = Muted, fontSize = 11.sp)
                 }
             }
         }
