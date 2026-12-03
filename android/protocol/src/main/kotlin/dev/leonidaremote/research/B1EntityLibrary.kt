@@ -39,3 +39,31 @@ internal fun readB1EntityTable(identity:ForegroundIdentity,kind:B1EntityKind,byt
         B1EntitySlot(identity,kind,index,record,kind.label+" "+(index+1)+(name?.let { " · "+it } ?: ""))
     }
 }
+
+/** Bounded edits of the original script's initialized transform controls.
+ * Positions are signed centimetre offsets; rotation fields contain whole degrees.
+ * Scaling is deliberately not included: it owns a separate game-side lifecycle. */
+enum class B1EntityNudge(val label:String,internal val field:Int,internal val shadow:Int,internal val step:Int,internal val angle:Boolean) {
+    X_PLUS("Move X +1 m",0xbe1c0,0x9c110,100,false),
+    X_MINUS("Move X −1 m",0xbe1c0,0x9c110,-100,false),
+    Y_PLUS("Move Y +1 m",0xbe1c4,0x9c114,100,false),
+    Y_MINUS("Move Y −1 m",0xbe1c4,0x9c114,-100,false),
+    Z_PLUS("Move Z +1 m",0xbe1c8,0x9c118,100,false),
+    Z_MINUS("Move Z −1 m",0xbe1c8,0x9c118,-100,false),
+    RX_PLUS("Rotate X +15°",0xbe230,0x9c11c,15,true),
+    RX_MINUS("Rotate X −15°",0xbe230,0x9c11c,-15,true),
+    RY_PLUS("Rotate Y +15°",0xbe22c,0x9c120,15,true),
+    RY_MINUS("Rotate Y −15°",0xbe22c,0x9c120,-15,true),
+    RZ_PLUS("Rotate Z +15°",0xbe228,0x9c124,15,true),
+    RZ_MINUS("Rotate Z −15°",0xbe228,0x9c124,-15,true);
+
+    fun supports(kind:B1EntityKind)=kind==B1EntityKind.PROP || kind==B1EntityKind.PED
+    internal fun next(current:Int):Int {
+        require(if(angle) current in -360..360 else current in -1000000..1000000)
+        return if(angle) Math.floorMod(current+step+180,360)-180 else {
+            val value=current+step
+            require(value in -1000000..1000000)
+            value
+        }
+    }
+}
