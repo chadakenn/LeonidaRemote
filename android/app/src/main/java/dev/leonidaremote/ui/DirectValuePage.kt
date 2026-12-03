@@ -32,10 +32,10 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
     var busy by remember{mutableStateOf(false)}
     var sample by remember(ui.host,spec.row){mutableStateOf<B1DirectValueSnapshot?>(null)}
     var draft by remember{mutableStateOf("")}
-    var message by remember{mutableStateOf("Read the current setting before applying a change.")}
+    var message by remember{mutableStateOf("Confirm offline story mode to read the current setting.")}
     DisposableEffect(owner,ui.host) {
         val listener=LifecycleEventObserver { _,event ->
-            if(event==Lifecycle.Event.ON_PAUSE || event==Lifecycle.Event.ON_STOP) {auth.set(false);consent=false}
+            if(event==Lifecycle.Event.ON_PAUSE || event==Lifecycle.Event.ON_STOP) {auth.set(false);consent=false;sample=null}
         }
         owner.lifecycle.addObserver(listener)
         onDispose{auth.set(false);owner.lifecycle.removeObserver(listener)}
@@ -59,18 +59,28 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
                         if(apply) d.changeB1DirectValue(prior!!,value!!,::allowed) else d.readB1DirectValue(spec,::allowed)
                     }
                 }
-                sample=result;draft=if(spec.kind==4) result.value.toString() else spec.display(result.value)
+                if(!allowed()) { sample=null; return@launch }
+                sample=if(result.receipt?.outcome==B1DirectOutcome.UNCONFIRMED) null else result
+                draft=if(spec.kind==4) result.value.toString() else spec.display(result.value)
                 message=when(result.receipt?.outcome) {
                     B1DirectOutcome.CONSUMED -> "Original action consumed. Verify the gameplay effect."
                     B1DirectOutcome.UNCONFIRMED -> "Action unconfirmed. Check the game before retrying."
                     null -> if(apply) "Original setting readback confirmed. Verify effect in game." else "Original setting read."
                 }
             } catch(e:CancellationException){throw e}
-            catch(e:Exception){sample=null;message=e.message ?: "Setting request failed"}
-            finally{busy=false;auth.set(false);consent=false}
+            catch(e:Exception){sample=null;message=e.message ?: "Setting request failed";auth.set(false);consent=false}
+            finally{
+                busy=false
+                // A read and subsequent edits belong to the same visible screen session.
+                // A one-shot action still requires renewed authorization; no automatic retries.
+                if(apply && spec.trigger!=null) {auth.set(false);consent=false}
+            }
         }
     }
-    BackHandler{if(busy){auth.set(false);consent=false}else onBack()}
+    LaunchedEffect(consent,ui.host,spec.row) {
+        if(consent && auth.get() && sample==null && !busy && ui.hostConfirmed) run(false)
+    }
+    BackHandler{if(busy){auth.set(false);consent=false;sample=null}else onBack()}
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp)) {
         PageHeading(Icons.Outlined.Settings,"Direct setting")
@@ -78,10 +88,10 @@ internal fun DirectValuePage(ui:AppUi,spec:B1DirectValue,onBack:()->Unit) {
         Text(spec.label,color=Cyan)
         Text("No virtual controller. Uses the original setting and range.",color=Muted)
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Checkbox(consent,{consent=it;auth.set(it)},enabled=!busy)
+            Checkbox(consent,{consent=it;auth.set(it);if(!it) sample=null},enabled=!busy)
             Text("I am in offline story mode")
         }
-        NeonButton("Read current value",{run(false)},Modifier.fillMaxWidth(),enabled=consent && !busy && ui.hostConfirmed)
+        NeonButton("Refresh current value",{run(false)},Modifier.fillMaxWidth(),enabled=consent && !busy && ui.hostConfirmed)
         Text("Current: "+(sample?.let{spec.display(it.value)} ?: "Unknown"),color=Cyan)
         if(spec.kind==4) {
             spec.choices.forEachIndexed { index,label ->
