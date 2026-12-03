@@ -436,7 +436,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         ConnectionCard(ui) { connect(model, ui) }
         Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
         LiveGodCard(model, ui)
-        NeonButton("Live controls · 24 settings", { liveSettings = true }, Modifier.fillMaxWidth())
+        NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Radio", { radio = true }, Modifier.weight(1f))
             GhostButton("Beta support", { betaSupport = true }, Modifier.weight(1f))
