@@ -398,7 +398,6 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
     var betaSupport by remember { mutableStateOf(false) }
-    var originalPad by remember { mutableStateOf(false) }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
@@ -408,7 +407,6 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
         }
     }
-    if (originalPad) { OriginalMenuPadPage(ui) { originalPad = false }; return }
     if (radio) { RadioPage(ui) { radio = false }; return }
     if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
@@ -426,7 +424,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui) { studio = StudioPage.NONE }
             StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
             StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.OUTFITS -> OriginalMenuPadPage(ui, outfitMode = true) { studio = StudioPage.NONE }
+            StudioPage.OUTFITS -> DirectOutfitPendingPage { studio = StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -455,7 +453,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton("Character Studio", { studio = StudioPage.CHARACTER }, Modifier.weight(1f))
             NeonButton("Vehicle Studio", { studio = StudioPage.VEHICLES }, Modifier.weight(1f))
         }
-        Text("Weapon, vehicle, character and mapped actions use original script commands directly. Wardrobe and individual animation adapters are still being migrated.", color = Muted, fontSize = 13.sp)
+        Text("Vehicles, weapons, models, quick animations and mapped actions use original script commands directly. Direct wardrobe and individual dictionary clips are not implemented yet.", color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -690,3 +688,12 @@ internal fun chipColors() = FilterChipDefaults.filterChipColors(
     selectedContainerColor = PurpleDeep,
     selectedLabelColor = Color.White,
 )
+
+@Composable
+private fun DirectOutfitPendingPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.Person, "Outfit Studio")
+        GhostButton("Back to mods", onBack)
+        Text("Direct wardrobe execution is not yet implemented. No virtual controller fallback.", color=Warn)
+    }
+}
