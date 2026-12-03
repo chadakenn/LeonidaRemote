@@ -398,6 +398,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
     var betaSupport by remember { mutableStateOf(false) }
+    var originalPad by remember { mutableStateOf(false) }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
@@ -407,6 +408,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
         }
     }
+    if (originalPad) { OriginalMenuPadPage(ui) { originalPad = false }; return }
     if (radio) { RadioPage { radio = false }; return }
     if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
@@ -441,6 +443,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         }
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
+        NeonButton("Original menu controller", { originalPad = true }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Weapons Studio", { studio = StudioPage.WEAPONS }, Modifier.weight(1f))

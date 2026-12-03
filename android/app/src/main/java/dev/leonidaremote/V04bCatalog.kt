@@ -7,12 +7,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.CodingErrorAction
 
-internal data class V04bLabel(val label: String, val kind: Int)
-internal data class V04bGroup(val id: Int, val rows: List<V04bLabel>)
+internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null)
+internal data class V04bGroup(val id: Int, val rows: List<V04bLabel>, val generatedCount: Int? = null)
 
 /**
- * Pinned-file static catalog only. Relocated label pointers and consecutive
- * descriptors are candidates, not verified page boundaries or command IDs.
+ * Pinned-file indexed menu table. Submenu targets come from original descriptors.
+ * Dynamic rows still require original runtime generation.
  * No console access or writes. No third-party binary is bundled.
  */
 internal object V04bCatalog {
@@ -77,20 +77,29 @@ internal object V04bCatalog {
                     .decode(ByteBuffer.wrap(menu, start, end - start)).toString()
             }.getOrNull() ?: continue
             if (label.isBlank() || label.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) continue
-            candidates[address] = V04bLabel(label, kind)
+            val target = if (kind == 1) (data.getLong(address + BIAS) ushr 8 and 255L).toInt() else null
+            candidates[address] = V04bLabel(label, kind, target)
         }
         val groups = mutableListOf<V04bGroup>()
-        for (address in candidates.keys) {
-            if (address - 64 in candidates) continue
-            val rows = mutableListOf<V04bLabel>()
-            var p = address
-            while (true) {
-                rows.add(candidates[p] ?: break)
-                p += 64
+        // Original page table ends exactly where the first static descriptor begins.
+        for (id in 0 until 182) {
+            val at = 0x62890 + id * 16
+            val pointer = data.getLong(at + BIAS)
+            val count = data.getLong(at + BIAS + 8)
+            require(count in 0..2000)
+            if (pointer == 0L) {
+                groups.add(V04bGroup(id, emptyList(), count.toInt()))
+                continue
             }
-            if (rows.size >= 3) groups.add(V04bGroup(groups.size + 1, rows))
+            require(at in relocations && pointer in 0x633f0L..0x6fe30L && count > 0 &&
+                pointer + count * 64 <= 0x6fe70L)
+            val rows = (0 until count.toInt()).map { index ->
+                requireNotNull(candidates[pointer.toInt() + index * 64]) { "Missing original descriptor" }
+            }
+            require(rows.all { it.target == null || it.target in 0 until 182 })
+            groups.add(V04bGroup(id, rows))
         }
-        require(groups.isNotEmpty()) { "No candidate descriptor groups found" }
+        require(groups.count { it.rows.isNotEmpty() } == 55 && groups.sumOf { it.rows.size } == 751)
         return layout.version to groups
     }
 }

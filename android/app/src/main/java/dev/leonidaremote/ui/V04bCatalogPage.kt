@@ -1,5 +1,6 @@
 package dev.leonidaremote.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,9 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
     var busy by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
+    val goBack: () -> Unit = { if (query.isNotBlank()) query = "" else if (trail.size > 1) trail = trail.dropLast(1) else onBack() }
+    BackHandler(onBack = goBack)
     var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
     androidx.compose.runtime.LaunchedEffect(localElf) {
         if (localElf != null && groups.isEmpty() && !busy) {
@@ -48,7 +51,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
             try {
                 val result = withContext(Dispatchers.IO) { localElf.inputStream().use { V04bCatalog.read(it) } }
                 groups = result.second
-                message = "${result.first} · ${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
+                message = "${result.first} · ${groups.count { it.rows.isNotEmpty() }} static pages · ${groups.sumOf { it.rows.size }} rows"
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { message = "Saved ELF could not be read. Select the original ELF." }
             finally { busy = false }
@@ -67,7 +70,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
                         V04bCatalog.read(stream)
                     }
                     groups = result.second
-                    message = "${result.first} · ${groups.size} candidate groups · ${groups.sumOf { it.rows.size }} rows"
+                    message = "${result.first} · ${groups.count { it.rows.isNotEmpty() }} static pages · ${groups.sumOf { it.rows.size }} rows"
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -82,28 +85,43 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, onBack: () -> Unit)
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView, "Leonida v0.4b1 catalog")
-            GhostButton("Back to menus", onBack)
+            GhostButton(if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
-            Text("Tap a group to browse its options. Groups are provisional, not the exact in-game menu tree. Live control is unavailable.", color = Muted, fontSize = 12.sp)
-            if (groups.isNotEmpty()) GhostButton(if (expanded.size == groups.size) "Collapse all" else "Expand all", { expanded = if (expanded.size == groups.size) emptySet() else groups.map { it.id }.toSet() })
-            OutlinedTextField(query, { query = it }, label = { Text("Search menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
+            Text("Original static menu structure. Dynamic pages and direct action execution need the running menu. Use Original menu controller to operate the TV menu.", color = Muted, fontSize = 12.sp)
+            Text(trail.joinToString(" / ") { it.second }, color = Cyan)
+            OutlinedTextField(query, { query = it.take(256) }, label = { Text("Search all menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
-        groups.forEach { group ->
-            val visible = group.rows.filter { it.label.contains(query.trim(), ignoreCase = true) }
-            if (visible.isNotEmpty()) {
-                item(key = "group-${group.id}") {
-                    GhostButton("${if (group.id in expanded) "−" else "+"} ${group.rows.first().label} (${group.rows.size})", { expanded = if (group.id in expanded) expanded - group.id else expanded + group.id })
-                }
-                if (group.id in expanded || query.isNotBlank()) items(visible.size, key = { index -> "row-${group.id}-$index" }) { index ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(visible[index].label, color = Color.White)
-                    }
+        val page = groups.firstOrNull { it.id == trail.last().first }
+        val visible = if (query.isBlank()) page?.rows.orEmpty().mapIndexed { index, row -> Triple(page!!.id, index, row) }
+            else groups.flatMap { g -> g.rows.mapIndexedNotNull { index, row ->
+                if (row.label.contains(query.trim(), true)) Triple(g.id, index, row) else null
+            } }
+        items(visible, key = { "${it.first}-${it.second}" }) { (id, index, row) ->
+            if (row.kind == 1 && row.target != null) {
+                GhostButton(row.label + "  ›", {
+                    trail = if (query.isNotBlank()) listOf(0 to "Main menu", row.target to row.label)
+                        else trail + (row.target to row.label)
+                    query = ""
+                })
+            } else {
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
+                        fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal)
+                    if (row.kind != 6) Text(when (row.kind) {
+                        0 -> "Action · original menu"
+                        2 -> "Toggle"
+                        3 -> "Slider"
+                        4 -> "Choice"
+                        else -> "Information"
+                    }, color = Muted, fontSize = 12.sp)
                 }
             }
         }
-        if (groups.isNotEmpty() && groups.none { group -> group.rows.any { it.label.contains(query.trim(), true) } }) {
-            item { Text("No matching labels.", color = Muted) }
+        if (query.isBlank() && page?.generatedCount != null) item {
+            Text(if (page.generatedCount > 0) "Original runtime list: ${page.generatedCount} declared entries."
+                else "This page is generated or empty in the static table.", color = Muted)
         }
+        if (query.isNotBlank() && visible.isEmpty()) item { Text("No matching labels.", color = Muted) }
     }
 }
