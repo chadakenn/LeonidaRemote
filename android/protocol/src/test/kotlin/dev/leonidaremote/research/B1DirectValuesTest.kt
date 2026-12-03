@@ -11,7 +11,7 @@ class B1DirectValuesTest {
     private val ok=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(DebugCommands.WIRE_SUCCESS).array()
 
     @Test fun descriptorBoundsAndWireEncoding() {
-        assertEquals(58,B1DirectValue.all.size)
+        assertEquals(100,B1DirectValue.all.size)
         for(spec in B1DirectValue.all) {
             val base=LeonidaBuild.imageBase
             val descriptor=ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN)
