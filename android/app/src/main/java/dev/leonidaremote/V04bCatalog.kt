@@ -2,12 +2,13 @@ package dev.leonidaremote
 
 import dev.leonidaremote.loader.sha256Hex
 import dev.leonidaremote.research.LeonidaBuild
+import dev.leonidaremote.research.B1MenuStep
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.CodingErrorAction
 
-internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null, val descriptorRva: Int = 0)
+internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null, val descriptorRva: Int = 0, val header: Long = 0, val labelRva: Int = 0)
 internal data class V04bGroup(val id: Int, val rows: List<V04bLabel>, val generatedCount: Int? = null)
 
 /**
@@ -78,7 +79,7 @@ internal object V04bCatalog {
             }.getOrNull() ?: continue
             if (label.isBlank() || label.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) continue
             val target = if (kind == 1) (data.getLong(address + BIAS) ushr 8 and 255L).toInt() else null
-            candidates[address] = V04bLabel(label, kind, target, address)
+            candidates[address] = V04bLabel(label, kind, target, address, data.getLong(address + BIAS), pointer.toInt())
         }
         val groups = mutableListOf<V04bGroup>()
         // Original page table ends exactly where the first static descriptor begins.
@@ -102,4 +103,32 @@ internal object V04bCatalog {
         require(groups.count { it.rows.isNotEmpty() } == 55 && groups.sumOf { it.rows.size } == 751)
         return layout.version to groups
     }
+}
+
+
+/** Route only through static, parameter-free submenus. No invented dynamic list entries. */
+internal fun staticActionRoute(groups: List<V04bGroup>, pageId: Int, rowIndex: Int): List<B1MenuStep>? {
+    val byId = groups.associateBy { it.id }
+    // The original wanted menu can substitute a different runtime descriptor table.
+    if (pageId == 51) return null
+    val target = byId[pageId]?.rows?.getOrNull(rowIndex) ?: return null
+    if (target.kind != 0) return null
+    fun step(id: Int, index: Int, row: V04bLabel) =
+        B1MenuStep(id, index, row.descriptorRva, row.header, row.labelRva, row.label)
+    val routes = mutableMapOf(0 to emptyList<B1MenuStep>())
+    val queue = ArrayDeque<Int>()
+    queue.add(0)
+    while (queue.isNotEmpty()) {
+        val id = queue.removeFirst()
+        if (id == pageId) return routes.getValue(id) + step(id, rowIndex, target)
+        byId[id]?.rows?.forEachIndexed { index, row ->
+            val next = row.target
+            if (row.kind == 1 && next != null && next != 51 && row.header == (1L or (next.toLong() shl 8)) &&
+                byId[next]?.rows?.isNotEmpty() == true && next !in routes) {
+                routes[next] = routes.getValue(id) + step(id, index, row)
+                queue.add(next)
+            }
+        }
+    }
+    return null
 }
