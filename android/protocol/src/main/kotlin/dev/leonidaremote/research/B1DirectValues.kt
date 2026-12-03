@@ -6,13 +6,15 @@ import java.nio.ByteOrder
 /** Exact plain integer/choice descriptors. Controls requiring native callbacks are excluded. */
 class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal val offset:Int,
     val kind:Int,val min:Int,val max:Int,val step:Int,internal val consumer:CodeWindow,
-    val label:String,val choices:List<String>,val header:Long=kind.toLong()) {
+    val label:String,val choices:List<String>,val header:Long=kind.toLong(),internal val descriptorTag:Long=0L,internal val readyOffset:Int?=null) {
     internal val triggerMailbox: Int? get() = if(kind==4) when((header ushr 16) and 0xff) {
         0x3aL -> 0x9cd54
         0x2aL -> 0xbfc74
+        0x2eL -> 0xbfea0
+        9L,10L -> 0x9f07c
         else -> null
     } else null
-    val trigger: Int? get() = triggerMailbox?.let { (header ushr 32).toInt() }
+    val trigger: Int? get() = triggerMailbox?.let { if(it==0x9f07c) ((header ushr 16) and 0xff).toInt() else (header ushr 32).toInt() }
     val decimals:Int get() = if(kind==3) ((header ushr 24) and 0xff).toInt() else 0
     fun accepts(value:Int)=value in min..max && (value-min)%step==0
     fun display(value:Int)=if(kind==4) choices.getOrNull(value) ?: value.toString() else java.math.BigDecimal.valueOf(value.toLong(),decimals).toPlainString()
@@ -23,11 +25,11 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
                 val p=line.split('|')
                 B1DirectValue(p[0].toInt(16),p[1].toInt(16),p[2].toInt(16),p[3].toInt(),
                     p[4].toInt(),p[5].toInt(),p[6].toInt(),CodeWindow(p[7].toInt(16),p[8].toInt(),p[9]),p[10],
-                    p[11].takeIf { it.isNotBlank() }?.split('~').orEmpty(),p.getOrNull(12)?.toLong(16) ?: p[3].toLong())
+                    p[11].takeIf { it.isNotBlank() }?.split('~').orEmpty(),p.getOrNull(12)?.toLong(16) ?: p[3].toLong(),p.getOrNull(13)?.toLong(16) ?: 0L,p.getOrNull(14)?.toInt(16))
             }.toList().also { rows ->
                 require(rows.map { it.row }.distinct().size==rows.size)
                 require(rows.groupBy { it.offset }.all { (offset,group) ->
-                    group.size==1 || offset==0x9c6c0 && group.size==4 &&
+                    group.size==1 || offset==0x9f090 && group.size==2 && group.all { it.triggerMailbox==0x9f07c } && group.map { it.trigger }.toSet()==setOf(9,10) || offset==0x9c6c0 && group.size==4 &&
                         group.all { it.triggerMailbox==0xbfc74 } && group.map { it.trigger }.toSet()==setOf(1,2,3,4)
                 })
                 require(rows.all { it.step>0 && it.min<=it.max && (it.kind==3 || it.kind==4 && it.choices.size==it.max+1) })
@@ -161,7 +163,24 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 68b90|7ab54|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Add cash|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|1002a0004
 68bd0|78bf5|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Add bank|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|2002a0004
 68c10|7a53b|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Remove cash|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|3002a0004
-68c50|78196|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Remove bank|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|4002a0004"""
+68c50|78196|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Remove bank|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|4002a0004
+68e40|79094|bfeac|4|0|6|1|a3cb|31|8cbb44a8c1c93aaf0ce3bc0c3cc850292f690d07bba26d70216695a5e5de0dcd|Set wanted stars|0~1~2~3~4~5~6|1002e0004|17ce5de0
+68f40|74ccb|c0070|4|0|7|1|8e53|27|82a57d9ce1c8d1d3abdf21917e0fa31d95be513e49627003ba9549e110183c7b|Max wanted level|Game~0~1~2~3~4~5~6|4|9dfe54e1
+69040|7b788|bfeb8|4|0|5|1|a888|31|c775df25706266bb75be3b533f0d668dad424e22401d2ea1e35c374ef1613900|Police difficulty|Game~Very easy~Easy~Normal~Hard~Very hard|4|ecda47b5
+6d290|76c8c|9f090|4|0|1|1|1efd4|40|ab6b3c89bfe2aec6535f046fdcbe6b3e21d293bd1c17bd3a378a986007c2012f|Nearest vehicle|Driver~Passenger|90004|0
+6d350|7abf8|9f090|4|0|1|1|1f2fe|32|615ac2164c8c29de0430915e384c0c6a7d85b9cf41e8315f40b7c8259ea594a9|Last used vehicle|Driver~Passenger|a0004|0
+686d0|74c98|9c8e0|4|0|3|1|a984|20|9d8dc7474452a70dc7d6992874e028aebb4473b419be345f069db3dcee2d0197|Relationship|Running on Empty~Partners in Crime~Crazy in Love~Hot Together|4|e90e9852|9c8d8
+68710|79a8c|9c8e4|3|0|100|5|a98b|13|85a9b86c0f901e38f629da28ce903243184b81cc32600260597550de9c69f8e8|Relationship points||3|ec9e71f|9c8dc
+68790|77114|c0130|4|0|3|1|b2c2|144|8510fd62a7afbc1dec574b23bc909930c79c09747d7b5495c1d4e5d5bcef2c4e|Jason criminal profile|Psychopathic~Ruthless~Hardened~Professional|4|456b5865|9c8a0
+68990|77114|c0134|4|0|3|1|b2c2|144|8510fd62a7afbc1dec574b23bc909930c79c09747d7b5495c1d4e5d5bcef2c4e|Lucia criminal profile|Psychopathic~Ruthless~Hardened~Professional|4|456b5865|9c8a4
+68810|7b1ad|c0100|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Jason max health||3|4f4d22fa|9c8b0
+68850|74ca5|c0104|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Jason max stamina||3|34b3d19c|9c8b4
+68890|74cb1|c0108|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Jason max melee stamina||3|34b3d19c|9c8b8
+688d0|761aa|c010c|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Jason max focus||3|9705a34b|9c8bc
+68a10|7b1ad|c0110|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Lucia max health||3|4f4d22fa|9c8c0
+68a50|74ca5|c0114|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Lucia max stamina||3|34b3d19c|9c8c4
+68a90|74cb1|c0118|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Lucia max melee stamina||3|34b3d19c|9c8c8
+68ad0|761aa|c011c|3|0|100|10|b416|33|ed8edf80302d01b3e444bf5dd6b276199ad7d3f116619eaa83549c363a33c6b9|Lucia max focus||3|9705a34b|9c8cc"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int,val receipt:B1DirectReceipt?=null)
@@ -174,5 +193,5 @@ internal fun validB1DirectValueDescriptor(spec:B1DirectValue,bytes:ByteArray):Bo
         b.long.toULong()==base+spec.offset.toULong() && b.int==spec.min && b.int==spec.max &&
         b.long==(if(spec.kind==3) spec.step.toLong() else 0L) &&
         (if(spec.kind==3) b.long==0L else b.long.toULong() in base+0x60000uL..base+0x72000uL) &&
-        b.long==0L && b.long==0L
+        b.long==0L && b.long==spec.descriptorTag
 }
