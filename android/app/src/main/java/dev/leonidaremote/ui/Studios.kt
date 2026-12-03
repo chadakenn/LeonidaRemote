@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal enum class StudioPage { NONE, CHARACTER, VEHICLES, ANIMATION, WEAPONS, MENU, OUTFITS, EFFECTS }
+internal enum class StudioPage { NONE, CHARACTER, VEHICLES, ANIMATION, WEAPONS, MENU, OUTFITS, EFFECTS, OBJECTS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
