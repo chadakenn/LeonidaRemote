@@ -27,6 +27,21 @@ class B1DirectCommandsTest {
             }
     }
 
+    @Test fun separateGuardRequestBounds() {
+        for((offset,value) in listOf(0x9c928 to 0,0x9c928 to 1663,0x9c92c to 6,0xc2154 to 1,0xc2154 to 111)) {
+            val pipe=ScriptedPipe(statuses())
+            sendB1DirectWord(pipe,identity,offset,value){true}
+            assertEquals(2,pipe.sent.size)
+            assertEquals((LeonidaBuild.imageBase+offset.toULong()).toLong(),
+                ByteBuffer.wrap(pipe.sent.first()).order(ByteOrder.LITTLE_ENDIAN).getLong(16))
+        }
+        for((offset,value) in listOf(0x9c928 to -1,0x9c928 to 1664,0x9c92c to 7,0xc2154 to 0,0xc2154 to 112)) {
+            val pipe=ScriptedPipe(statuses())
+            assertThrows(IllegalArgumentException::class.java) { sendB1DirectWord(pipe,identity,offset,value){true} }
+            assertTrue(pipe.sent.isEmpty())
+        }
+    }
+
     @Test fun quickAnimationCommandRange() {
         assertEquals(67,B1QuickAnimation.values().size)
         assertEquals((16..82).toList(),B1QuickAnimation.values().map { it.command })
