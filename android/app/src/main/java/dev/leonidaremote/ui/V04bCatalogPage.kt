@@ -54,14 +54,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
         DirectCommandPage(ui, action = pendingAction) { directAction = null }
         return
     }
-    var controllerOpen by remember { mutableStateOf(false) }
-    var actionRoute by remember { mutableStateOf<List<B1MenuStep>>(emptyList()) }
     var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
     var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
-    if (controllerOpen && ui != null) {
-        OriginalMenuPadPage(ui, actionRoute) { controllerOpen = false; actionRoute = emptyList() }
-        return
-    }
     val focused = selectedSetting
     if (focused != null && model != null && ui != null) {
         LiveSettingsPage(model, ui, initialCategory = focused.category, initialSetting = focused) { selectedSetting = null }
@@ -146,7 +140,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
                     else if (direct != null && ui != null) GhostButton("Execute directly", { directAction = direct })
                     else if (route != null && ui != null) Text("Direct adapter not mapped yet", color = Muted, fontSize = 11.sp)
-                    else if (row.kind in 0..4) Text("Use TV menu controller · direct execution not mapped", color = Muted, fontSize = 11.sp)
+                    else if (row.kind in 0..4) Text("Direct execution not mapped yet", color = Muted, fontSize = 11.sp)
                 }
             }
         }
