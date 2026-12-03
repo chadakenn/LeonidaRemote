@@ -46,6 +46,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
     var query by remember { mutableStateOf("") }
     var selectedSetting by remember { mutableStateOf<B1Setting?>(null) }
     var controllerOpen by remember { mutableStateOf(false) }
+    var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
+    var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
     if (controllerOpen && ui != null) {
         OriginalMenuPadPage(ui) { controllerOpen = false }
         return
@@ -55,10 +57,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
         LiveSettingsPage(model, ui, initialCategory = focused.category, initialSetting = focused) { selectedSetting = null }
         return
     }
-    var trail by remember { mutableStateOf(listOf(0 to "Main menu")) }
     val goBack: () -> Unit = { if (query.isNotBlank()) query = "" else if (trail.size > 1) trail = trail.dropLast(1) else onBack() }
     BackHandler(onBack = goBack)
-    var message by remember { mutableStateOf("Select your original v0.4b1 ELF. Nothing is sent to the PS5.") }
     androidx.compose.runtime.LaunchedEffect(localElf) {
         if (localElf != null && groups.isEmpty() && !busy) {
             busy = true
@@ -120,7 +120,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     query = ""
                 })
             } else {
-                val mapped = if (model != null && ui != null && row.kind in listOf(2, 4) && groups.sumOf { group -> group.rows.count { it.label == row.label && it.kind == row.kind } } == 1) B1Setting.values().singleOrNull { it.label == row.label && (if (it.values.size == 2) 2 else 4) == row.kind } else null
+                val mapped = if (model != null && ui != null) B1Setting.values().singleOrNull { it.matchesDescriptor(row.descriptorRva, row.kind) } else null
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
                         fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal)
