@@ -27,6 +27,16 @@ class B1DirectCommandsTest {
             }
     }
 
+    @Test fun quickAnimationCommandRange() {
+        assertEquals(67,B1QuickAnimation.values().size)
+        assertEquals((16..82).toList(),B1QuickAnimation.values().map { it.command })
+        for(animation in B1QuickAnimation.values())
+            sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,animation.command) { true }
+        for(value in listOf(15,83,4096))
+            assertThrows(IllegalArgumentException::class.java) {
+                sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,value) { true }
+            }
+    }
     @Test fun everyStaticActionUsesTypedWord() {
         assertEquals(14,B1DirectAction.values().size)
         for(action in B1DirectAction.values())
