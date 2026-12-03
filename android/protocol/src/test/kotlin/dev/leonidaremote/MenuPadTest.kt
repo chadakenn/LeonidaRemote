@@ -54,4 +54,18 @@ class MenuPadTest {
         assertFalse(b1StudioMoveConfirmed(cursor, cursor.copy(index = 2), target))
         assertFalse(b1StudioMoveConfirmed(cursor, cursor.copy(index = 1, page = 39), target))
     }
+
+    @Test fun studioCategoryRoutesMatchPinnedOriginalPages() {
+        for (kind in B1StudioKind.values()) {
+            val route = kind.categoryRoute()
+            assertEquals(0, route.first().page)
+            assertEquals(route[1].page, route[0].submenu)
+            assertEquals(kind.categoryPage, route.last().submenu)
+            assertTrue(route.all { it.kind == 1 })
+        }
+        val character = B1StudioTarget(B1StudioKind.CHARACTER, 0, 0, 0, "Lucia Caminos", "Main Characters")
+        assertEquals(1, character.categoryIndex)
+        val vehicle = B1StudioTarget(B1StudioKind.VEHICLE, 0, 0, 0, "Vehicle", "Class")
+        assertEquals(0, vehicle.categoryIndex)
+    }
 }
