@@ -471,6 +471,64 @@ class MenuDiagnostics(
         return after
     }
 
+
+    /** Experimental read-only observation of the original v0.4b1 controller state.
+     * No game memory is written by menu navigation. Only original controller input is sent.
+     */
+    fun readB1MenuCursor(): B1MenuCursor {
+        version()
+        val identity = foreground()
+        if (identity.title != LeonidaBuild.TITLE || identity.appVersion != LeonidaBuild.APP_VERSION || identity.pid <= 0)
+            throw DiagnosticException("Unsupported foreground game")
+        val ranges = maps(identity.pid)
+        val signatures = LeonidaBuild.v04b1Signatures + listOf(
+            CodeWindow(0x3179e, 32, "c0da0ecd90bc777f5c72287eca2b787f3329a40c2985933bae2a3bab92dd4422"),
+            CodeWindow(0x322d5, 27, "bfba3328371333f27b9ee1e127a7c9c797ba3b1077a25932b0f33e3fbc1abfe1"),
+            CodeWindow(0x3252e, 34, "20fa7be5c465545b275ae2ac7cfa3d234823cf6c017459dc0f087713edce5a36")
+        )
+        for (window in signatures) {
+            if (sha256(b1SettingBytes(identity, ranges, window.offset, window.size, 5)) != window.sha256)
+                throw DiagnosticException("Original controller fingerprint mismatch")
+        }
+        fun field(offset: Int) = u32Of(b1SettingBytes(identity, ranges, offset, 4, 1))
+        fun read(): B1MenuCursor {
+            val open = field(0x9efb4)
+            val blocked = field(0x9efb0)
+            val page = field(0x9f004)
+            val index = field(0xba0f4)
+            if (open !in 0..1 || blocked !in 0..1 || page !in 0..181 || index !in 0..2000)
+                throw DiagnosticException("Unexpected original menu state")
+            return B1MenuCursor(identity, open == 1 && blocked == 0, page, index)
+        }
+        val first = read()
+        if (first != read() || foreground() != identity)
+            throw DiagnosticException("Menu selection changed while reading")
+        return first
+    }
+
+    /** Verify a selected static row against the exact pinned-file descriptor identity. */
+    fun confirmB1MenuSelection(step: B1MenuStep): B1MenuCursor {
+        val cursor = readB1MenuCursor()
+        if (!cursor.interactive || cursor.page != step.page || cursor.index != step.index)
+            throw DiagnosticException("Selected TV menu row does not match target")
+        val ranges = maps(cursor.identity.pid)
+        val base = LeonidaBuild.imageBase
+        val table = ByteBuffer.wrap(b1SettingBytes(cursor.identity, ranges, 0x62890 + step.page * 16, 16, 1))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        val pointer = table.long.toULong()
+        val count = table.long
+        if (count !in 1..2000 || step.index.toLong() >= count ||
+            pointer + (step.index * 64).toULong() != base + step.descriptorRva.toULong())
+            throw DiagnosticException("Static menu table does not match target")
+        val descriptor = ByteBuffer.wrap(b1SettingBytes(cursor.identity, ranges, step.descriptorRva, 16, 1))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        if (descriptor.long != step.header || descriptor.long.toULong() != base + step.labelRva.toULong())
+            throw DiagnosticException("Original menu row identity changed")
+        if (readB1MenuCursor() != cursor)
+            throw DiagnosticException("TV menu selection changed before input")
+        return cursor
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
