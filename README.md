@@ -51,13 +51,13 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
 | Automatic Leonida startup | Verified on real PS5; user opened menu without manual launch |
 | God Mode | Manual read-only roundtrip and phone ON/OFF state readbacks observed on real PS5; gameplay effect not separately confirmed |
-| 24 additional live settings | Build #88 passed; gameplay/hardware verification pending |
-| Radio | Native local PCM WAV sender, RAOP discovery, external sender handoff; receiver test pending |
-| Native spawns and one-shot commands | Not implemented |
+| 44 additional live settings | Build #103 passed; new gameplay effects need hardware verification |
+| Radio | Local audio decoder, native RAOP sender, consent-based Android playback capture and external sender handoff; receiver test pending |
+| Static one-shot actions | 227 eligible routes, experimental PBS navigation with verified cursor and explicit activation; hardware test pending |
 | Original menu controller | Native D-pad and face buttons via separately running PBS; compatibility test pending |
 | Beta support | User-reviewed GitHub issue drafts |
 
-Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
+Dynamic studio selections, including model/outfit, individual vehicle and weapon spawn, and animation playback, are not yet implemented. Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
 ## Documentation
 
