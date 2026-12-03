@@ -7,7 +7,12 @@ import java.nio.ByteOrder
 class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal val offset:Int,
     val kind:Int,val min:Int,val max:Int,val step:Int,internal val consumer:CodeWindow,
     val label:String,val choices:List<String>,val header:Long=kind.toLong()) {
-    val trigger: Int? get() = if(kind==4 && ((header ushr 16) and 0xff)==0x3aL) (header ushr 32).toInt() else null
+    internal val triggerMailbox: Int? get() = if(kind==4) when((header ushr 16) and 0xff) {
+        0x3aL -> 0x9cd54
+        0x2aL -> 0xbfc74
+        else -> null
+    } else null
+    val trigger: Int? get() = triggerMailbox?.let { (header ushr 32).toInt() }
     val decimals:Int get() = if(kind==3) ((header ushr 24) and 0xff).toInt() else 0
     fun accepts(value:Int)=value in min..max && (value-min)%step==0
     fun display(value:Int)=if(kind==4) choices.getOrNull(value) ?: value.toString() else java.math.BigDecimal.valueOf(value.toLong(),decimals).toPlainString()
@@ -20,7 +25,11 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
                     p[4].toInt(),p[5].toInt(),p[6].toInt(),CodeWindow(p[7].toInt(16),p[8].toInt(),p[9]),p[10],
                     p[11].takeIf { it.isNotBlank() }?.split('~').orEmpty(),p.getOrNull(12)?.toLong(16) ?: p[3].toLong())
             }.toList().also { rows ->
-                require(rows.map { it.row }.distinct().size==rows.size && rows.map { it.offset }.distinct().size==rows.size)
+                require(rows.map { it.row }.distinct().size==rows.size)
+                require(rows.groupBy { it.offset }.all { (offset,group) ->
+                    group.size==1 || offset==0x9c6c0 && group.size==4 &&
+                        group.all { it.triggerMailbox==0xbfc74 } && group.map { it.trigger }.toSet()==setOf(1,2,3,4)
+                })
                 require(rows.all { it.step>0 && it.min<=it.max && (it.kind==3 || it.kind==4 && it.choices.size==it.max+1) })
             }
         }
@@ -143,7 +152,16 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6a9b0|77c12|d3244|4|0|2|1|4f09d|7|9b6da90a0eacaf331c37e7c76e8c1c50f020663fd758f0107e711955226cd92f|Chauffeur to waypoint|Safe~Fast~Reckless|80e003a0004
 6bf70|76c56|d13dc|4|0|3|1|2be31|26|f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad|Indicators|Off~Hazards~Left~Right
 6c030|7ca46|d13c8|4|0|4|1|2be31|26|f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad|See-through|Off~25 %~50 %~75 %~90 %
-6f580|7b8ba|d3124|3|0|1066|1|28d88|7|182aa427fe33607aa764543af7e4acfedfa0d5ff737f6798b1b7df9156677d9e|Damage pack #|"""
+6f580|7b8ba|d3124|3|0|1066|1|28d88|7|182aa427fe33607aa764543af7e4acfedfa0d5ff737f6798b1b7df9156677d9e|Damage pack #|
+696d0|7c9b4|9cb50|4|0|10|1|31286|50|747a3e181d4788133b9074cdb1e18c2637663ca0838a044b2bac3bbf01da9862|First person hotkey|R3 + Up~R3 + Down~R3 + Left~R3 + Right~R3 + Square~R3 + Triangle~R3 + Circle~R3 + Cross~R3 + L1~R3 + R1~Off
+69710|7c9c1|9cb54|4|0|10|1|31286|50|747a3e181d4788133b9074cdb1e18c2637663ca0838a044b2bac3bbf01da9862|Vehicle boost hotkey|R3 + Up~R3 + Down~R3 + Left~R3 + Right~R3 + Square~R3 + Triangle~R3 + Circle~R3 + Cross~R3 + L1~R3 + R1~Off
+69750|7476e|9cb58|4|0|10|1|31286|50|747a3e181d4788133b9074cdb1e18c2637663ca0838a044b2bac3bbf01da9862|No clip hotkey|R3 + Up~R3 + Down~R3 + Left~R3 + Right~R3 + Square~R3 + Triangle~R3 + Circle~R3 + Cross~R3 + L1~R3 + R1~Off
+69790|7b70f|9cb5c|4|0|10|1|31286|50|747a3e181d4788133b9074cdb1e18c2637663ca0838a044b2bac3bbf01da9862|God mode hotkey|R3 + Up~R3 + Down~R3 + Left~R3 + Right~R3 + Square~R3 + Triangle~R3 + Circle~R3 + Cross~R3 + L1~R3 + R1~Off
+697d0|76bb8|9cb60|4|0|10|1|31286|50|747a3e181d4788133b9074cdb1e18c2637663ca0838a044b2bac3bbf01da9862|Teleport to waypoint hotkey|R3 + Up~R3 + Down~R3 + Left~R3 + Right~R3 + Square~R3 + Triangle~R3 + Circle~R3 + Cross~R3 + L1~R3 + R1~Off
+68b90|7ab54|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Add cash|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|1002a0004
+68bd0|78bf5|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Add bank|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|2002a0004
+68c10|7a53b|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Remove cash|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|3002a0004
+68c50|78196|9c6c0|4|0|4|1|5cde|64|e045e8ad7091d17e538b64ecd8cadc9c2285e1e8e5f588d835de1900c3a0b9ca|Remove bank|$1,000~$10,000~$100,000~$1,000,000~$10,000,000|4002a0004"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int,val receipt:B1DirectReceipt?=null)
