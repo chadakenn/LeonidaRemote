@@ -132,6 +132,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         47,48 -> StudioPage.WEAPONS
                         20,22,23,24,25,26,27 -> StudioPage.OUTFITS
                         35 -> StudioPage.EFFECTS
+                        65 -> StudioPage.OBJECTS
                         70,71 -> StudioPage.ANIMATION
                         else -> null
                     }
