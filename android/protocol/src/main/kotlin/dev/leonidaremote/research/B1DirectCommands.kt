@@ -451,3 +451,11 @@ internal fun sendB1ScaleField(pipe:BytePipe,identity:ForegroundIdentity,target:B
     })
     writeB1Word(pipe,identity,field.offset,value,allowed)
 }
+
+/** Original custom radio station wheel toggle, not a Google Cast receiver. */
+enum class B1RadioWheel(val label:String,internal val value:Int) {
+    ENABLE("Enable phone music station",1), DISABLE("Disable phone music station",0)
+}
+internal fun sendB1RadioWheel(pipe:BytePipe,identity:ForegroundIdentity,setting:B1RadioWheel,allowed:()->Boolean) {
+    writeB1Word(pipe,identity,0xc8874,setting.value,allowed)
+}
