@@ -11,3 +11,16 @@ fun menuPadPacket(sequence: Long, button: MenuPad?): String {
     require(sequence in 0..0xffffffffL)
     return "$sequence,${button?.mask ?: 0},128,128,128,128,0,0"
 }
+
+
+/** Original menu coordinates, not independent game-native command IDs. */
+data class B1MenuCursor(val identity: ForegroundIdentity, val interactive: Boolean, val page: Int, val index: Int)
+data class B1MenuStep(val page: Int, val index: Int, val descriptorRva: Int, val header: Long, val labelRva: Int, val label: String) {
+    init {
+        require(page in 0..181 && index in 0..2000)
+        require(descriptorRva in 0x633f0..0x6fe30 && labelRva in 0x719e0 until 0x9ad34)
+        require((header and 255L) in 0..6)
+    }
+    val kind: Int get() = (header and 255L).toInt()
+    val submenu: Int? get() = if (kind == 1) ((header ushr 8) and 255L).toInt() else null
+}
