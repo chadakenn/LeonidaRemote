@@ -56,6 +56,32 @@ class B1EntityLibraryTest {
         assertTrue(pipe.sent.isEmpty())
     }
 
+    @Test fun boundedTransformValuesAndWireEncoding() {
+        assertEquals(12,B1EntityNudge.values().size)
+        assertEquals(100,B1EntityNudge.X_PLUS.next(0))
+        assertEquals(-100,B1EntityNudge.Y_MINUS.next(0))
+        assertEquals(-170,B1EntityNudge.RZ_PLUS.next(175))
+        assertEquals(170,B1EntityNudge.RY_MINUS.next(-175))
+        assertFalse(runCatching { B1EntityNudge.X_PLUS.next(1000000) }.isSuccess)
+        assertFalse(runCatching { B1EntityNudge.RX_PLUS.next(Int.MAX_VALUE) }.isSuccess)
+        val kind=B1EntityKind.PROP
+        val bytes=ByteArray(kind.capacity*kind.stride)
+        bytes[0]=42
+        val target=readB1EntityTable(identity,kind,bytes).single()
+        val statuses=java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putInt(dev.leonidaremote.loader.DebugCommands.WIRE_SUCCESS)
+            .putInt(dev.leonidaremote.loader.DebugCommands.WIRE_SUCCESS).array()
+        for(axis in B1EntityNudge.values()) {
+            val pipe=ScriptedPipe(statuses)
+            sendB1EntityNudge(pipe,identity,target,axis,0){true}
+            assertEquals((LeonidaBuild.imageBase+axis.field.toULong()).toLong(),
+                java.nio.ByteBuffer.wrap(pipe.sent.first()).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(16))
+            assertEquals(axis.next(0),java.nio.ByteBuffer.wrap(pipe.sent.last()).order(java.nio.ByteOrder.LITTLE_ENDIAN).int)
+            assertFalse(axis.supports(B1EntityKind.STASH))
+            assertFalse(axis.supports(B1EntityKind.VEHICLE))
+        }
+    }
+
     @Test fun capacityAndActions() {
         assertEquals(80,B1EntityKind.values().sumOf{it.capacity})
         assertEquals(7,B1EntityAction.values().size)
