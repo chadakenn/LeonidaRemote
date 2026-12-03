@@ -409,7 +409,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         }
     }
     if (originalPad) { OriginalMenuPadPage(ui) { originalPad = false }; return }
-    if (radio) { RadioPage { radio = false }; return }
+    if (radio) { RadioPage(ui) { radio = false }; return }
     if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
         LiveSettingsPage(model, ui) { liveSettings = false }

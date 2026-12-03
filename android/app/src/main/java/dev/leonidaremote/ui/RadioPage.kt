@@ -29,7 +29,9 @@ internal fun openExternal(context: Context, uri: String): Boolean =
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))); true }.getOrDefault(false)
 
 @Composable
-internal fun RadioPage(onBack: () -> Unit) {
+internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
+    var local by remember { mutableStateOf(false) }
+    if (local) { LocalRadioPage(ui) { local = false }; return }
     val context = LocalContext.current
     var scan by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
@@ -108,6 +110,7 @@ internal fun RadioPage(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.MusicNote, "Radio")
         GhostButton("Back to mods", onBack)
+        NeonButton("Play local WAV on PS5", { local = true }, Modifier.fillMaxWidth())
         Section("Android music · experimental") {
             Text("On PS5: Radio Menu > Custom station on the wheel. Select the AirPlay station in the car.", color = Muted)
             Text(message, color = if (found.isEmpty()) Muted else Cyan)
