@@ -5,7 +5,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 data class VehicleClass(val name: String, val count: Int, val names: List<String>, val targets: List<B1StudioTarget> = emptyList())
-data class ModelLibraries(val characters: List<String>, val vehicles: List<VehicleClass>)
+data class ModelLibraries(val characters: List<String>, val vehicles: List<VehicleClass>, val characterTargets: List<B1StudioTarget> = emptyList())
 
 /** Display only. Verify the pinned release before interpreting its resource tables. */
 fun importModelLibraries(stream: InputStream): ModelLibraries {
@@ -47,6 +47,20 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         require(offset in 1 until 786)
         return stringAt(text + offset, text + 786)
     }
+    var characterCursor = 0
+    val characterTargets = (0 until 17).flatMap { category ->
+        val at = menu + 0x8d690 + category*12
+        val first = b.getShort(at+4).toInt() and 65535
+        val count = b.getShort(at+6).toInt() and 65535
+        val offset = b.getShort(menu + 0x99ca0 + category*2).toInt() and 65535
+        val categoryName = stringAt(menu + 0x99590 + offset, menu + 0x99ca0).replace("&amp;", "&")
+        require(first == characterCursor && count > 0 && first + count <= names.size)
+        characterCursor += count
+        (first until first+count).map { ordinal ->
+            B1StudioTarget(B1StudioKind.CHARACTER, category, ordinal-first, ordinal, names[ordinal], categoryName)
+        }
+    }
+    require(characterCursor == names.size)
     var cursor = 0
     val vehicles = (0 until 24).map { i ->
         val at = menu + 0x8cbb0 + i*12
@@ -62,5 +76,5 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         VehicleClass(categoryName, count, targets.map { it.name }, targets)
     }
     require(cursor == 327)
-    return ModelLibraries(names.toList(), vehicles)
+    return ModelLibraries(names.toList(), vehicles, characterTargets)
 }
