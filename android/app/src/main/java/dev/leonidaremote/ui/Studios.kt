@@ -118,6 +118,11 @@ internal fun AnimationStudioPage(
     var offset by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var dictionarySelection by remember { mutableStateOf<List<dev.leonidaremote.research.B1AnimationNode>>(emptyList()) }
+    if(dictionarySelection.isNotEmpty() && ui!=null) {
+        DirectAnimationPage(ui,dictionarySelection) { dictionarySelection=emptyList() }
+        return
+    }
     var quickPicker by remember { mutableStateOf(false) }
     var quickSelection by remember { mutableStateOf<B1QuickAnimation?>(null) }
     val quick = quickSelection
@@ -168,8 +173,8 @@ internal fun AnimationStudioPage(
     ) }
     viewed?.let { entry ->
         AlertDialog(onDismissRequest = { viewed = null }, title = { Text(entry.label.replace('_', ' ')) },
-            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nDirect dictionary clip loading is not implemented yet.") },
-            confirmButton = { TextButton(onClick = { viewed = null }) { Text("Close") } },
+            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nLoad the original game's playable clips without opening the overlay.") },
+            confirmButton = { if(ui!=null && dev.leonidaremote.research.validB1AnimationRoute(entry.route)) TextButton(onClick = { dictionarySelection=entry.route; viewed=null }) { Text("Load clips directly") } },
             dismissButton = { TextButton(onClick = { viewed = null }) { Text("Close") } })
     }
     if (quickPicker) AlertDialog(onDismissRequest = { quickPicker = false },
@@ -203,7 +208,7 @@ internal fun AnimationStudioPage(
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("67 quick presets use direct script commands. Full dictionary clip loading is not yet implemented without PBS.", color = Warn, fontSize = 12.sp)
+            Text("67 quick presets and direct dictionary clip loading. No virtual controller required. Experimental.", color = Warn, fontSize = 12.sp)
             if (ui != null) NeonButton("Play quick animation", { quickPicker = true })
             if (current == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
