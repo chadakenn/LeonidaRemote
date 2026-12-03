@@ -41,6 +41,9 @@ internal fun openExternal(context: Context, uri: String): Boolean =
 @Composable
 internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
     var local by remember { mutableStateOf(false) }
+    var wheel by remember { mutableStateOf<dev.leonidaremote.research.B1RadioWheel?>(null) }
+    val wheelSetting=wheel
+    if(wheelSetting!=null){DirectCommandPage(ui,radioWheel=wheelSetting){wheel=null};return}
     if (local) { LocalRadioPage(ui) { local = false }; return }
     val context = LocalContext.current
     val capture by RadioCaptureService.status.collectAsState()
@@ -104,7 +107,7 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
             override fun onServiceFound(service: NsdServiceInfo) { handler.post {
                 if (!disposed && !stopping && service.serviceName.substringAfterLast('@').equals("LeonidaVI", ignoreCase = true)) {
                     found = found + service.serviceName
-                    message = "LeonidaVI advertised on this network. Open an Android AirPlay sender to test playback."
+                    message = "LeonidaVI advertised on this network. Use Stream phone audio or Play local music to test playback."
                 }
             } }
             override fun onServiceLost(service: NsdServiceInfo) { handler.post {
@@ -165,7 +168,9 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
             Text("Some music apps block capture; their audio may be silent. Stop sharing here or from the Android notification.", color = Muted, fontSize = 12.sp)
         }
         Section("Android music · experimental") {
-            Text("On PS5: Radio Menu > Custom station on the wheel. Select the AirPlay station in the car.", color = Muted)
+            Text("Enable the original custom station directly from your phone, then select it on the vehicle radio wheel.", color = Muted)
+            NeonButton("Enable phone music station",{wheel=dev.leonidaremote.research.B1RadioWheel.ENABLE},Modifier.fillMaxWidth(),enabled=ui.hostConfirmed && !capture.active)
+            GhostButton("Disable phone music station",{wheel=dev.leonidaremote.research.B1RadioWheel.DISABLE},enabled=ui.hostConfirmed && !capture.active)
             Text(message, color = if (found.isEmpty()) Muted else Cyan)
             NeonButton(if (searching) "Searching…" else "Find LeonidaVI", { scan++ },
                 enabled = !searching, modifier = Modifier.fillMaxWidth())
