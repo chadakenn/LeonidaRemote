@@ -12,4 +12,4 @@ The new experimental command is only for the pinned game and menu, offline story
 4. Close the original menu, tap Turn OFF. Expect OFF (0/0). Confirm on the TV. Do not use the original menu concurrently with a phone command.
 5. If any step fails, do not repeatedly send commands. Check the original menu, restore OFF manually if needed, and report the screen.
 
-No fresh payload launch, FTP, game restart, or repeated manual roundtrip is required. Readback confirms two mod fields, not actual damage immunity. Hardware write test pending. Other commands remain unavailable.
+No fresh payload launch, FTP, game restart, or repeated manual roundtrip is required. Readback confirms two mod fields, not actual damage immunity. Phone ON and OFF readbacks were observed on real PS5 in the user's screenshots. Actual damage immunity still needs separate confirmation. See [live settings](LIVE_SETTINGS.md) for the additional experimental controls.

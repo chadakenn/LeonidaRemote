@@ -9,8 +9,12 @@ The five bottom tabs keep setup and everyday use separate.
 | Setup | Find/save your PS5 address, inspect the connection, install the original ZIP, open diagnostics. |
 | Dashboard | Check console/game status, confirm story mode when prompted, open Payload Manager. |
 | Payloads | Install ZIP, upload a standalone ELF to storage, inspect stored payloads. |
-| Mods | Saved settings and searchable resource libraries. No live game commands yet. |
+| Mods | Experimental live God Mode and 24 other typed settings, saved settings, and searchable resource libraries. |
 | Updates | Check GitHub app releases and component updates. Public signed app releases are not configured. |
+
+## Live controls (offline story mode)
+
+On the Mods homepage, use Live God Mode or Live controls (24 settings). Confirm offline story mode, close the original menu, select a category and read the current values. Use the switches or speedometer choices. The phone checks the running version and state before each write and reads the result back. A confirmed value is not proof of the gameplay effect. If a command fails, inspect the original menu before retrying. Spawning, character selection and animation playback remain browse-only. See [the live settings guide](LIVE_SETTINGS.md).
 
 ## Import once, browse offline
 

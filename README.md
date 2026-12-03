@@ -4,7 +4,7 @@
 
 **An Android companion for the original Leonida story-mode menu.** Install from a ZIP, manage your PS5 payloads, browse the menu and create saved mod presets from your phone.
 
-> Development preview. Supports **Leonida v0.4b1 (loader 1.7)** and game profile PPSA38500 / 01.002.001 only. Live remote mod activation is not available. This is an independent project, not the original mod.
+> Development preview. Supports **Leonida v0.4b1 (loader 1.7)** and game profile PPSA38500 / 01.002.001 only. Experimental live settings are available for offline story mode; most gameplay effects still need hardware verification. This is an independent project, not the original mod.
 
 ## Screenshots
 
@@ -49,7 +49,10 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | Recent animations and persistent package | Implemented; restart/history testing pending |
 | Stored payload transfer / ZIP install to PS5 | Hardware test pending |
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
-| Live mod commands / Android radio streaming | Not available |
+| Automatic Leonida startup | Verified on real PS5; user opened menu without manual launch |
+| God Mode | Manual read-only roundtrip and phone ON/OFF state readbacks observed on real PS5; gameplay effect not separately confirmed |
+| 24 additional live settings | Implemented from original config/menu descriptors; Android build and hardware validation pending |
+| Spawns, one-shot commands, Android radio streaming | Not available |
 
 Menu groups are provisional, not a verified in-game hierarchy. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
@@ -58,6 +61,8 @@ Menu groups are provisional, not a verified in-game hierarchy. Most vehicle name
 - [First-time setup and payload order](docs/QUICK_START.md)
 - [ZIP installer](docs/RELEASE_ZIP.md)
 - [App navigation and resource browsing](docs/APP_GUIDE.md)
+- [Live settings and category testing](docs/LIVE_SETTINGS.md)
+- [God Mode hardware test](docs/LIVE_GOD_TEST.md)
 - [Saved settings and presets](docs/V04B1_CONFIG.md)
 - [Radio and Android feasibility](docs/RADIO.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
