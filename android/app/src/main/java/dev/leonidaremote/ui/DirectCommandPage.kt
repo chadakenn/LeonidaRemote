@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Direct original script mailbox client. No controller session or background command retries. */
 @Composable
-internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, location:B1Location?=null, spawnPed:Boolean=false, entity:B1EntitySlot?=null, entityAction:B1EntityAction?=null, entityNudge:B1EntityNudge?=null, onBack: () -> Unit) {
-    require(listOfNotNull(studio,action,animation,wardrobe,effect,prop,location,entity).size==1)
+internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action: B1DirectAction? = null, animation: B1QuickAnimation? = null, wardrobe: B1WardrobeEntry? = null, effect:B1Effect?=null, prop:B1FavoriteObject?=null, guard:Boolean=false, location:B1Location?=null, spawnPed:Boolean=false, entity:B1EntitySlot?=null, entityAction:B1EntityAction?=null, entityNudge:B1EntityNudge?=null,catalogObject:B1CatalogObject?=null, onBack: () -> Unit) {
+    require(listOfNotNull(studio,action,animation,wardrobe,effect,prop,location,entity,catalogObject).size==1)
     require(!guard || studio?.kind in listOf(B1StudioKind.CHARACTER,B1StudioKind.WEAPON))
     require(!spawnPed || !guard && studio?.kind==B1StudioKind.CHARACTER)
     require(if(entity==null) entityAction==null && entityNudge==null else listOfNotNull(entityAction,entityNudge).size==1)
@@ -51,7 +51,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Gamepad,"Direct PS5 command")
         GhostButton("Back",{ if(busy) { authorization.set(false); consent=false } else onBack() })
-        Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop?.label ?: location?.label ?: entity!!.label) {
+        Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop?.label ?: location?.label ?: catalogObject?.label ?: entity!!.label) {
             Text("Original game script executes the request. PBS is not required.",color=Cyan)
             Text("Requires the matching v0.4b1 loader and ps5debug on your own PS5. Close the original menu first. Command consumption is not proof that the gameplay effect succeeded.",color=Muted)
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -62,7 +62,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
                 B1StudioKind.WEAPON -> if(guard) "Give weapon to guards" else "Give weapon"
                 B1StudioKind.CHARACTER -> if(guard) "Configure future bodyguards" else if(spawnPed) "Spawn character in world" else "Change model"
-                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null) "Spawn object" else if(location!=null) "Teleport" else if(entityAction!=null) entityAction.label else if(entityNudge!=null) entityNudge.label else "Execute action"
+                else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null || catalogObject!=null) "Spawn object" else if(location!=null) "Teleport" else if(entityAction!=null) entityAction.label else if(entityNudge!=null) entityNudge.label else "Execute action"
             },{
                 if(!busy && consent) {
                     val host=ui.host
@@ -86,6 +86,7 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                                     else if(wardrobe!=null) diagnostics.executeB1DirectWardrobe(wardrobe,::allowed)
                                     else if(effect!=null) diagnostics.executeB1Effect(effect,::allowed)
                                     else if(prop!=null) diagnostics.executeB1FavoriteObject(prop,::allowed)
+                                    else if(catalogObject!=null) diagnostics.executeB1CatalogObject(catalogObject,::allowed)
                                     else if(location!=null) diagnostics.executeB1Location(location,::allowed)
                                     else if(entity!=null && entityNudge!=null) diagnostics.executeB1EntityNudge(entity,entityNudge,::allowed)
                                     else if(entity!=null) diagnostics.executeB1EntityAction(entity,requireNotNull(entityAction),::allowed)
