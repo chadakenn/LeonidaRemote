@@ -946,6 +946,7 @@ class MenuDiagnostics(
             checked(CodeWindow(0x1df81,70,"0f64c42c16a66c0fb45c4135f73097c7e1b41fce3eff11d554949e9a39fe7110"),5)
             val classes=ByteBuffer.wrap(checked(CodeWindow(0x8c690,204,"be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96"))).order(ByteOrder.LITTLE_ENDIAN)
             checked(CodeWindow(0x7e640,19968,"77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2"))
+            require(target.category in 0..16 && target.index>=0 && target.ordinal in 0..1663)
             val first=classes.getShort(target.category*12+4).toInt() and 65535
             val count=classes.getShort(target.category*12+6).toInt() and 65535
             require(target.index<count && first+target.index==target.ordinal)
@@ -1361,6 +1362,50 @@ class MenuDiagnostics(
         if(!B1ObjectLibrary.matches(target,rows,labels)) throw DiagnosticException("Original favorite object mismatch")
         return directPublish(identity,ranges,0xb9e34,target.index+1,0,target.label,allowed,
             verifyArgument={directWord(identity,ranges,0xb9e30)==0})
+    }
+
+
+    /** Set the original custom bodyguard selection, not the player's model-change mailbox.
+     * This configures future guard spawning. Readback does not prove a guard can spawn. */
+    fun configureB1GuardModel(target:B1StudioTarget,allowed:()->Boolean) {
+        require(target.kind==B1StudioKind.CHARACTER && target.category in 0..16 && target.ordinal in 0..1663 && target.index>=0)
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x422f4,16,"5f0225f18bc4d77a27ce13f2d408d021c95af9658c2758b1a8243d016f6f2153"),5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x41543,159,"bbab23e0977af6db13a69f4c3f57a2707166c3b88b3fd475eeffecbe2b8ee61c"),5)
+        val classes=ByteBuffer.wrap(verifyDirectWindow(identity,ranges,CodeWindow(0x8c690,204,"be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96"),1)).order(ByteOrder.LITTLE_ENDIAN)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x7e640,19968,"77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2"),1)
+        val first=classes.getShort(target.category*12+4).toInt() and 65535
+        val count=classes.getShort(target.category*12+6).toInt() and 65535
+        require(target.index<count && first+target.index==target.ordinal)
+        for(offset in listOf(0x9c928,0x9c92c)) {
+            val address=LeonidaBuild.imageBase+offset.toULong()
+            if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+                throw DiagnosticException("Original guard configuration not writable")
+        }
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,0xc2134)!=0 || directWord(identity,ranges,0xc2cc0)!=0)
+            throw DiagnosticException("Original actor spawning is busy")
+        sendB1DirectWord(pipe,identity,0x9c928,target.ordinal,allowed)
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,0x9c928)!=target.ordinal ||
+            directWord(identity,ranges,0xc2134)!=0 || directWord(identity,ranges,0xc2cc0)!=0)
+            throw DiagnosticException("Guard selection changed or spawn is busy")
+        sendB1DirectWord(pipe,identity,0x9c92c,6,allowed)
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,0x9c928)!=target.ordinal || directWord(identity,ranges,0x9c92c)!=6)
+            throw DiagnosticException("Guard selection readback not confirmed")
+    }
+
+    fun executeB1GuardWeapon(target:B1StudioTarget,allowed:()->Boolean):B1DirectReceipt {
+        require(target.kind==B1StudioKind.WEAPON && target.ordinal in 0..110)
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x188a7,18,"b059765ff8d55f3532f5ef77dbe877ce184454e8aeed7a9c098d3ef5b2a4f1e2"),5)
+        verifyDirectWindow(identity,ranges,CodeWindow(0x21aed,116,"46b025449399ab8328a626db09087aeb085e6d864ba00083f51680dc4565b16a"),5)
+        val classes=verifyDirectWindow(identity,ranges,CodeWindow(0x93480,168,"2ea26f3044e1baabb94d9a98aa09856b7e6bbf59cc21ad65794b7cc84e8cc2c9"),1)
+        val rows=verifyDirectWindow(identity,ranges,CodeWindow(0x8a450,3108,"c910fe29694e669b7edb3f492b3e935409b3a230cca00c83288c02b6e77f88d4"),1)
+        val labels=verifyDirectWindow(identity,ranges,CodeWindow(0x8d8e0,1696,"6b167c5a1d47e1a97dbf7a2f9f5912ab484806226734e6060153aa390ae7ad8a"),1)
+        validateB1StudioResource(target,classes,rows,labels)
+        return directPublish(identity,ranges,0xc2154,target.ordinal+1,0,target.name,allowed)
     }
 
     fun readinessSample(): HookSample {
