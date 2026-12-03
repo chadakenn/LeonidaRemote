@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.leonidaremote.research.B1QuickAnimation
 import dev.leonidaremote.research.AnimationFavorites
 import dev.leonidaremote.research.AnimationLibrary
 import dev.leonidaremote.research.CharacterPresetStore
@@ -117,9 +118,11 @@ internal fun AnimationStudioPage(
     var offset by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var liveTarget by remember { mutableStateOf<List<dev.leonidaremote.research.B1AnimationNode>>(emptyList()) }
-    if (liveTarget.isNotEmpty() && ui != null) {
-        OriginalMenuPadPage(ui, animationTarget = liveTarget) { liveTarget = emptyList() }
+    var quickPicker by remember { mutableStateOf(false) }
+    var quickSelection by remember { mutableStateOf<B1QuickAnimation?>(null) }
+    val quick = quickSelection
+    if (quick != null && ui != null) {
+        DirectCommandPage(ui, animation = quick) { quickSelection = null }
         return
     }
     val current = libraries?.animations
@@ -165,10 +168,20 @@ internal fun AnimationStudioPage(
     ) }
     viewed?.let { entry ->
         AlertDialog(onDismissRequest = { viewed = null }, title = { Text(entry.label.replace('_', ' ')) },
-            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nSelect the dictionary to load its actual playable clips from PS5.") },
-            confirmButton = { if (ui != null && dev.leonidaremote.research.validB1AnimationRoute(entry.route)) TextButton(onClick = { liveTarget = entry.route; viewed = null }) { Text("Load clips on PS5") } },
+            text = { Text(entry.path + "\n\nOriginal label: " + entry.label + "\nDirect dictionary clip loading is not implemented yet.") },
+            confirmButton = { TextButton(onClick = { viewed = null }) { Text("Close") } },
             dismissButton = { TextButton(onClick = { viewed = null }) { Text("Close") } })
     }
+    if (quickPicker) AlertDialog(onDismissRequest = { quickPicker = false },
+        title = { Text("Direct quick animations") },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth()) {
+                items(B1QuickAnimation.values().toList()) { animation ->
+                    GhostButton(animation.label, { quickSelection = animation; quickPicker = false })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { quickPicker = false }) { Text("Close") } })
     if (categoryPicker && current != null) AlertDialog(onDismissRequest = { categoryPicker = false },
         title = { Text("Animation categories") },
         text = {
@@ -190,7 +203,8 @@ internal fun AnimationStudioPage(
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Select a dictionary, load the original console clips, and choose playback. Experimental.", color = Warn, fontSize = 12.sp)
+            Text("67 quick presets use direct script commands. Full dictionary clip loading is not yet implemented without PBS.", color = Warn, fontSize = 12.sp)
+            if (ui != null) NeonButton("Play quick animation", { quickPicker = true })
             if (current == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (current != null && page != null) {
