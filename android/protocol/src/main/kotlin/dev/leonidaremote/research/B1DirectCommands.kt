@@ -205,7 +205,15 @@ enum class B1DirectAction(val row: Int, val header: Long, val labelRva: Int, val
     SPAWN_ATTACKERS(0x6fcb0,0x801003a0000L,0x7b8d8,"Spawn attackers",0x9cd54,2049,extraDirectWindow),
     PASSENGERS(0x6fd70,0x80b003a0000L,0x7a666,"Passengers in my car",0x9cd54,2059,extraDirectWindow),
     SENTRY(0x6fdb0,0x80c003a0000L,0x7be45,"Sentry here",0x9cd54,2060,extraDirectWindow),
-    DELETE_ATTACKERS(0x6fe30,0x802003a0000L,0x77822,"Delete attackers",0x9cd54,2050,extraDirectWindow);
+    DELETE_ATTACKERS(0x6fe30,0x802003a0000L,0x77822,"Delete attackers",0x9cd54,2050,extraDirectWindow),
+    SAVE_CAR_SLOT(0x66c70,0x200330000L,0x7b743,"Save current car here",0xd4148,2,CodeWindow(0x10993,14,"e3112ce1d995fd7d34c4e7305024e989f806465d235d73108e4406a17056a30a")),
+    SPAWN_CAR_SLOT(0x66cb0,0x300330000L,0x76127,"Spawn saved car",0xd4148,3,CodeWindow(0x10993,14,"e3112ce1d995fd7d34c4e7305024e989f806465d235d73108e4406a17056a30a")),
+    CLEAR_CAR_SLOT(0x66cf0,0x400330000L,0x7530e,"Clear this slot",0xd4148,4,CodeWindow(0x10993,14,"e3112ce1d995fd7d34c4e7305024e989f806465d235d73108e4406a17056a30a")),
+    SET_HEALTH(0x67d60,0x108003a0000L,0x79604,"Set health",0x9cd54,0x108,extraDirectWindow),
+    KILL_GUARDS(0x6a870,0x900320000L,0x7b7b0,"Kill all bodyguards",0xc2134,9,pedDirectWindow),
+    PLAY_FACE_CLIP(0x6ce10,0x502003a0000L,0x7c3cd,"Play face clip",0x9cd54,0x502,extraDirectWindow),
+    PAIN_SOUND(0x6cf90,0x506003a0000L,0x7b260,"Say ouch",0x9cd54,0x506,extraDirectWindow),
+    ATTACK_DOGS(0x6fdf0,0x81f003a0000L,0x791ca,"Attack dogs (?)",0x9cd54,0x81f,extraDirectWindow);
     companion object {
         fun forDescriptor(row: Int, header: Long, labelRva: Int): B1DirectAction? =
             values().singleOrNull { it.row == row && it.header == header && it.labelRva == labelRva }
