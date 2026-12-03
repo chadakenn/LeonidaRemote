@@ -430,6 +430,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui=ui, guard=true) { studio=StudioPage.NONE }
             StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { studio=StudioPage.NONE }
             StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { studio=StudioPage.NONE }
+            StudioPage.ENTITIES -> DirectEntityPage(ui) { studio=StudioPage.NONE }
+            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,model::openReleaseInstaller,ui=ui,spawnPed=true) { studio=StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -452,6 +454,8 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         NeonButton("Bodyguard models", { studio=StudioPage.GUARD_MODELS }, Modifier.fillMaxWidth())
         NeonButton("Bodyguard weapons", { studio=StudioPage.GUARD_WEAPONS }, Modifier.fillMaxWidth())
         NeonButton("Teleport destinations", { studio=StudioPage.LOCATIONS }, Modifier.fillMaxWidth())
+        NeonButton("Manage spawned entities", { studio=StudioPage.ENTITIES }, Modifier.fillMaxWidth())
+        NeonButton("Spawn peds & animals", { studio=StudioPage.SPAWN_PEDS }, Modifier.fillMaxWidth())
         NeonButton("Object Studio", { studio = StudioPage.OBJECTS }, Modifier.fillMaxWidth())
         NeonButton("Effects Studio", { studio = StudioPage.EFFECTS }, Modifier.fillMaxWidth())
         NeonButton("All menus · v0.4b1", { studio = StudioPage.MENU }, Modifier.fillMaxWidth())
