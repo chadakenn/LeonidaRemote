@@ -148,7 +148,64 @@ enum class B1DirectAction(val row: Int, val header: Long, val labelRva: Int, val
     CONSUMABLE_66(0x6f130,0x42003d0000L,0x7cfb0,"Body Armor",0xbfdac,67,consumableDirectWindow),
     CONSUMABLE_67(0x6f170,0x43003d0000L,0x79bca,"Ammo Pack",0xbfdac,68,consumableDirectWindow),
     CONSUMABLE_68(0x6f1b0,0x44003d0000L,0x7cfbb,"Explosives Pack",0xbfdac,69,consumableDirectWindow),
-    CONSUMABLE_69(0x6f1f0,0x45003d0000L,0x79737,"Cigarettes",0xbfdac,70,consumableDirectWindow);
+    CONSUMABLE_69(0x6f1f0,0x45003d0000L,0x79737,"Cigarettes",0xbfdac,70,consumableDirectWindow),
+    CONSUMABLE_70(0x6f230,0x46003d0000L,0x78c9b,"Macizo Cigar",0xbfdac,71,consumableDirectWindow),
+    CONSUMABLE_71(0x6f270,0x47003d0000L,0x7680b,"Driip Vape",0xbfdac,72,consumableDirectWindow),
+    CONSUMABLE_72(0x6f2b0,0x48003d0000L,0x78254,"Joint",0xbfdac,73,consumableDirectWindow),
+    CONSUMABLE_73(0x6f2f0,0x49003d0000L,0x77229,"Coke Baggie",0xbfdac,74,consumableDirectWindow),
+    CONSUMABLE_74(0x6f330,0x4a003d0000L,0x791a5,"Pet Snacks x10 (inventory)",0xbfdac,75,consumableDirectWindow),
+    CONSUMABLE_75(0x6f370,0x4b003d0000L,0x7780c,"Veterinary Pills",0xbfdac,76,consumableDirectWindow),
+    CLEAR_EFFECT(0x65c30,0x180000L,0x760e0,"Clear effect",0xb3808,1,effectsDirectWindow),
+    PERSONAL_VEHICLE(0x66bb0,0x330000L,0x766f1,"Make personal vehicle",0xd4148,1,personalDirectWindow),
+    KILL_ENGINE(0x66db0,0x220000L,0x76137,"Kill engine",0xc6230,4,vehicleActionWindow),
+    EMPTY_FUEL(0x66df0,0x230000L,0x741a4,"Empty fuel",0xc6230,5,vehicleActionWindow),
+    BURST_TYRES(0x66e30,0x240000L,0x795c7,"Burst tyres",0xc6230,6,vehicleActionWindow),
+    DESTROY_BODY(0x66e70,0x250000L,0x795d3,"Destroy body",0xc6230,7,vehicleActionWindow),
+    EXPLODE_VEHICLE(0x66eb0,0x260000L,0x73c6c,"Explode vehicle",0xc6230,8,vehicleActionWindow),
+    RESET_PROFILE_JASON(0x687d0,0x2002c0000L,0x76726,"Reset profile",0xc00f4,2,statsDirectWindow),
+    MAX_ALL_JASON(0x68910,0x1002c0000L,0x74cc3,"Max all",0xc00f4,1,statsDirectWindow),
+    RESET_PROFILE_LUCIA(0x689d0,0xa002c0000L,0x76726,"Reset profile",0xc00f4,10,statsDirectWindow),
+    MAX_ALL_LUCIA(0x68b10,0x9002c0000L,0x74cc3,"Max all",0xc00f4,9,statsDirectWindow),
+    SAVE_OUTFIT(0x69890,0x100340000L,0x78c07,"Save current outfit here",0xafd58,1,outfitDirectWindow),
+    LOAD_OUTFIT(0x698d0,0x200340000L,0x76c2c,"Load (model, then outfit)",0xafd58,2,outfitDirectWindow),
+    CLEAR_OUTFIT_SLOT(0x69910,0x300340000L,0x7530e,"Clear this slot",0xafd58,3,outfitDirectWindow),
+    RANDOM_OUTFIT_NEAREST(0x69a90,0x700340000L,0x786cc,"Random outfit for nearest ped",0xafd58,7,outfitDirectWindow),
+    ARM_NEARBY_PEDS(0x6acb0,0x1002d0000L,0x76c46,"Arm nearby peds",0xc2fc4,1,worldDirectWindow),
+    LIGHTNING_STRIKE(0x6acf0,0x2002d0000L,0x7774f,"Lightning strike (aim)",0xc2fc4,2,worldDirectWindow),
+    KILL_NEARBY_PEDS(0x6aff0,0x5002d0000L,0x7b7d0,"Kill nearby peds",0xc2fc4,5,worldDirectWindow),
+    EXPLODE_NEARBY_PEDS(0x6b030,0x6002d0000L,0x7d92e,"Explode nearby peds",0xc2fc4,6,worldDirectWindow),
+    LAUNCH_NEARBY_PEDS(0x6b070,0x7002d0000L,0x7d457,"Nearby peds into the sky",0xc2fc4,7,worldDirectWindow),
+    KNOCK_DOWN_PEDS(0x6b0b0,0x8002d0000L,0x73d0b,"Knock down nearby peds",0xc2fc4,8,worldDirectWindow),
+    BURN_NEARBY_PEDS(0x6b0f0,0x9002d0000L,0x7621f,"Set nearby peds on fire",0xc2fc4,9,worldDirectWindow),
+    EXPLODE_NEARBY_VEHICLES(0x6b270,0xa002d0000L,0x7c9ff,"Explode nearby vehicles",0xc2fc4,10,worldDirectWindow),
+    LAUNCH_NEARBY_VEHICLES(0x6b2b0,0xb002d0000L,0x7ca17,"Launch nearby vehicles",0xc2fc4,11,worldDirectWindow),
+    KILL_NEARBY_ENGINES(0x6b2f0,0xc002d0000L,0x74d2d,"Kill nearby engines",0xc2fc4,12,worldDirectWindow),
+    BURST_NEARBY_TYRES(0x6b330,0xd002d0000L,0x78731,"Burst nearby tyres",0xc2fc4,13,worldDirectWindow),
+    NEARBY_ALARMS(0x6b370,0xe002d0000L,0x73d22,"Set off car alarms",0xc2fc4,14,worldDirectWindow),
+    DISMISS_CHAUFFEUR(0x6a9f0,0x80f003a0000L,0x7773d,"Dismiss chauffeur",0x9cd54,2063,extraDirectWindow),
+    DELETE_SPAWNED_PEDS(0x6aa30,0x809003a0000L,0x78714,"Delete spawned peds",0x9cd54,2057,extraDirectWindow),
+    BECOME_ANIMAL(0x6aaf0,0x811003a0000L,0x75865,"Become nearest animal",0x9cd54,2065,extraDirectWindow),
+    RETURN_BODY(0x6ab30,0x812003a0000L,0x78c2a,"Return to my body",0x9cd54,2066,extraDirectWindow),
+    TENNIS(0x6ab70,0x813003a0000L,0x7ab88,"Tennis swing (+racket, saved)",0x9cd54,2067,extraDirectWindow),
+    PUSH_CARS(0x6d210,0x403003a0000L,0x7b827,"Push cars away",0x9cd54,1027,extraDirectWindow),
+    LAUNCH_VEHICLE(0x6d3d0,0x600370000L,0x7cf67,"Launch vehicle up",0xb9e30,6,objectsDirectWindow),
+    TELEPORT_SPACE(0x6d510,0x700370000L,0x76285,"Teleport to space (4 km)",0xb9e30,7,objectsDirectWindow),
+    REVEAL_MAP(0x6d550,0x800370000L,0x78c73,"Reveal map (fog of war)",0xb9e30,8,objectsDirectWindow),
+    DELETE_LAST_OBJECT(0x6d910,0x100370000L,0x7d4ae,"Delete last object",0xb9e30,1,objectsDirectWindow),
+    DELETE_ALL_OBJECTS(0x6d950,0x200370000L,0x7629e,"Delete all objects",0xb9e30,2,objectsDirectWindow),
+    DELETE_ANIMALS(0x6d990,0x500370000L,0x79b72,"Delete spawned animals",0xb9e30,5,objectsDirectWindow),
+    REMOVE_MAP_ICONS(0x6d9d0,0xc00370000L,0x76ca6,"Remove leftover map icons (50 m)",0xb9e30,12,objectsDirectWindow),
+    DROP_STASH(0x6dad0,0x300370000L,0x74d8a,"Drop stash bag",0xb9e30,3,objectsDirectWindow),
+    SPAWN_ANIMAL(0x6db90,0x400370000L,0x7cf79,"Spawn animal",0xb9e30,4,objectsDirectWindow),
+    RESET_FOV(0x6dd10,0x3b0000L,0x79172,"Reset FOV",0xd0e00,1,fovDirectWindow),
+    DAMAGE_PACK(0x6f5c0,0x102003a0000L,0x7429b,"Apply damage pack",0x9cd54,258,extraDirectWindow),
+    SMASH(0x6f720,0x104003a0000L,0x7541f,"Smash (lift, then slam)",0x9cd54,260,extraDirectWindow),
+    THROW_FLOATING_CARS(0x6f7a0,0x109003a0000L,0x7d4db,"Throw the floating cars",0x9cd54,265,extraDirectWindow),
+    REMOVE_PLACED_FX(0x6fa40,0x509003a0000L,0x7ac79,"Remove placed FX",0x9cd54,1289,extraDirectWindow),
+    SPAWN_ATTACKERS(0x6fcb0,0x801003a0000L,0x7b8d8,"Spawn attackers",0x9cd54,2049,extraDirectWindow),
+    PASSENGERS(0x6fd70,0x80b003a0000L,0x7a666,"Passengers in my car",0x9cd54,2059,extraDirectWindow),
+    SENTRY(0x6fdb0,0x80c003a0000L,0x7be45,"Sentry here",0x9cd54,2060,extraDirectWindow),
+    DELETE_ATTACKERS(0x6fe30,0x802003a0000L,0x77822,"Delete attackers",0x9cd54,2050,extraDirectWindow);
     companion object {
         fun forDescriptor(row: Int, header: Long, labelRva: Int): B1DirectAction? =
             values().singleOrNull { it.row == row && it.header == header && it.labelRva == labelRva }
@@ -166,6 +223,11 @@ private val trackerDirectWindow = CodeWindow(0xf31a,28,"88ed7980234ace84b11a562f
 private val boostDirectWindow = CodeWindow(0xe48f,31,"0295ed3f64fe48d6df2007317d20f2c6db8d1e4211ae6f0a68f81cc388c4c28e")
 private val deleteDirectWindow = CodeWindow(0x26d8,35,"781f9103ab82e537bff9889f3ab6195aed81d0963ae9ec0817b20ef79e0b7265")
 private val outfitDirectWindow = CodeWindow(0x11af,184,"b9acf2716cabe41175907165fd179647822508772fee829fa7e11e93c3da4b8f")
+private val statsDirectWindow = CodeWindow(0xafe9,40,"7c219401cefe8f00fb32dd8d6041f990fd8716b7020f051b9ece061cd77766ba")
+private val objectsDirectWindow = CodeWindow(0x2a01,48,"46f1545042967e086e99226b6abd7063dd4c311f8c331df03617f080d2f8c648")
+private val effectsDirectWindow = CodeWindow(0x225e,30,"e70759b75acfb85dbf414b3221c35b3d4752548a82615cd04fc4cd8a51508500")
+private val personalDirectWindow = CodeWindow(0x124b8,53,"462fe8adafdb903af9c1e24be66dc7aa8ee3a5cfacf2a6a43df7e82d1df1e177")
+private val fovDirectWindow = CodeWindow(0x1b381,29,"bddfbec7a6e3c6423816bafc4398c9ecbb1c6cb5122d2a4ee818a0f9bb1c3c05")
 private val teleportWindow = CodeWindow(0x1ecf6,70,"4c132822c9be6ff94c259b43bed4c12cc2ad25ce94eb5077a7c3901a63a0e489")
 private val vehicleActionWindow = CodeWindow(0xf59a,152,"fba3081444e8228f3ccedf6f187a623111e7d3eeee986ec906da08be2622f71d")
 private val healWindow = CodeWindow(0x7408,304,"5cd0161dea5716e34883b35d764be0ab6dac7ea933a51f3b7c5bdcedc4cb48e3")
