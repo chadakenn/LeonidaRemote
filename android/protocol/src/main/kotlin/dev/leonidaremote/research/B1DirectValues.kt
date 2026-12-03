@@ -7,6 +7,7 @@ import java.nio.ByteOrder
 class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal val offset:Int,
     val kind:Int,val min:Int,val max:Int,val step:Int,internal val consumer:CodeWindow,
     val label:String,val choices:List<String>,val header:Long=kind.toLong()) {
+    val trigger: Int? get() = if(kind==4 && ((header ushr 16) and 0xff)==0x3aL) (header ushr 32).toInt() else null
     val decimals:Int get() = if(kind==3) ((header ushr 24) and 0xff).toInt() else 0
     fun accepts(value:Int)=value in min..max && (value-min)%step==0
     fun display(value:Int)=if(kind==4) choices.getOrNull(value) ?: value.toString() else java.math.BigDecimal.valueOf(value.toLong(),decimals).toPlainString()
@@ -129,7 +130,17 @@ class B1DirectValue private constructor(val row:Int,val labelRva:Int,internal va
 6ca40|771c5|9cae4|3|1|30|1|4cc6b|8|81bbf007997bf3fb45fbda30951b897a3b1f3c90b03894564bbf38aed0cba7d5|Shake amount||1000003
 6cc80|7a5e2|9cac8|3|2|30|1|48c8f|8|15ae21fca859c5314632acc9cf6736ba0e4e128a949300d2c5aaf436ca0d8d19|FX scale||1000003
 6f900|73ddd|9cadc|3|2|50|1|4c80a|6|98e41cf6cd12a24e232be40e7dc4de4aba28be9099993b352215eed37e283615|Repeat every s||1000003
-6fb20|742ad|9cafc|3|-100|300|10|5217c|7|66c26cd0360a2936cc6e3009264147a80e54bfc36fb323ba4905e38dfae969b2|Height (m)||2000003"""
+6fb20|742ad|9cafc|3|-100|300|10|5217c|7|66c26cd0360a2936cc6e3009264147a80e54bfc36fb323ba4905e38dfae969b2|Height (m)||2000003
+66a70|7817a|d312c|4|0|2|1|29875|6|806fa32b4fa7d3cfccacdb7a6cf12a055a45fc5df71b7b449c2c0d94c7ea7eca|Door|Open~Shut~Break off|20a003a0004
+66ab0|7ce75|d3134|4|0|3|1|2f02d|6|79e38fca7f8722352a98380c7b23b3989fb4cd9500cfd18008e034e355555812|All windows|Roll down~Roll up~Smash~Remove glass|20d003a0004
+6bdf0|77178|d3128|4|0|6|1|28ed8|6|cfe6cb8e64c515cb013606469948078f36c9ef4f40c887060f7cafc554e5492d|Trick (in a car, X runs it)|Kickflip~Backflip~Bunny hop~360 spin~Launch~Front flip~Slingshot|201003a0004
+6cb80|771d2|d31e0|4|0|8|1|48c5f|7|a441f4f89f801677abceb23544431f0a9c894b3e9c51a2bb48c107f64dca7b46|One-shot FX|Cash burst~Flashbang~Barrel blast~Blood mist~Sparks~Firework~Feathers~Water blast~Cash debris|501003a0004
+6ce90|758d3|d31f4|4|0|10|1|48f04|7|502c0bbad7abf811cfcdf4066df422d7f7da0877df4ce831ccf6769964007766|Scenario|Smoke~Arms crossed~Wait~Phone~Stand~Sit ground~Sit + phone~Lean + phone~Lean wall~Sit ground 2~Lean wall 2|503003a0004
+6fa00|76816|d31ec|4|0|15|1|48cc6|7|3e9b8b993aec177fb6510b02e1ea492023e4ef05d0acffdcce57e07f81a51b89|Place looped FX here|Off~Fire~Lightning~Smoke~Sparks~Flare~Sparkler~Bonfire~Steam~Snow~Fireflies~Butterflies~Bees~Embers~Fountain~Leaves|508003a0004
+6fcf0|7682b|d3224|4|0|1|1|29405|7|182d439e84a395ce09341f12a921a991135dd2481278a5103a7c0d09a78dc2c3|Vehicle attackers|Car~Heli (?)|80a003a0004
+6fd30|7da0d|d321c|4|0|2|1|29557|6|e6ad1a2bbe4b03b4e1797c689e5f040cef2b78ac93b9413a08a2fc5e9c7385d3|Clone of me as|Neutral~Companion~Enemy|803003a0004
+6a970|736fd|d3228|4|0|2|1|2961d|7|17e5bb762e8fc6be2ae6f07a45cc5a8fbd8ba6646ff34b8a2dbf5cf06957316f|Pet|German shepherd~Doberman~Border collie|80d003a0004
+6a9b0|77c12|d3244|4|0|2|1|4f09d|7|9b6da90a0eacaf331c37e7c76e8c1c50f020663fd758f0107e711955226cd92f|Chauffeur to waypoint|Safe~Fast~Reckless|80e003a0004"""
     }
 }
 data class B1DirectValueSnapshot(val identity:ForegroundIdentity,val control:B1DirectValue,val value:Int)
