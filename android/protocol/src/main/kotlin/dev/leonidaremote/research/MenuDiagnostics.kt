@@ -1683,6 +1683,97 @@ class MenuDiagnostics(
             verifyArgument={word(0x9f004)==0 && idle() && matches()},catalogObject=target)
     }
 
+    /** Reproduce the original editor-scoped prop scale preview for five seconds.
+     * No persistent model mutation, code patch or pointer writes from Android. */
+    fun previewB1PropScale(target:B1EntitySlot,preview:B1ScalePreview,allowed:()->Boolean):B1DirectReceipt {
+        require(target.kind==B1EntityKind.PROP && target.matches(target.record))
+        val (identity,ranges)=directSession(allowed)
+        require(identity==target.identity)
+        verifyB1EntityTables(identity,ranges)
+        for(window in listOf(
+            CodeWindow(0x3f89,127,"cd7c9bb55f18806b05e57ac8a53205930b31ee592f97dc941576212d2307e6fd"),
+            CodeWindow(0x41cd,262,"18246cd14bd6f500c79fa1c9247e6afdf65e904201fa91f22d006e80b77d1f76"),
+            CodeWindow(0x5207,280,"f3f8ea2d6ec62345d387961def923519a5994eeedfe997b43b9dca5b2291c2d4"),
+            CodeWindow(0x53c7,116,"13cdf67da31706be4d9e1439defe02c93639fa1addcfd278da4beace6fa593fd"),
+            CodeWindow(0x3f39f,134,"8313de4fd1b7092d6c088f52fba1e659ce847d30ba42e03bcc5dcf42603f1429"),
+            CodeWindow(0x57417,65,"c43a253713a14d8d7e173c11da0fccd1760f4f28a4700e3a0e788bd08496bad3")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        fun word(offset:Int)=directWord(identity,ranges,offset)
+        fun bytes(offset:Int,size:Int)=b1SettingBytes(identity,ranges,offset,size,1)
+        fun sameRecord()=target.matches(bytes(target.kind.base+target.index*target.kind.stride,16))
+        fun selected()=word(0xba1a0)==target.kind.code && word(0xba1a4)==target.index
+        fun active()=bytes(0xbdfc0,8).any{it!=0.toByte()}
+        fun ownsScale()=bytes(0xbdfb0,16).contentEquals(target.record)
+        fun idle()=listOf(0xb9e30,0xb9e34,0xba1f4,0xba1f8,0xbe1b0,0xbe220,0xbe214).all{word(it)==0}
+        for(offset in listOf(0xba1a0,0xba1a4,0xbe1b0,0x9f004,0x9c6b0)) {
+            val address=LeonidaBuild.imageBase+offset.toULong()
+            if(ranges.none{it.start<=address && address+4uL<=it.end && it.prot and 3==3})
+                throw DiagnosticException("Original scale field not writable")
+        }
+        directGuard(identity,ranges,allowed)
+        if(!sameRecord() || !idle() || active() || word(0x9f004)!=0 || word(0xba1a0)!=0 ||
+            word(0x9c6b0)!=100 || word(0x9c138)!=100)
+            throw DiagnosticException("Original prop editor busy; refresh and close other editors")
+        var leased=false
+        try {
+            sendB1EntitySelection(pipe,identity,target,false,allowed)
+            directGuard(identity,ranges,allowed)
+            if(!idle() || !sameRecord() || word(0xba1a0)!=0 || word(0xba1a4)!=target.index)
+                throw DiagnosticException("Original selection changed")
+            sendB1EntityEditorControl(pipe,identity,target,true,allowed)
+            sendB1EntitySelection(pipe,identity,target,true,allowed)
+            leased=true
+            sendB1ScaleField(pipe,identity,target,B1ScaleField.PAGE,77,allowed)
+            var initialized=false
+            repeat(25) {
+                if(!initialized){
+                    Thread.sleep(120)
+                    directGuard(identity,ranges,allowed)
+                    if(!sameRecord() || !selected() || word(0x9f004)!=77) throw DiagnosticException("Original scale selection changed")
+                    initialized=word(0xbe1b0)==0 && word(0x9c6b0)==100 && word(0x9c138)==100
+                }
+            }
+            if(!initialized || !idle() || active()) throw DiagnosticException("Original scale initialization not confirmed")
+            directGuard(identity,ranges,allowed)
+            sendB1ScaleField(pipe,identity,target,B1ScaleField.PERCENT,preview.percent,allowed)
+            var applied=false
+            repeat(25){
+                if(!applied){
+                    Thread.sleep(120)
+                    directGuard(identity,ranges,allowed)
+                    if(!sameRecord() || !selected() || word(0x9f004)!=77) throw DiagnosticException("Original scale selection changed")
+                    applied=active() && ownsScale() && word(0xbdfd0)==preview.percent
+                }
+            }
+            if(!applied) throw DiagnosticException("Original prop did not accept scale preview")
+            repeat(25){
+                Thread.sleep(200)
+                directGuard(identity,ranges,allowed)
+                if(!sameRecord() || !selected() || word(0x9f004)!=77 || !active() || !ownsScale() ||
+                    word(0x9c6b0)!=preview.percent) throw DiagnosticException("Scale preview interrupted")
+            }
+            return B1DirectReceipt(preview.label,B1DirectOutcome.CONSUMED)
+        } finally {
+            // If the transport breaks, report failure; do not assert that restoration succeeded.
+            if(leased){
+                if(foreground()!=identity || word(0x9efb4)!=0 || !selected() || word(0x9f004)!=77)
+                    throw DiagnosticException("Scale cleanup not confirmed; close original editor and restart game if needed")
+                sendB1ScaleField(pipe,identity,target,B1ScaleField.PERCENT,100){true}
+                sendB1ScaleField(pipe,identity,target,B1ScaleField.PAGE,0){true}
+                var restored=false
+                repeat(25){
+                    if(!restored){
+                        Thread.sleep(120)
+                        restored=foreground()==identity && !active() && word(0x9f004)==0
+                    }
+                }
+                if(!restored) throw DiagnosticException("Original scale restoration not confirmed")
+                if(foreground()==identity && word(0x9efb4)==0 && selected() && word(0xbe1b0)==0)
+                    sendB1EntityEditorControl(pipe,identity,target,false){true}
+            }
+        }
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
