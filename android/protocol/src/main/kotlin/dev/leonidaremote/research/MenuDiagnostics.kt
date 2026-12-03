@@ -811,7 +811,7 @@ class MenuDiagnostics(
                     val count=counts.getInt(i*4); require(count in 0..4096); fields.add(count)
                     val ptr=pointers.getLong(i*8).toULong()
                     if (count<2) null else {
-                        val fixed=when(i) { 0 -> "Build"; 1 -> "Weight"; else -> null }
+                        val fixed=when(i) { 0 -> "Build"; 1 -> "Muscle"; else -> null }
                         val range=ranges.firstOrNull { ptr>=it.start && ptr<it.end && it.prot and 1 == 1 }
                         val name=if(fixed!=null) fixed else if(ptr>0uL && range!=null) {
                             val size=minOf(96uL,range.end-ptr).toInt()
