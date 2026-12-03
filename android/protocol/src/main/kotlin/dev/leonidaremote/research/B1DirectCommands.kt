@@ -418,3 +418,12 @@ internal fun sendB1EntitySelection(pipe:BytePipe,identity:ForegroundIdentity,tar
     require(identity==target.identity && target.matches(target.record))
     writeB1Word(pipe,identity,if(kind) 0xba1a0 else 0xba1a4,if(kind) target.kind.code else target.index,allowed)
 }
+
+internal fun sendB1EntityNudge(pipe:BytePipe,identity:ForegroundIdentity,target:B1EntitySlot,axis:B1EntityNudge,current:Int,allowed:()->Boolean) {
+    require(identity==target.identity && target.matches(target.record) && axis.supports(target.kind))
+    writeB1Word(pipe,identity,axis.field,axis.next(current),allowed)
+}
+internal fun sendB1EntityEditorControl(pipe:BytePipe,identity:ForegroundIdentity,target:B1EntitySlot,initialize:Boolean,allowed:()->Boolean) {
+    require(identity==target.identity && target.matches(target.record))
+    writeB1Word(pipe,identity,if(initialize) 0xbe1b0 else 0xba1a0,if(initialize) 1 else 0,allowed)
+}
