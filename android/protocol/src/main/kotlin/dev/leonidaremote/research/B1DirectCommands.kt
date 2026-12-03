@@ -252,6 +252,7 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
         when(offset) {
             0x9cd54,0xbfc74,0xbfea0,0x9f07c -> B1DirectValue.all.any { it.triggerMailbox==offset && it.trigger==value }
             0xc9cd8 -> value in 16..82 || value in 0x1000..0x10ff
+            0xb9e30 -> value in 0x200000..0x20067f || B1EntityAction.values().any { it.command==value }
             0xb9e34 -> value in 1..B1ObjectLibrary.COUNT
             0xc2154 -> value in 1..111
             0x9c928 -> value in 0..1663
@@ -411,4 +412,9 @@ internal fun sendB1LocationField(pipe:BytePipe,identity:ForegroundIdentity,targe
 internal fun sendB1LocationRequest(pipe:BytePipe,identity:ForegroundIdentity,target:B1Location,allowed:()->Boolean) {
     require(target.valid())
     writeB1Word(pipe,identity,0x9f07c,target.kind.command,allowed)
+}
+
+internal fun sendB1EntitySelection(pipe:BytePipe,identity:ForegroundIdentity,target:B1EntitySlot,kind:Boolean,allowed:()->Boolean) {
+    require(identity==target.identity && target.matches(target.record))
+    writeB1Word(pipe,identity,if(kind) 0xba1a0 else 0xba1a4,if(kind) target.kind.code else target.index,allowed)
 }
