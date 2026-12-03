@@ -847,6 +847,117 @@ class MenuDiagnostics(
         return B1OutfitSnapshot(cursor,fields,rows)
     }
 
+
+    /** Direct command session: verifies the exact menu and a progressing original script tick.
+     * Does not open the menu, alter its cursor, install code or require PBS. */
+    private fun directSession(allowed: () -> Boolean): Pair<ForegroundIdentity,List<MapRange>> {
+        if(!allowed()) throw DiagnosticException("Confirm offline story mode")
+        version()
+        val identity=foreground()
+        if(identity.title!=LeonidaBuild.TITLE || identity.appVersion!=LeonidaBuild.APP_VERSION || identity.pid<=0)
+            throw DiagnosticException("Unsupported foreground game")
+        val ranges=maps(identity.pid)
+        val signatures=LeonidaBuild.v04b1Signatures + listOf(
+            CodeWindow(0x8e,72,"157e7c71dc323fc5a1c1803478f232b0b9ead7c1dda7afea9ffcc6cd8884c75e"),
+            CodeWindow(0x103,24,"ff4083702618e4d8933920aef3ce7414a5f67096df4297ee387e040a329f4c1e"),
+            CodeWindow(0x54552,1365,"e1465ff00e4da624e80c3b804a773dd6e6953d10630220c6d7a0e8cf7e136d25"))
+        for(window in signatures) verifyDirectWindow(identity,ranges,window,5)
+        fun tick()=u32Of(b1SettingBytes(identity,ranges,0x9cd38,4,1))
+        val before=tick()
+        var progressed=false
+        repeat(10) {
+            if(!progressed) {
+                Thread.sleep(100)
+                if(!allowed()) throw DiagnosticException("Authorization withdrawn")
+                progressed=tick()!=before
+            }
+        }
+        if(!progressed) throw DiagnosticException("Original script tick is not active")
+        directGuard(identity,ranges,allowed)
+        return identity to ranges
+    }
+
+    private fun verifyDirectWindow(identity: ForegroundIdentity,ranges: List<MapRange>,window: CodeWindow,protection: Int): ByteArray {
+        val data=b1SettingBytes(identity,ranges,window.offset,window.size,protection)
+        if(sha256(data)!=window.sha256) throw DiagnosticException("Direct command profile mismatch")
+        return data
+    }
+    private fun directGuard(identity: ForegroundIdentity,ranges: List<MapRange>,allowed: () -> Boolean) {
+        if(!allowed() || foreground()!=identity ||
+            u32Of(b1SettingBytes(identity,ranges,0x9efb0,4,1))!=0 ||
+            u32Of(b1SettingBytes(identity,ranges,0x9eff0,4,1))!=0 ||
+            u32Of(b1SettingBytes(identity,ranges,0x9efb4,4,1))!=0)
+            throw DiagnosticException("Game blocked or original menu open; close menu and resume story mode")
+    }
+    private fun directWord(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int): Int =
+        u32Of(b1SettingBytes(identity,ranges,offset,4,1))
+
+    private fun directPublish(identity: ForegroundIdentity,ranges: List<MapRange>,offset: Int,
+                              value: Int,idle: Int,label: String,allowed: () -> Boolean): B1DirectReceipt {
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Previous original command still pending")
+        val address=LeonidaBuild.imageBase+offset.toULong()
+        if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+            throw DiagnosticException("Command word not mapped writable")
+        directGuard(identity,ranges,allowed)
+        if(directWord(identity,ranges,offset)!=idle) throw DiagnosticException("Command mailbox changed")
+        sendB1DirectWord(pipe,identity,offset,value,allowed)
+        // Never retry a one-shot command after sending it, even when readback is inconclusive.
+        repeat(25) {
+            Thread.sleep(120)
+            if(!allowed() || foreground()!=identity) return B1DirectReceipt(label,B1DirectOutcome.UNCONFIRMED)
+            val observed=directWord(identity,ranges,offset)
+            if(observed==idle) return B1DirectReceipt(label,B1DirectOutcome.CONSUMED)
+            if(observed!=value) return B1DirectReceipt(label,B1DirectOutcome.UNCONFIRMED)
+        }
+        return B1DirectReceipt(label,B1DirectOutcome.UNCONFIRMED)
+    }
+
+    fun executeB1DirectAction(action: B1DirectAction,allowed: () -> Boolean): B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        verifyDirectWindow(identity,ranges,action.consumer,5)
+        val descriptor=ByteBuffer.wrap(b1SettingBytes(identity,ranges,action.row,16,1)).order(ByteOrder.LITTLE_ENDIAN)
+        if(descriptor.long!=action.header || descriptor.long.toULong()!=LeonidaBuild.imageBase+action.labelRva.toULong())
+            throw DiagnosticException("Original action descriptor mismatch")
+        return directPublish(identity,ranges,action.mailbox,action.value,0,action.label,allowed)
+    }
+
+    fun executeB1DirectStudio(target: B1StudioTarget,allowed: () -> Boolean): B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        fun checked(window: CodeWindow,protection: Int=1)=verifyDirectWindow(identity,ranges,window,protection)
+        if(target.kind==B1StudioKind.CHARACTER) {
+            checked(CodeWindow(0x1dd0a,224,"3ce6e09d4a0e82a57cc5fb3942f1d76138ca9c42e627e2760b2a05e3da8cb42c"),5)
+            checked(CodeWindow(0x1df81,70,"0f64c42c16a66c0fb45c4135f73097c7e1b41fce3eff11d554949e9a39fe7110"),5)
+            val classes=ByteBuffer.wrap(checked(CodeWindow(0x8c690,204,"be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96"))).order(ByteOrder.LITTLE_ENDIAN)
+            checked(CodeWindow(0x7e640,19968,"77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2"))
+            val first=classes.getShort(target.category*12+4).toInt() and 65535
+            val count=classes.getShort(target.category*12+6).toInt() and 65535
+            require(target.index<count && first+target.index==target.ordinal)
+            directGuard(identity,ranges,allowed)
+            if(directWord(identity,ranges,0x9f148)!=0 || directWord(identity,ranges,0x9f0c0)!=0)
+                throw DiagnosticException("Original model change still running")
+            val arg=LeonidaBuild.imageBase+0x9f14cuL
+            if(ranges.none { it.start<=arg && arg+4uL<=it.end && it.prot and 3==3 })
+                throw DiagnosticException("Model argument not writable")
+            sendB1DirectWord(pipe,identity,0x9f14c,target.ordinal,allowed)
+            if(directWord(identity,ranges,0x9f14c)!=target.ordinal || directWord(identity,ranges,0x9f0c0)!=0)
+                throw DiagnosticException("Model argument changed before publish")
+            return directPublish(identity,ranges,0x9f148,2,0,target.name,allowed)
+        }
+        val weapon=target.kind==B1StudioKind.WEAPON
+        val classes=checked(if(weapon) CodeWindow(0x93480,168,"2ea26f3044e1baabb94d9a98aa09856b7e6bbf59cc21ad65794b7cc84e8cc2c9")
+            else CodeWindow(0x8bbb0,288,"ac4dd42eb52965df9cbef3be416de1c836979e2a735bf55dfc3ec501c5aa9b74"))
+        val rows=checked(if(weapon) CodeWindow(0x8a450,3108,"c910fe29694e669b7edb3f492b3e935409b3a230cca00c83288c02b6e77f88d4")
+            else CodeWindow(0x88fe0,5232,"929799b90f41b3bc6b671a28e9219ae0280726a1182f1b5afb72884f9c8fcc67"))
+        val labels=checked(if(weapon) CodeWindow(0x8d8e0,1696,"6b167c5a1d47e1a97dbf7a2f9f5912ab484806226734e6060153aa390ae7ad8a")
+            else CodeWindow(0x8cce0,786,"81e7fcc92033281112ac6afa4d9d1def2c776d9147bfdfb633c3f0b7a2bf6edb"))
+        validateB1StudioResource(target,classes,rows,labels)
+        checked(if(weapon) CodeWindow(0x12882,160,"ec87994629cd846543a35a42fc2d5734e80db54ea4141cc9ee45210224c2a0dc")
+            else CodeWindow(0x2883,96,"7bfede7a84a9268aa92109e617d332834d8491bdada7e1e6d786ac360faccd4e"),5)
+        return directPublish(identity,ranges,if(weapon) 0xc7450 else 0x9c0f0,
+            if(weapon) target.ordinal+1 else target.ordinal,if(weapon) 0 else -1,target.name,allowed)
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
