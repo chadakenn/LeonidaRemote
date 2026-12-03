@@ -157,6 +157,10 @@ enum class B1Setting(val label: String, val category: String, internal val offse
     AIRSTRIKEGUN("Airstrike gun (shoot > 10 m)", "Weapon effects 4", 0xd1488, 0x6c3a0, 0x77c46, 2, CodeWindow(0x491ce, 7, "196bff6466c8994f0b13fa7e824a2c83c144aec2a854a6b0319358fb6b47c8ea")),
     TENFOLDBULLETS("Tenfold bullets", "Weapon effects 4", 0xd14a0, 0x6c3e0, 0x7a08c, 2, CodeWindow(0x4afb5, 7, "d7bc1622df254c1b33cc72e1005a6424c8ecdb86c4aa1ea7d4b00b587a41a1d6")),
     GUIDEDROCKET("Guided rocket", "Weapon effects 4", 0xd14a4, 0x6c420, 0x76237, 2, CodeWindow(0x4985e, 7, "8bbe09589772c7c32f39707e64e90a7102e18c56bdad6f04a5fe0f15b2519b0c")),
+    CARFIRE("Car on fire", "Vehicle extras 5", 0xd13bc, 0x6bbf0, 0x781f9, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
+    KEEPENGINE("Keep engine on", "Vehicle extras 5", 0xd13c0, 0x6bc30, 0x75893, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
+    SIREN("Siren", "Vehicle extras 5", 0xd13cc, 0x6bfb0, 0x74d41, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
+    MUTESIREN("Mute siren", "Vehicle extras 5", 0xd13d0, 0x6bff0, 0x767d0, 2, CodeWindow(0x2be31, 26, "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad")),
     ;
     val values: List<String> get() = if (kind == 4) listOf("Off", "km/h", "mph") else listOf("Off", "On")
     fun accepts(value: Int) = value in values.indices
