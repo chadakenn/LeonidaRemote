@@ -72,11 +72,30 @@ fun importModelLibraries(stream: InputStream): ModelLibraries {
         val targets = (start until start+count).map { j ->
             val offset = b.getShort(menu + 0x89fe0 + j*16+14).toInt() and 65535
             val hash = b.getInt(menu + 0x89fe0 + j*16 + 8)
-            val name = if (offset == 0) "Model 0x%08X".format(hash) else textAt(offset)
+            val name = if (offset == 0) B1VehicleModelKeys.label(hash) else textAt(offset)
             B1StudioTarget(B1StudioKind.VEHICLE, i, j-start, j, name, categoryName, if (offset == 0) hash else null)
         }
         VehicleClass(categoryName, count, targets.filter { it.modelHash == null }.map { it.name }, targets)
     }
     require(cursor == 327)
     return ModelLibraries(names.toList(), vehicles, characterTargets)
+}
+
+/** Keys recovered by matching ASCII tokens from the exact original loader against its vehicle model hashes.
+ * These are model identifiers, not verified localized vehicle display names. */
+internal object B1VehicleModelKeys {
+    internal fun hash(key:String):Int {
+        var h=0
+        for(c in key.lowercase(java.util.Locale.ROOT)) {
+            h+=c.code
+            h+=h shl 10
+            h=h xor (h ushr 6)
+        }
+        h+=h shl 3
+        h=h xor (h ushr 11)
+        h+=h shl 15
+        return h
+    }
+    internal val keys:Map<Int,String> = "carbonrs flatdeck declasse500 duster2 coquette bandito trotter verus polmav vigero3 cliffhanger yougaxl squalo blast traincar2 cruiser jubilee crusher apc packer pontoon tankercar hustler fortune fcr freightgrain bombora contender rhino sanchez buzzard biff airgator arcturus schutzen mule mesa duster reclaimer train youga2 freight dinghy moocher jet bmx comet7 caddy ambulance hemming tulip forklift picador hauler brigade airtug telehandler crane shasa walton mambagt seaenchantress stockade clarion calder bulldozer taco vitello benson carbonizzare speeder700gt dump manana coach spreader shuttle boxville mallard nepa wastelander volatus mammatus rubble double maverick valkyrie raiden schafter3 torlan vivanite shifter nimbus lazer rebel riot zion2 wheelchair tao marquis seashark yakuruna dodo ganado ripley landstalker2 asterope2 seasparrow emperor sandking_4dr zombieb caddy2 dominatorclassic sedna kayak allander hellion swift minivan buffalo coastguard rhode journey sentinelclassic2 cargobob aleutian bogan".split(' ').associateBy(::hash).also { require(it.size==126) }
+    fun label(hash:Int):String=keys[hash]?.let { "$it (model)" } ?: "Model 0x%08X".format(hash)
 }
