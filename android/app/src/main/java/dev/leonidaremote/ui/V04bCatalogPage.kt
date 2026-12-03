@@ -105,7 +105,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             GhostButton(if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
-            Text("Mapped settings open native controls. Static actions can navigate and activate through the optional original menu controller.", color = Muted, fontSize = 12.sp)
+            Text("Mapped settings open native controls. Static controls can navigate and activate through the optional original menu controller.", color = Muted, fontSize = 12.sp)
             if (ui != null) GhostButton("Open TV menu controller", { actionRoute = emptyList(); controllerOpen = true })
             Text(trail.joinToString(" / ") { it.second }, color = Cyan)
             OutlinedTextField(query, { query = it.take(256) }, label = { Text("Search all menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
@@ -124,7 +124,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                 })
             } else {
                 val mapped = if (model != null && ui != null) B1Setting.values().singleOrNull { it.matchesDescriptor(row.descriptorRva, row.kind) } else null
-                val route = remember(groups, id, index) { if (row.kind == 0) staticActionRoute(groups, id, index) else null }
+                val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
                         fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal)
@@ -136,7 +136,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         else -> "Information"
                     }, color = Muted, fontSize = 12.sp)
                     if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
-                    else if (route != null && ui != null) GhostButton("Select action on PS5", { actionRoute = route; controllerOpen = true })
+                    else if (route != null && ui != null) GhostButton("Select control on PS5", { actionRoute = route; controllerOpen = true })
                     else if (row.kind in 0..4) Text("Use TV menu controller · direct execution not mapped", color = Muted, fontSize = 11.sp)
                 }
             }
