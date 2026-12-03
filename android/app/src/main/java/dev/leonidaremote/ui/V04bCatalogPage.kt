@@ -31,6 +31,7 @@ import dev.leonidaremote.AppModel
 import dev.leonidaremote.AppUi
 import dev.leonidaremote.research.B1Setting
 import dev.leonidaremote.research.B1DirectAction
+import dev.leonidaremote.research.B1DirectValue
 import dev.leonidaremote.V04bCatalog
 import dev.leonidaremote.V04bGroup
 import dev.leonidaremote.staticActionRoute
@@ -48,6 +49,12 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
     var groups by remember { mutableStateOf<List<V04bGroup>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var selectedSetting by remember { mutableStateOf<B1Setting?>(null) }
+    var valueTarget by remember { mutableStateOf<B1DirectValue?>(null) }
+    val selectedValue=valueTarget
+    if(selectedValue!=null && ui!=null) {
+        DirectValuePage(ui,selectedValue) { valueTarget=null }
+        return
+    }
     var directAction by remember { mutableStateOf<B1DirectAction?>(null) }
     val pendingAction = directAction
     if (pendingAction != null && ui != null) {
@@ -126,6 +133,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             } else {
                 val mapped = if (model != null && ui != null) B1Setting.values().singleOrNull { it.matchesDescriptor(row.descriptorRva, row.kind) } else null
                 val direct = B1DirectAction.forDescriptor(row.descriptorRva, row.header, row.labelRva)
+                val directValue = B1DirectValue.forDescriptor(row.descriptorRva,row.header,row.labelRva)
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
@@ -139,6 +147,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     }, color = Muted, fontSize = 12.sp)
                     if (mapped != null) GhostButton("Open live control", { selectedSetting = mapped })
                     else if (direct != null && ui != null) GhostButton("Execute directly", { directAction = direct })
+                    else if (directValue != null && ui != null) GhostButton("Open direct setting", { valueTarget=directValue })
                     else if (route != null && ui != null) Text("Direct adapter not mapped yet", color = Muted, fontSize = 11.sp)
                     else if (row.kind in 0..4) Text("Direct execution not mapped yet", color = Muted, fontSize = 11.sp)
                 }
