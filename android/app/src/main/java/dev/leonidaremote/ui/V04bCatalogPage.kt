@@ -131,7 +131,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         38,39 -> StudioPage.VEHICLES
                         47,48 -> StudioPage.WEAPONS
                         20,22,23,24,25,26,27,62 -> StudioPage.OUTFITS
-                        64,65,70,71 -> StudioPage.ANIMATION
+                        35 -> StudioPage.EFFECTS
+                        70,71 -> StudioPage.ANIMATION
                         else -> null
                     }
                     if(destination!=null && onOpenStudio!=null) onOpenStudio(destination)
