@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.leonidaremote.research.ModelLibraries
+import dev.leonidaremote.AppUi
+import dev.leonidaremote.research.B1StudioTarget
 import dev.leonidaremote.research.importModelLibraries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -26,15 +28,21 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, onBack: () -> Unit) {
+internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, onBack: () -> Unit) {
     var data by remember(file) { mutableStateOf<ModelLibraries?>(null) }
     var note by remember(file) { mutableStateOf(if (file == null) "Install the release ZIP first." else "Loading saved resources…") }
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selected by remember { mutableStateOf<B1StudioTarget?>(null) }
+    val target = selected
+    if (target != null && ui != null) {
+        OriginalMenuPadPage(ui, studioTarget = target) { selected = null }
+        return
+    }
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
-            note = "Browse only. Live spawning is not available."
+            note = if (vehicle) "Select a named vehicle to use the original menu controller. Experimental." else "Browse character models. Direct model selection is not yet available."
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
@@ -62,7 +70,10 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                         { expanded = if (group.name in expanded) expanded - group.name else expanded + group.name })
                 }
                 if (group.name in expanded || query.isNotBlank()) {
-                    items(names) { Text(it, color = Color.White, fontWeight = FontWeight.Medium) }
+                    items(group.targets.filter { it.name in names }) { entry ->
+                        if (ui != null) GhostButton(entry.name, { selected = entry })
+                        else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
+                    }
                     if (group.count > group.names.size) item {
                         Text("${group.count - group.names.size} names require in-game resolution.", color = Muted, fontSize = 12.sp)
                     }
