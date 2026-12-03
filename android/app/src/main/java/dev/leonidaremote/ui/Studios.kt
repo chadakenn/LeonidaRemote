@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal enum class StudioPage { NONE, CHARACTER, VEHICLES, ANIMATION, WEAPONS, MENU, OUTFITS, EFFECTS, OBJECTS }
+internal enum class StudioPage { NONE, CHARACTER, VEHICLES, ANIMATION, WEAPONS, MENU, OUTFITS, EFFECTS, OBJECTS, GUARD_MODELS, GUARD_WEAPONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -275,6 +275,7 @@ internal fun WeaponsStudioPage(
     libraries: DisplayLibraries?,
     onImported: (DisplayLibraries) -> Unit,
     ui: dev.leonidaremote.AppUi? = null,
+    guard:Boolean=false,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -286,7 +287,7 @@ internal fun WeaponsStudioPage(
     var selected by remember { mutableStateOf<dev.leonidaremote.research.B1StudioTarget?>(null) }
     val target = selected
     if (target != null && ui != null) {
-        DirectCommandPage(ui, studio = target) { selected = null }
+        DirectCommandPage(ui, studio = target, guard=guard) { selected = null }
         return
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -325,10 +326,10 @@ internal fun WeaponsStudioPage(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            PageHeading(Icons.Outlined.Star, "Weapons Studio")
+            PageHeading(Icons.Outlined.Star, if(guard) "Bodyguard Weapons" else "Weapons Studio")
             GhostButton("Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("Choose an original weapon to give directly. Experimental; no PBS required.", color = Warn, fontSize = 12.sp)
+            Text(if(guard) "Give the selected original weapon to existing guards." else "Choose an original weapon to give directly. Experimental; no PBS required.", color = Warn, fontSize = 12.sp)
             if (weapons == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
