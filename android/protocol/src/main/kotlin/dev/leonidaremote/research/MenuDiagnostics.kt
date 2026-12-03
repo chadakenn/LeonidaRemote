@@ -1310,6 +1310,8 @@ class MenuDiagnostics(
         val (identity,ranges)=directSession(allowed)
         if(identity!=expected.identity || readDirectValue(identity,ranges,spec)!=expected.value)
             throw DiagnosticException("Original setting changed; refresh")
+        val trigger=spec.trigger
+        if(trigger!=null && directWord(identity,ranges,0x9cd54)!=0) throw DiagnosticException("Previous original action still pending")
         val address=LeonidaBuild.imageBase+spec.offset.toULong()
         if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
             throw DiagnosticException("Original setting is not writable")
@@ -1320,7 +1322,8 @@ class MenuDiagnostics(
         directGuard(identity,ranges,allowed)
         val observed=readDirectValue(identity,ranges,spec)
         if(observed!=value) throw DiagnosticException("Write not confirmed; refresh before retrying")
-        return B1DirectValueSnapshot(identity,spec,observed)
+        val receipt=trigger?.let { directPublish(identity,ranges,0x9cd54,it,0,spec.label,allowed) }
+        return B1DirectValueSnapshot(identity,spec,observed,receipt)
     }
 
     fun readinessSample(): HookSample {
