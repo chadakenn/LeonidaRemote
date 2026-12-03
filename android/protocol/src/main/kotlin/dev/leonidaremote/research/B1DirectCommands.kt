@@ -242,6 +242,7 @@ internal fun sendB1DirectWord(pipe: BytePipe, identity: ForegroundIdentity, offs
     require(identity.pid > 0 && identity.title == LeonidaBuild.TITLE && identity.appVersion == LeonidaBuild.APP_VERSION)
     val valid = B1DirectAction.values().any { it.mailbox == offset && it.value == value } ||
         when(offset) {
+            0x9cd54 -> B1DirectValue.all.any { it.trigger==value }
             0xc9cd8 -> value in 16..82 || value in 0x1000..0x10ff
             0x9c0f0 -> value in 0..326
             0xc7450 -> value in 1..111
