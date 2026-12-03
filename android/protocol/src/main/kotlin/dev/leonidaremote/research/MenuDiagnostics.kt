@@ -970,6 +970,142 @@ class MenuDiagnostics(
             if(weapon) target.ordinal+1 else target.ordinal,if(weapon) 0 else -1,target.name,allowed)
     }
 
+
+    /** The wardrobe consumer resolves the original catalog hash against the current actor.
+     * It refuses invalid items itself; a consumed request is not an applied garment. */
+    fun executeB1DirectWardrobe(entry: B1WardrobeEntry,allowed: () -> Boolean): B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        val garment=entry.kind==B1WardrobeKind.GARMENT
+        verifyDirectWindow(identity,ranges,if(garment)
+            CodeWindow(0x1c961,120,"77695da1d71b2fb25402fea01c3b261e64acad86926c39488ac02bc1bbd923e3")
+            else CodeWindow(0x1c7ad,43,"96a2794e917be3df0b2a4573a97886ea8ea17a2a3c471efda164d9decdeb5c03"),5)
+        verifyDirectWindow(identity,ranges,if(garment)
+            CodeWindow(0x547c3,55,"c17425ce29bf3498aea50658cff19b28888531f74d8107502d57c37806679458")
+            else CodeWindow(0x54757,56,"a4976c4f2b57b948e396b19a1dbe738a1f3117ef5751976be16d073ab83aef83"),5)
+        val offset=if(garment) 0x9f1b8 else 0x9f178
+        val address=LeonidaBuild.imageBase+offset.toULong()
+        if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+            throw DiagnosticException("Wardrobe request is not writable")
+        fun idle()=listOf(0x9f178,0x9f1b8,0x9f1bc,0x9f1c0,0x9f190,0x9f0f0,0x9f0c0,0x9f148)
+            .all { directWord(identity,ranges,it)==0 }
+        directGuard(identity,ranges,allowed)
+        if(!idle()) throw DiagnosticException("Wait for the original wardrobe/model operation to finish")
+        directGuard(identity,ranges,allowed)
+        if(!idle()) throw DiagnosticException("Wardrobe state changed")
+        sendB1Wardrobe(pipe,identity,entry,allowed)
+        repeat(40) {
+            Thread.sleep(120)
+            if(!allowed() || foreground()!=identity) return B1DirectReceipt(entry.label,B1DirectOutcome.UNCONFIRMED)
+            val current=directWord(identity,ranges,offset)
+            if(current==0) return B1DirectReceipt(entry.label,B1DirectOutcome.CONSUMED)
+            if(current!=entry.hash) return B1DirectReceipt(entry.label,B1DirectOutcome.UNCONFIRMED)
+        }
+        return B1DirectReceipt(entry.label,B1DirectOutcome.UNCONFIRMED)
+    }
+
+    private fun verifyDictionaryDispatch(identity: ForegroundIdentity,ranges: List<MapRange>) {
+        for(window in listOf(
+            CodeWindow(0x3285b,70,"02f177768ee74c97608a25438929784692ff0ad4fe220ae18d707952d3ff2e47"),
+            CodeWindow(0x18ae6,418,"9013c6c29952ad47b35a892a0f9e7d208f79b4b13e4b610d4c6d856825b2d6f8"),
+            CodeWindow(0x185cc,156,"e784a47927564a991873e71c400cc93302115eba8425da373dba2972a1babfb5"),
+            CodeWindow(0x197a0,146,"154d1d858331fa35c4e6d092e22092141ad74d10320074bf7d7bcbbe787ecb77")
+        )) verifyDirectWindow(identity,ranges,window,5)
+    }
+    private fun directClipList(identity: ForegroundIdentity,ranges: List<MapRange>,dictionary: Int): B1DirectClipList {
+        fun field(offset: Int)=directWord(identity,ranges,offset)
+        if(field(0x9c268)!=dictionary || field(0x9c27c)!=2)
+            throw DiagnosticException("Original dictionary is not ready")
+        val count=field(0x9c26c)
+        require(count in 0..256)
+        if(count==0) return B1DirectClipList(identity,dictionary,emptyList())
+        val hashes=ByteBuffer.wrap(b1SettingBytes(identity,ranges,0x9c2a0,count*4,1)).order(ByteOrder.LITTLE_ENDIAN)
+        val names=b1SettingBytes(identity,ranges,0xc9e20,count*32,1)
+        val clips=(0 until count).map { i ->
+            val hash=hashes.int
+            val raw=names.copyOfRange(i*32,(i+1)*32)
+            val length=raw.indexOf(0).let { if(it<0) 32 else it }
+            val label=String(raw,0,length,Charsets.UTF_8).takeIf {
+                it.isNotBlank() && it.none { c -> c.isISOControl() || c=='\uFFFD' }
+            } ?: "Clip 0x%08X".format(hash)
+            B1DirectClip(i,hash,label)
+        }
+        if(foreground()!=identity || field(0x9c268)!=dictionary || field(0x9c27c)!=2 || field(0x9c26c)!=count)
+            throw DiagnosticException("Dictionary changed while reading clips")
+        return B1DirectClipList(identity,dictionary,clips)
+    }
+
+    /** Closed-overlay dictionary load: temporarily select the original script's enumeration gate.
+     * No rendered menu, cursor movement, input pulses, executable patch or injected call.
+     * The page selector is returned to root in finally if the original session still owns it. */
+    fun loadB1DirectDictionary(route: List<B1AnimationNode>,allowed: () -> Boolean): B1DirectClipList {
+        require(validB1AnimationRoute(route) && route.last().first!=0)
+        val dictionary=route.last().first
+        val (identity,ranges)=directSession(allowed)
+        verifyDictionaryDispatch(identity,ranges)
+        fun field(offset: Int)=directWord(identity,ranges,offset)
+        if(field(0x9c268)==dictionary && field(0x9c27c)==2)
+            return directClipList(identity,ranges,dictionary)
+        if(field(0x9f004)!=0 || field(0x9c27c)==1 || field(0x9c168)!=0 || field(0xc9cd8)!=0)
+            throw DiagnosticException("Original animation browser is busy or not at its closed root")
+        fun writable(f: B1DictionaryField) {
+            val address=LeonidaBuild.imageBase+f.offset.toULong()
+            if(ranges.none { it.start<=address && address+4uL<=it.end && it.prot and 3==3 })
+                throw DiagnosticException("Original dictionary field not writable")
+        }
+        B1DictionaryField.values().forEach { writable(it) }
+        fun put(f: B1DictionaryField,v: Int) {
+            directGuard(identity,ranges,allowed)
+            sendB1DictionaryField(pipe,identity,f,v,allowed)
+            if(field(f.offset)!=v) throw DiagnosticException("Dictionary request state changed")
+        }
+        // Stage all request fields before enabling the original script's page gate.
+        put(B1DictionaryField.HASH,dictionary)
+        put(B1DictionaryField.COUNT,0)
+        put(B1DictionaryField.NAME_PROGRESS,0)
+        put(B1DictionaryField.NAME_BATCH,0)
+        put(B1DictionaryField.TICKS,0)
+        put(B1DictionaryField.STATE,1)
+        if(field(0x9f004)!=0) throw DiagnosticException("Original page changed before dictionary load")
+        var attemptedLease=false
+        try {
+            attemptedLease=true
+            put(B1DictionaryField.HIDDEN_PAGE,71)
+            repeat(90) {
+                Thread.sleep(120)
+                directGuard(identity,ranges,allowed)
+                if(field(0x9f004)!=71 || field(0x9c268)!=dictionary)
+                    throw DiagnosticException("Original dictionary session changed")
+                when(field(0x9c27c)) {
+                    2 -> {
+                        val count=field(0x9c26c)
+                        if(count==0 || field(0x9c270)>=count || it>=70)
+                            return directClipList(identity,ranges,dictionary)
+                    }
+                    -1,-2 -> throw DiagnosticException("Original game could not load this dictionary")
+                }
+            }
+            throw DiagnosticException("Dictionary did not finish loading")
+        } finally {
+            // Only release a selector we still own, even if UI authorization was withdrawn.
+            if(attemptedLease && foreground()==identity && field(0x9efb4)==0 && field(0x9f004)==71) {
+                val cleanupAllowed={ foreground()==identity && field(0x9efb4)==0 && field(0x9f004)==71 }
+                sendB1DictionaryField(pipe,identity,B1DictionaryField.HIDDEN_PAGE,0,cleanupAllowed)
+                if(field(0x9f004)!=0) throw DiagnosticException("Dictionary page cleanup not confirmed")
+            }
+        }
+    }
+
+    fun executeB1DirectClip(expected: B1DirectClipList,clip: B1DirectClip,allowed: () -> Boolean): B1DirectReceipt {
+        val (identity,ranges)=directSession(allowed)
+        verifyDictionaryDispatch(identity,ranges)
+        require(expected.identity==identity && clip in expected.clips && clip.index in 0..255)
+        val current=directClipList(identity,ranges,expected.dictionary)
+        if(current.clips.getOrNull(clip.index)?.hash!=clip.hash ||
+            current.clips.map { it.hash }!=expected.clips.map { it.hash })
+            throw DiagnosticException("Original dictionary changed; reload it before playing")
+        return directPublish(identity,ranges,0xc9cd8,0x1000+clip.index,0,clip.label,allowed)
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
