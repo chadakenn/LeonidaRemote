@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.Locale
 
-data class AnimationEntry(val id: Int, val category: String, val path: String, val label: String) {
+data class AnimationEntry(val id: Int, val category: String, val path: String, val label: String, val route: List<B1AnimationNode> = emptyList()) {
     val truncated: Boolean get() = label.endsWith("~")
 }
 data class AnimationPage(val rows: List<AnimationEntry>, val total: Int)
@@ -61,18 +61,19 @@ class AnimationLibrary private constructor(val fingerprint: String, private val 
                 while (len < 24 && b.get(at+len).toInt() != 0) len++
                 return String(data, start+at, len, Charsets.UTF_8).also { require(it.isNotEmpty()) }
             }
-            fun walk(i: Int, category: String, parent: String, depth: Int) {
+            fun walk(i: Int, category: String, parent: String, depth: Int, route: List<B1AnimationNode>) {
                 require(i in 0 until n && !visited[i] && depth < 64)
                 visited[i] = true
                 val name = label(i); val path = if (parent.isEmpty()) name else "$parent / $name"
                 val x = b.getInt(off+i*32); val count = b.getInt(off+i*32+4)
-                if (count == 0) entries.add(AnimationEntry(i, category, path, name))
+                val next = route + B1AnimationNode(i, x, count, name)
+                if (count == 0) entries.add(AnimationEntry(i, category, path, name, next))
                 else {
                     require(x > i && x < n && count in 1..(n-x))
-                    for (child in x until x+count) walk(child, category, path, depth+1)
+                    for (child in x until x+count) walk(child, category, path, depth+1, next)
                 }
             }
-            for (root in 0 until 14) walk(root, label(root), "", 0)
+            for (root in 0 until 14) walk(root, label(root), "", 0, emptyList())
             require(visited.all { it } && entries.size == 70119)
             return AnimationLibrary(hash, entries)
         }
