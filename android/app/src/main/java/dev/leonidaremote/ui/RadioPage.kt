@@ -1,6 +1,16 @@
 package dev.leonidaremote.ui
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import dev.leonidaremote.RadioCaptureService
+import dev.leonidaremote.ManagerLan
 import android.content.Intent
 import android.net.Uri
 import android.net.nsd.NsdManager
@@ -33,6 +43,39 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
     var local by remember { mutableStateOf(false) }
     if (local) { LocalRadioPage(ui) { local = false }; return }
     val context = LocalContext.current
+    val capture by RadioCaptureService.status.collectAsState()
+    val latestUi by rememberUpdatedState(ui)
+    var pendingHost by remember { mutableStateOf<String?>(null) }
+    var captureMessage by remember { mutableStateOf("") }
+    val projectionPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val host = pendingHost
+        pendingHost = null
+        val data = result.data
+        if (result.resultCode != Activity.RESULT_OK || data == null) captureMessage = "Playback sharing was not approved."
+        else if (host == null || !latestUi.hostConfirmed || latestUi.host != host || !ManagerLan.onSubnet(context, host))
+            captureMessage = "Confirmed PS5 connection changed."
+        else runCatching { RadioCaptureService.start(context, host, result.resultCode, data) }
+            .onFailure { captureMessage = it.message ?: "Unable to start playback sharing." }
+    }
+    fun requestProjection() {
+        if (Build.VERSION.SDK_INT < 29) { pendingHost = null; captureMessage = "Requires Android 10 or newer."; return }
+        val manager = context.getSystemService(MediaProjectionManager::class.java)
+        if (manager == null) { pendingHost = null; captureMessage = "Playback sharing is unavailable."; return }
+        runCatching { projectionPicker.launch(manager.createScreenCaptureIntent()) }.onFailure {
+            pendingHost = null
+            captureMessage = it.message ?: "Could not open Android sharing consent."
+        }
+    }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) requestProjection() else { pendingHost = null; captureMessage = "Android audio permission was declined." }
+    }
+    val startCapture: () -> Unit = {
+        captureMessage = ""
+        pendingHost = ui.host
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            requestProjection()
+        else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
     var scan by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf(emptySet<String>()) }
@@ -110,13 +153,23 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.MusicNote, "Radio")
         GhostButton("Back to mods", onBack)
-        NeonButton("Play local music on PS5", { local = true }, Modifier.fillMaxWidth())
+        NeonButton("Play local music on PS5", { local = true }, Modifier.fillMaxWidth(), enabled = !capture.active && pendingHost == null)
+        Section("Stream Android playback · Experimental") {
+            Text("Share permitted media audio to the original LeonidaVI station, then switch to your music app. Android asks for sharing consent; no screen frames, microphone audio or saved recording are used.", color = Muted, fontSize = 12.sp)
+            NeonButton(if (capture.active) "Stop streaming" else "Stream phone audio", {
+                if (capture.active) runCatching { RadioCaptureService.stop(context) }.onFailure { captureMessage = it.message ?: "Could not stop sharing." }
+                else startCapture()
+            }, Modifier.fillMaxWidth(), enabled = capture.active || (Build.VERSION.SDK_INT >= 29 && ui.hostConfirmed && pendingHost == null))
+            Text(capture.message, color = if (capture.active) Cyan else Muted)
+            if (captureMessage.isNotBlank()) Text(captureMessage, color = Warn)
+            Text("Some music apps block capture; their audio may be silent. Stop sharing here or from the Android notification.", color = Muted, fontSize = 12.sp)
+        }
         Section("Android music · experimental") {
             Text("On PS5: Radio Menu > Custom station on the wheel. Select the AirPlay station in the car.", color = Muted)
             Text(message, color = if (found.isEmpty()) Muted else Cyan)
             NeonButton(if (searching) "Searching…" else "Find LeonidaVI", { scan++ },
                 enabled = !searching, modifier = Modifier.fillMaxWidth())
-            Text("Receiver discovery does not prove audio compatibility. Play local files in LeonidaRemote, or use a separate Android sender for permitted playback capture.", color = Muted, fontSize = 12.sp)
+            Text("Receiver discovery does not prove audio compatibility. Use the built-in local player, Android playback sharing, or an external sender as a fallback.", color = Muted, fontSize = 12.sp)
             NeonButton("Open Lampan / get sender", {
                 val opened = runCatching {
                     val launch = context.packageManager.getLaunchIntentForPackage("com.egron.lampan")
@@ -124,10 +177,10 @@ internal fun RadioPage(ui: dev.leonidaremote.AppUi, onBack: () -> Unit) {
                 }.getOrDefault(false)
                 if (!opened && !openExternal(context, "https://f-droid.org/packages/com.egron.lampan/"))
                     senderMessage = "Open F-Droid and search for Lampan."
-            }, Modifier.fillMaxWidth())
+            }, Modifier.fillMaxWidth(), enabled = !capture.active)
             GhostButton("AirMusic alternative", {
                 if (!openExternal(context, "https://www.airmusic.app/")) senderMessage = "Visit airmusic.app in your browser."
-            })
+            }, enabled = !capture.active)
             if (senderMessage.isNotEmpty()) Text(senderMessage, color = Warn)
             Text("Choose LeonidaVI in the sender, authorize Android audio capture if prompted, and play permitted audio. Some music apps prohibit capture.", color = Muted, fontSize = 12.sp)
         }
