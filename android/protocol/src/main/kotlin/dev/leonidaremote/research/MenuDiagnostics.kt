@@ -1519,6 +1519,79 @@ class MenuDiagnostics(
             verifyArgument={listOf(0xb9e34,0xba1f4,0xba1f8).all { directWord(identity,ranges,it)==0 }})
     }
 
+    /** Initialize the original editor before changing one bounded axis. Never write entity pointers. */
+    fun executeB1EntityNudge(target:B1EntitySlot,axis:B1EntityNudge,allowed:()->Boolean):B1DirectReceipt {
+        require(axis.supports(target.kind) && target.matches(target.record))
+        val (identity,ranges)=directSession(allowed)
+        require(identity==target.identity)
+        verifyB1EntityTables(identity,ranges)
+        for(window in listOf(
+            CodeWindow(0x3f33,306,"1c2ea276fbd7cb576c9292936d3d3a9e80c748f831486b75fd7bcc49a4a48755"),
+            CodeWindow(0x4065,156,"d443e0b1663764dcf97f378fbf0d36c1ab79a675bf167a6bcd7e1652a8038d6e"),
+            CodeWindow(0x4311,382,"3649489e8dcbf403a3b87e4e58efae83ddb82a79f26688b84a5cb6c2425f9d82"),
+            CodeWindow(0x62cd,213,"193562c5d35cf1f65ed6d5deaab93c099c7259cf6b93b7f08bb5a0b8f6f98439"),
+            CodeWindow(0x69b3,252,"49bd908ac944cce2eae90e11ede6c12554c334e45c25abd4c828c2e8499f57e8")
+        )) verifyDirectWindow(identity,ranges,window,5)
+        fun word(offset:Int)=directWord(identity,ranges,offset)
+        fun sameRecord()=target.matches(b1SettingBytes(identity,ranges,target.kind.base+target.index*target.kind.stride,16,1))
+        fun idle()=listOf(0xb9e30,0xb9e34,0xba1f4,0xba1f8,0xbe220,0xbe214).all {word(it)==0} &&
+            word(0x9c6b0)==100 && word(0x9c138)==100 && word(0x9f004)==0 && sameRecord()
+        fun selected()=word(0xba1a0)==target.kind.code && word(0xba1a4)==target.index
+        for(offset in listOf(0xba1a0,0xba1a4,0xbe1b0,axis.field)) {
+            val address=LeonidaBuild.imageBase+offset.toULong()
+            if(ranges.none {it.start<=address && address+4uL<=it.end && it.prot and 3==3})
+                throw DiagnosticException("Original editor field is not writable")
+        }
+        directGuard(identity,ranges,allowed)
+        if(!idle() || word(0xbe1b0)!=0) throw DiagnosticException("Original entity editor is busy")
+        // Refuse to displace a different selected entity. Initialize the same slot or an empty editor only.
+        if(word(0xba1a0)!=0 && !selected()) throw DiagnosticException("Original editor has another entity selected")
+        var leased=false
+        try {
+            if(selected()) sendB1EntityEditorControl(pipe,identity,target,false,allowed)
+            if(word(0xba1a0)!=0) throw DiagnosticException("Could not release previous selection")
+            sendB1EntitySelection(pipe,identity,target,false,allowed)
+            directGuard(identity,ranges,allowed)
+            if(!idle() || word(0xba1a0)!=0 || word(0xba1a4)!=target.index || word(0xbe1b0)!=0)
+                throw DiagnosticException("Entity initialization state changed")
+            sendB1EntityEditorControl(pipe,identity,target,true,allowed)
+            leased=true
+            sendB1EntitySelection(pipe,identity,target,true,allowed)
+            var initialized=false
+            repeat(25) {
+                if(!initialized) {
+                    Thread.sleep(120)
+                    directGuard(identity,ranges,allowed)
+                    if(!idle() || !selected()) throw DiagnosticException("Entity selection changed")
+                    initialized=word(0xbe1b0)==0
+                }
+            }
+            if(!initialized) throw DiagnosticException("Original editor initialization not confirmed")
+            val current=word(axis.field)
+            if(word(axis.shadow)!=current || !idle() || !selected()) throw DiagnosticException("Original transform is not settled")
+            val next=axis.next(current)
+            directGuard(identity,ranges,allowed)
+            if(!idle() || !selected() || word(axis.field)!=current || word(axis.shadow)!=current)
+                throw DiagnosticException("Original transform changed before edit")
+            sendB1EntityNudge(pipe,identity,target,axis,current,allowed)
+            repeat(25) {
+                Thread.sleep(120)
+                if(!allowed() || foreground()!=identity) return B1DirectReceipt(axis.label,B1DirectOutcome.UNCONFIRMED)
+                directGuard(identity,ranges,allowed)
+                if(!idle() || !selected() || word(axis.field)!=next)
+                    return B1DirectReceipt(axis.label,B1DirectOutcome.UNCONFIRMED)
+                if(word(axis.shadow)==next) return B1DirectReceipt(axis.label,B1DirectOutcome.CONSUMED)
+            }
+            return B1DirectReceipt(axis.label,B1DirectOutcome.UNCONFIRMED)
+        } finally {
+            // Release only a selection we still own. Never resume an interrupted transform.
+            if(leased && allowed() && foreground()==identity && word(0x9efb4)==0 &&
+                selected() && word(0xbe1b0)==0) {
+                sendB1EntityEditorControl(pipe,identity,target,false,allowed)
+            }
+        }
+    }
+
     fun readinessSample(): HookSample {
         version()
         val ident = foreground()
