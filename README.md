@@ -42,10 +42,10 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | v0.4b1 menu fingerprint | Observed on a real PS5 |
 | ZIP extraction and local ELF import | Passed on Android #79 |
 | Weapons Studio | 111 original selections with verified controller navigation; hardware test pending |
-| Animation Studio | 70,119 entries; passed on Android #79 |
+| Animation Studio | 70,119 dictionary entries; runtime clip list and original controller playback implemented, hardware test pending |
 | All menus | Recovered 55 indexed static pages, 751 rows, submenu links; new UI untested on phone |
 | Character Studio | 1,664 models across 17 categories; experimental verified controller navigation |
-| Vehicle Studio | 327 records across 24 classes; 41 named vehicles selectable via experimental controller navigation |
+| Vehicle Studio | All 327 records selectable across 24 classes; 286 use exact model hashes until the original runtime name cache resolves them |
 | Recent animations and persistent package | Implemented; restart/history testing pending |
 | Stored payload transfer / ZIP install to PS5 | Hardware test pending |
 | Embedded PLDManager, FTP settings / language | Experimental; hardware test pending |
@@ -53,11 +53,12 @@ Keep Leonida out of boot autoload. Only launch after the game is ready. Use your
 | God Mode | Manual read-only roundtrip and phone ON/OFF state readbacks observed on real PS5; gameplay effect not separately confirmed |
 | 44 additional live settings | Build #103 passed; new gameplay effects need hardware verification |
 | Radio | Local audio decoder, native RAOP sender, consent-based Android playback capture and external sender handoff; receiver test pending |
-| Static one-shot actions | 227 eligible routes, experimental PBS navigation with verified cursor and explicit activation; hardware test pending |
+| Static menu controls | 524 eligible routes across 52 pages (actions, toggles, sliders, choices); original controller navigation; hardware test pending |
+| Outfit Studio | Original garment categories, items, ready outfits, worn variants and model-specific body adjustments; hardware test pending |
 | Original menu controller | Native D-pad and face buttons via separately running PBS; compatibility test pending |
 | Beta support | User-reviewed GitHub issue drafts |
 
-Weapon, named-vehicle and character model selection now navigate the original menu via PBS and ps5debug with pinned category and row checks; hardware validation remains outstanding. Dynamic outfit and individual animation selection, plus unnamed vehicle resolution, are not yet implemented. Static submenu links now follow the indexed original menu table; dynamic runtime pages are not reconstructed. Most vehicle names need runtime resolution. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
+Weapon, vehicle, character, outfit, animation and static menu controls use the original menu via a separately running compatible PBS controller and ps5debug. The app validates the menu identity and cursor before navigation and activation. Unresolved vehicle and clothing labels use their original identifiers; runtime labels depend on the game's available data. These integrations are experimental until gameplay is verified on compatible hardware. Other unsupported dynamic pages are accessible with the original controller, not reconstructed as independent native calls. Google Cast is not implemented; the Android sender uses the original AirPlay-compatible radio receiver. The ZIP installer never launches payloads or changes the original config/crash guard. The app does not include third-party ELF files, game dumps or game assets.
 
 ## Documentation
 
