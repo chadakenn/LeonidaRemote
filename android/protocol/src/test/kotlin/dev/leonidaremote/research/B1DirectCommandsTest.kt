@@ -42,7 +42,7 @@ class B1DirectCommandsTest {
             sendB1DirectWord(ScriptedPipe(statuses()),identity,0xc9cd8,value) { true }
     }
     @Test fun everyStaticActionUsesTypedWord() {
-        assertEquals(196,B1DirectAction.values().size)
+        assertEquals(204,B1DirectAction.values().size)
         for(action in B1DirectAction.values())
             sendB1DirectWord(ScriptedPipe(statuses()),identity,action.mailbox,action.value) { true }
     }
