@@ -404,9 +404,9 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     var radio by remember { mutableStateOf(false) }
     var betaSupport by remember { mutableStateOf(false) }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
-    androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
+    androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file, ui.busy) {
         val file = ui.phoneLeonida?.file
-        if (file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)) {
+        if (!ui.busy && file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)) {
             try {
                 libraries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) }
@@ -429,7 +429,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     if (studio != StudioPage.NONE) {
         val needsResources = studio != StudioPage.ENTITIES
         val needsDisplayLibrary = studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)
-        if (needsResources && ui.phoneLeonida == null || needsDisplayLibrary && libraries == null) {
+        if ((needsResources && ui.phoneLeonida == null) || (needsDisplayLibrary && libraries == null)) {
             androidx.activity.compose.BackHandler { if (!ui.busy) studio = StudioPage.NONE }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
