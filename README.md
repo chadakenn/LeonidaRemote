@@ -8,6 +8,18 @@ An independent companion app for the original Leonida menu on a compatible PS5. 
 
 [Download APK](https://github.com/chadakenn/LeonidaRemote/releases) · [Setup guide](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
+## Screenshots
+
+Actual Android app screens from v0.3.0. Tap any screenshot for a full-size view.
+
+| Mods | Live controls | Vehicles | Characters |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/mods.jpg"><img src="screenshots/mods.jpg" width="200" alt="Mods home screen"></a> | <a href="screenshots/live-controls.jpg"><img src="screenshots/live-controls.jpg" width="200" alt="Live control categories"></a> | <a href="screenshots/vehicles.jpg"><img src="screenshots/vehicles.jpg" width="200" alt="Searchable vehicle catalog"></a> | <a href="screenshots/characters.jpg"><img src="screenshots/characters.jpg" width="200" alt="Character and animal spawner"></a> |
+
+| Garments | Ready outfits | Setup | Studio resources |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/garments.jpg"><img src="screenshots/garments.jpg" width="200" alt="Wardrobe garment catalog"></a> | <a href="screenshots/outfits.jpg"><img src="screenshots/outfits.jpg" width="200" alt="Ready outfit catalog"></a> | <a href="screenshots/setup.jpg"><img src="screenshots/setup.jpg" width="200" alt="PS5 connection setup"></a> | <a href="screenshots/studio-resources.jpg"><img src="screenshots/studio-resources.jpg" width="200" alt="Studio resource import"></a> |
+
 ## Features
 
 | Studio | What you can do |
