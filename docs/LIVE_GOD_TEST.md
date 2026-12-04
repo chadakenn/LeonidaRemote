@@ -7,9 +7,9 @@ The new experimental command is only for the pinned game and menu, offline story
 ## On console
 
 1. Keep the original mod running in story mode, God Mode OFF, and close its menu.
-2. Open Mods > Live God Mode. Confirm offline story mode and tap Read current state. Expect OFF (0/0).
-3. Tap Turn ON. Expect ON (1/1). Check the original menu on the TV and verify the effect safely in-game.
-4. Close the original menu, tap Turn OFF. Expect OFF (0/0). Confirm on the TV. Do not use the original menu concurrently with a phone command.
+2. Open Mods > Live controls > Player. God Mode reads automatically; expect Off (0/0).
+3. Enable the God Mode switch. Expect ON (1/1). Check the original menu on the TV and verify the effect safely in-game.
+4. Close the original menu, disable the God Mode switch. Expect OFF (0/0). Confirm on the TV. Do not use the original menu concurrently with a phone command.
 5. If any step fails, do not repeatedly send commands. Check the original menu, restore OFF manually if needed, and report the screen.
 
 No fresh payload launch, FTP, game restart, or repeated manual roundtrip is required. Readback confirms two mod fields, not actual damage immunity. Phone ON and OFF readbacks were observed on real PS5 in the user's screenshots. Actual damage immunity still needs separate confirmation. See [live settings](LIVE_SETTINGS.md) for the additional experimental controls.

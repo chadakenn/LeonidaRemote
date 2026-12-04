@@ -4,7 +4,7 @@ import android.content.Context
 import dev.leonidaremote.loader.compareVersions
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
+import org.json.JSONArray
 import java.util.concurrent.TimeUnit
 
 data class AppReleaseStatus(
@@ -15,7 +15,7 @@ data class AppReleaseStatus(
 
 internal object AppReleaseChecker {
     const val releasesUrl = "https://github.com/chadakenn/LeonidaRemote/releases"
-    private const val latestUrl = "https://api.github.com/repos/chadakenn/LeonidaRemote/releases/latest"
+    private const val latestUrl = "https://api.github.com/repos/chadakenn/LeonidaRemote/releases?per_page=30"
 
     @Suppress("DEPRECATION")
     fun installedVersion(context: Context): String =
@@ -35,16 +35,25 @@ internal object AppReleaseChecker {
                 if (!response.isSuccessful) return AppReleaseStatus(message = "Could not check releases (HTTP ${response.code}).")
                 val raw = response.peekBody(262145).bytes()
                 if (raw.size > 262144) return AppReleaseStatus(message = "Release response too large.")
-                val json = JSONObject(raw.toString(Charsets.UTF_8))
-                val tag = json.optString("tag_name")
+                val releases = JSONArray(raw.toString(Charsets.UTF_8))
                 val installed = installedVersion(context)
                 val format = Regex("""[vV]?\d+\.\d+\.\d+""")
-                if (!format.matches(tag) || !format.matches(installed) || json.optBoolean("draft") || json.optBoolean("prerelease")) {
-                    return AppReleaseStatus(message = "No comparable stable release version found.")
+                if (!format.matches(installed)) return AppReleaseStatus(message = "Installed version is not comparable.")
+                var tag: String? = null
+                for (index in 0 until releases.length()) {
+                    val release = releases.optJSONObject(index) ?: continue
+                    val candidate = release.optString("tag_name")
+                    if (release.optBoolean("draft") || !format.matches(candidate)) continue
+                    val assets = release.optJSONArray("assets") ?: continue
+                    val hasApk = (0 until assets.length()).any { assets.optJSONObject(it)?.optString("name")?.endsWith(".apk") == true }
+                    if (!hasApk) continue
+                    val previous = tag
+                    if (previous == null || compareVersions(candidate, previous) > 0) tag = candidate
                 }
-                val newer = compareVersions(tag, installed) > 0
+                val latest = tag ?: return AppReleaseStatus(message = "No published Android release found.")
+                val newer = compareVersions(latest, installed) > 0
                 AppReleaseStatus(
-                    message = if (newer) "App update available: $tag (installed $installed)." else "Installed $installed; latest stable release $tag.",
+                    message = if (newer) "App update available: $latest (installed $installed)." else "Installed $installed; latest Android release $latest.",
                     updateAvailable = newer,
                 )
             }
