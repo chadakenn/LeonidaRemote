@@ -392,7 +392,12 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
-    var libraries by remember { mutableStateOf<DisplayLibraries?>(null) }
+    var libraries by remember(ui.phoneLeonida?.file) { mutableStateOf<DisplayLibraries?>(null) }
+    var libraryError by remember(ui.phoneLeonida?.file) { mutableStateOf<String?>(null) }
+    val importResources = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) model.importStudioResources(uri)
+    }
+    val chooseResources: () -> Unit = { importResources.launch(arrayOf("*/*")) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
     var savedSettings by remember { mutableStateOf(false) }
     var liveSettings by remember { mutableStateOf(false) }
@@ -402,9 +407,13 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file) {
         val file = ui.phoneLeonida?.file
         if (file != null && libraries == null && studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)) {
-            libraries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) } }.getOrNull()
-            }
+            try {
+                libraries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    file.inputStream().use { dev.leonidaremote.research.importDisplayLibraries(it) }
+                }
+                libraryError = null
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+              catch (e: Exception) { libraryError = e.message ?: "Resource library could not load" }
         }
     }
     if (radio) { RadioPage(ui) { radio = false }; return }
@@ -418,20 +427,36 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         return
     }
     if (studio != StudioPage.NONE) {
+        val needsResources = studio != StudioPage.ENTITIES
+        val needsDisplayLibrary = studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)
+        if (needsResources && ui.phoneLeonida == null || needsDisplayLibrary && libraries == null) {
+            androidx.activity.compose.BackHandler { if (!ui.busy) studio = StudioPage.NONE }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PageHeading(Icons.Outlined.GridView, "Studio resources")
+                GhostButton("Back to mods", { studio = StudioPage.NONE }, enabled = !ui.busy)
+                if (ui.phoneLeonida == null || libraryError != null) {
+                    Text("Import the original Leonida ZIP or loader ELF once. The file stays on your phone and unlocks every studio. Your running PS5 installation is untouched.", color = Color.White)
+                    Text(libraryError ?: ui.studioResourceMessage, color = Muted)
+                    NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
+                } else Text("Loading shared animation and weapon libraries…", color = Cyan)
+            }
+            return
+        }
         when (studio) {
             StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
             StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
             StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui, onOpenStudio = { studio = it }) { studio = StudioPage.NONE }
-            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, model::openReleaseInstaller, ui = ui) { studio = StudioPage.NONE }
+            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui = ui) { studio = StudioPage.NONE }
+            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, chooseResources, ui = ui) { studio = StudioPage.NONE }
             StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
             StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, model::openReleaseInstaller, ui=ui, guard=true) { studio=StudioPage.NONE }
+            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui=ui, guard=true) { studio=StudioPage.NONE }
             StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { studio=StudioPage.NONE }
             StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { studio=StudioPage.NONE }
             StudioPage.ENTITIES -> DirectEntityPage(ui) { studio=StudioPage.NONE }
-            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,model::openReleaseInstaller,ui=ui,spawnPed=true) { studio=StudioPage.NONE }
+            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,chooseResources,ui=ui,spawnPed=true) { studio=StudioPage.NONE }
             StudioPage.NONE -> Unit
         }
         return
@@ -441,6 +466,10 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         PageHeading(Icons.Outlined.Person, "Mods")
         ConnectionCard(ui) { connect(model, ui) }
         Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
+        if (ui.phoneLeonida == null) Section("Studio resources") {
+            Text(ui.studioResourceMessage, color = Muted)
+            NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF once", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
+        } else Text("Shared studio resources saved on phone", color = Cyan, fontSize = 12.sp)
         LiveGodCard(model, ui)
         NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
