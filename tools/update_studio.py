@@ -35,6 +35,14 @@ FEATURE_KEYWORDS = (
     ("fun.ufo", ("ufo",)),
     ("command.phone_remote", ("phone remote",)),
 )
+# A phrase here means a changelog bullet names a command channel. It never selects an adapter.
+COMMAND_REPLACEMENT_PHRASES = ("websocket", "http server", "command api", "command server", "web remote", "tcp server")
+TRANSPORT_PHRASES = (
+    ("transport.ftp_file_drop", ("ftp", "port 2121")),
+    ("transport.airplay_audio", ("airplay",)),
+    ("transport.local_settings", ("config.json",)),
+)
+DOC_NAMES = {"config.md", "translating.md", "changelog.txt", "language.json"}
 
 
 def sha256(data: bytes) -> str:
@@ -68,6 +76,45 @@ def _feature_counts(texts) -> dict[str, int]:
         if hits:
             counts[feature] = hits
     return counts
+
+
+def _mentions(text: str, needle: str) -> int:
+    return len(re.findall(r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])", text.lower()))
+
+
+def _command_interface(bullets: list[tuple[str, str]], changelog: str) -> dict:
+    """Classify documented channels. FTP and AirPlay are not gameplay command replacements."""
+    phone_sections = sorted({section or "UNSECTIONED" for section, text in bullets if _mentions(text, "phone remote")})
+    replacement_sections = sorted({
+        section or "UNSECTIONED" for section, text in bullets
+        if (section or "").upper() in {"ADDED", "CHANGED", "NEW", "CHANGES"}
+        and any(_mentions(text, phrase) for phrase in COMMAND_REPLACEMENT_PHRASES)
+    })
+    transports = {}
+    for identity, needles in TRANSPORT_PHRASES:
+        hits = sum(_mentions(changelog, needle) for needle in needles)
+        if hits:
+            transports[identity] = hits
+    return dict(phone_remote_sections=phone_sections, replacement_documented=bool(replacement_sections),
+                replacement_sections=replacement_sections, transport_counts=transports)
+
+
+def _doc_status(before: dict, after: dict) -> list[dict]:
+    def rows(report):
+        found = {}
+        for member in report.get("members", []):
+            name = member["path"].rsplit("/", 1)[-1].lower()
+            if name in DOC_NAMES:
+                found[name] = member["sha256"]
+        return found
+
+    old, new = rows(before), rows(after)
+    result = []
+    for name in sorted(old.keys() | new.keys()):
+        left, right = old.get(name), new.get(name)
+        status = "added" if left is None else "removed" if right is None else "unchanged" if left == right else "changed"
+        result.append(dict(name=name, status=status))
+    return result
 
 
 def _integers(text: str) -> set[int]:
@@ -418,8 +465,15 @@ def _language_delta(before, after) -> dict:
         return dict(available=False)
     old, new = set(before), set(after)
     changed = sum(before[key] != after[key] for key in old & new)
+
+    def term_counts(term):
+        hits_old = {key for key in old if _mentions(key, term)}
+        hits_new = {key for key in new if _mentions(key, term)}
+        return dict(added=len(hits_new - hits_old), removed=len(hits_old - hits_new), shared=len(hits_old & hits_new))
+
     return dict(available=True, added_keys=len(new - old), removed_keys=len(old - new), changed_values=changed,
-                added_feature_counts=_feature_counts(new - old), removed_feature_counts=_feature_counts(old - new))
+                added_feature_counts=_feature_counts(new - old), removed_feature_counts=_feature_counts(old - new),
+                interface_key_counts={term: term_counts(term) for term in ("phone", "remote")})
 
 
 def _count_correspondences(report: dict) -> list[dict]:
@@ -530,6 +584,7 @@ def analyze(path: Path, *, _private: bool = False) -> dict:
                 report["changelog"] = dict(sha256=sha256(data), sections=headings,
                                             bullet_count=len(bullets),
                                             feature_counts=_feature_counts(text for _, text in bullets))
+                report["command_interface"] = _command_interface(bullets, changelog)
                 report["_changelog_bullets"] = bullets
     require(len(loaders) == 1, "Expected exactly one ELF loader")
     report["loader"] = loaders[0]
@@ -571,8 +626,14 @@ def candidate_profile(report: dict) -> dict:
     for feature, count in sorted(report.get("changelog", {}).get("feature_counts", {}).items()):
         if any(row["id"] == feature for row in capabilities):
             continue
-        capabilities.append(dict(id=feature, status="unsupported",
-                                 reason="Changelog keyword count %d. Not a command mapping." % count))
+        if feature == "command.phone_remote" and not report.get("command_interface", {}).get("replacement_documented"):
+            reason = "Listed as removed. No added or changed bullet documents a replacement command interface."
+        else:
+            reason = "Changelog keyword count %d. Not a command mapping." % count
+        capabilities.append(dict(id=feature, status="unsupported", reason=reason))
+    if report.get("command_interface", {}).get("replacement_documented"):
+        capabilities.append(dict(id="command.replacement_interface", status="review_required",
+                                 reason="A changelog phrase names a command channel. It is not activated and no address is inferred."))
     capabilities.append(dict(id="command.direct", status="review_required",
                              reason="Commands are never inferred; independent mapping review required"))
     profile = dict(schemaVersion=1, id="leonida-" + release, release=release,
@@ -643,11 +704,14 @@ def compare(before: dict, after: dict) -> dict:
     return dict(reportVersion=1, before_sha256=before["loader"]["sha256"], after_sha256=after["loader"]["sha256"],
                 before_versions=before["loader"]["release_versions"], after_versions=after["loader"]["release_versions"],
                 features=features, embedded_images=images, language_delta=language,
+                documentation=_doc_status(before, after),
+                command_interface=after.get("command_interface", dict(replacement_documented=False, phone_remote_sections=[])),
                 count_correspondences=correspondences,
                 resources=resources, commands_verified=False, review_required=True,
                 mapping=_pair_mapping(after, correspondences),
                 limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
                              "A unique page grammar or a matching changelog count is not a command mapping",
+                             "An FTP file drop or an AirPlay receiver is not a gameplay command interface",
                              "Commands are never inferred from labels, offsets, or changelog prose"])
 
 

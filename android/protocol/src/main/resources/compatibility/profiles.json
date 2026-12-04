@@ -117,17 +117,17 @@
       {
         "id": "command.direct",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Phone remote is listed as removed. No documented command channel replaces it."
       },
       {
         "id": "command.live_settings",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Phone remote is listed as removed. No documented command channel replaces it."
       },
       {
         "id": "command.god",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Phone remote is listed as removed. No documented command channel replaces it."
       },
       {
         "id": "radio.player",

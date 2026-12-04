@@ -258,9 +258,56 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertTrue(all("address" not in row for row in profile["capabilities"]))
         phone = next(row for row in profile["capabilities"] if row["id"] == "command.phone_remote")
         self.assertEqual("unsupported", phone["status"])
+        self.assertFalse(report["command_interface"]["replacement_documented"])
+        self.assertEqual(["REMOVED"], report["command_interface"]["phone_remote_sections"])
+        self.assertNotIn("command.replacement_interface", {row["id"] for row in profile["capabilities"]})
         table = next(row for row in profile["capabilities"] if row["id"] == "catalog.data.table9")
         self.assertEqual("review_required", table["status"])
         self.assertIn("4-byte prefix", table["reason"])
+
+    def test_file_drop_and_audio_receiver_are_not_command_replacements(self):
+        changelog = b"\n".join([
+            b"ADDED",
+            b"- AirPlay station stays available",
+            b"- Copy songs over FTP on port 2121",
+            b"REMOVED",
+            b"- Phone remote",
+            b"",
+        ])
+        report = studio.analyze(self.archive({
+            "loader.elf": elf(),
+            "language.json": b"{}",
+            "changelog.txt": changelog,
+            "CONFIG.md": b"# local settings\nconfig.json\n",
+        }))
+        interface = report["command_interface"]
+        self.assertEqual(["REMOVED"], interface["phone_remote_sections"])
+        self.assertFalse(interface["replacement_documented"])
+        self.assertEqual([], interface["replacement_sections"])
+        self.assertGreater(interface["transport_counts"]["transport.ftp_file_drop"], 0)
+        self.assertGreater(interface["transport_counts"]["transport.airplay_audio"], 0)
+        self.assertNotIn("port 2121", json.dumps(interface["transport_counts"]))
+        profile = studio.candidate_profile(report)
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertFalse(profile["reviewed"])
+        phone = next(row for row in profile["capabilities"] if row["id"] == "command.phone_remote")
+        self.assertEqual("unsupported", phone["status"])
+        self.assertNotIn("command.replacement_interface", {row["id"] for row in profile["capabilities"]})
+
+    def test_named_command_channel_stays_unverified(self):
+        changelog = b"ADDED\n- A WebSocket command server is described here\n"
+        report = studio.analyze(self.archive({"loader.elf": elf(), "language.json": b"{}", "changelog.txt": changelog}))
+        interface = report["command_interface"]
+        self.assertTrue(interface["replacement_documented"])
+        self.assertEqual(["ADDED"], interface["replacement_sections"])
+        self.assertNotIn("WebSocket", json.dumps(interface))
+        profile = studio.candidate_profile(report)
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertFalse(profile["reviewed"])
+        row = next(item for item in profile["capabilities"] if item["id"] == "command.replacement_interface")
+        self.assertEqual("review_required", row["status"])
+        self.assertTrue(all("address" not in item for item in profile["capabilities"]))
+        self.assertTrue(all(item["status"] in {"review_required", "unsupported"} for item in profile["capabilities"]))
 
     def test_ambiguous_page_grammar_is_not_selected(self):
         page = struct.pack("<H", 1) + b"AB\0CD\0"
@@ -305,6 +352,10 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertEqual([(len(image), studio.sha256(image), 5000)],
                          [(row["size"], row["sha256"], row["nobits_bytes"]) for row in found])
         self.assertNotIn("CODE", json.dumps(found))
+
+    def _loader_bytes(self, archive: Path) -> bytes:
+        with zipfile.ZipFile(archive) as bundle:
+            return next(bundle.read(info) for info in bundle.infolist() if info.filename.lower().endswith(".elf"))
 
     def _private_sample_label(self, archive: Path) -> str:
         """Read one original label in memory so the report can be checked without storing it."""
@@ -377,6 +428,27 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertIn(".dynsym", images["added"]["section_names"])
         self.assertNotIn(".symtab", images["added"]["section_names"])
         self.assertFalse(report["commands_verified"])
+        self.assertEqual(["REMOVED"], report["command_interface"]["phone_remote_sections"])
+        self.assertFalse(report["command_interface"]["replacement_documented"])
+        self.assertEqual([], report["command_interface"]["replacement_sections"])
+        self.assertGreater(report["command_interface"]["transport_counts"]["transport.ftp_file_drop"], 0)
+        self.assertGreater(report["command_interface"]["transport_counts"]["transport.airplay_audio"], 0)
+        self.assertNotIn("transport.local_settings", report["command_interface"]["transport_counts"])
+        docs = {row["name"]: row["status"] for row in report["documentation"]}
+        self.assertEqual("unchanged", docs["config.md"])
+        self.assertEqual("unchanged", docs["translating.md"])
+        self.assertEqual("changed", docs["changelog.txt"])
+        self.assertEqual(dict(added=0, removed=0, shared=0), report["language_delta"]["interface_key_counts"]["remote"])
+        self.assertEqual(dict(added=0, removed=0, shared=4), report["language_delta"]["interface_key_counts"]["phone"])
+        old_loader = self._loader_bytes(before)
+        new_loader = self._loader_bytes(after)
+        for token in (b"Active-Remote", b"RTSP", b"HTTP/1.1", b"Content-Type"):
+            self.assertGreater(old_loader.count(token), 0)
+            self.assertEqual(old_loader.count(token), new_loader.count(token))
+        for token in (b"phone remote", b"Phone remote", b"2121", b"FTP"):
+            self.assertEqual(0, old_loader.count(token))
+            self.assertEqual(0, new_loader.count(token))
+        self.assertNotIn("command.replacement_interface", {row["id"] for row in studio.candidate_profile(fresh)["capabilities"]})
         profile = studio.candidate_profile(fresh)
         self.assertEqual("none", profile["commandAdapter"])
         self.assertFalse(profile["reviewed"])

@@ -39,6 +39,14 @@ Menu structure was compared without reusing v0.4b1 descriptor offsets. Each load
 
 The changelog removes the phone remote and several original menu functions, including inventory clearing, garage slots, automatic cutscene skipping, vehicle free-look, freeze, on-foot shoulder options, strong aim assist, auto-drive speed selections, the Test Menu and alternate GUI styles. LeonidaRemote does not reuse v0.4b1 addresses for v0.5b.
 
+## Command interface
+
+The phone remote is a removed changelog bullet. It is not a string in either loader, and neither language template has a key containing "remote". Four language keys contain "phone" as its own word. That set is unchanged, and those keys are not a command channel. `CONFIG.md` and `TRANSLATING.md` are byte-identical. `CONFIG.md` still describes the local `config.json` toggle file from v0.4b1. That file is applied by the menu itself. It is not a phone protocol, and it still excludes spawn, movement, camera, world, outfit, and online changes.
+
+No added or changed changelog bullet documents a WebSocket, HTTP command server, or other gameplay command channel. The v0.5b notes do document two network uses that already existed beside the menu: AirPlay audio, and copying music files through the console FTP service on port 2121. The loader contains no FTP server marker and no `2121` marker. `Active-Remote`, RTSP, `HTTP/1.1`, and `Content-Type` occur the same number of times in both loaders, and `Active-Remote` sits beside RTSP and AirPlay. Those markers stay with the audio receiver. Update Studio records them as transports and sets `replacement_documented` to false. A changelog phrase that does name a command channel becomes `command.replacement_interface` with status `review_required`. It still uses `commandAdapter: "none"` and carries no address.
+
+The compiled gameplay commands remain the v0.4b1 debugger adapter. They require that loader fingerprint, a reviewed profile, and a verified or experimental command capability. v0.5b does not receive those commands.
+
 ## Favorites and validation
 
 Favorites retain their original release when an item's identity cannot be established across releases. Animation dictionary entries and object catalog entries can share identity when their complete resource fingerprints match. Similar names alone do not make two favorites equivalent. Saving, removing or browsing a favorite sends no command.
