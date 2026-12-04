@@ -59,7 +59,7 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
         item {
             PageHeading(if (vehicle) Icons.Outlined.DirectionsCar else Icons.Outlined.Face,
                 if (vehicle) "Vehicle Studio" else if(guard) "Bodyguard Model Studio" else if(spawnPed) "Spawn Peds & Animals" else "Character Studio")
-            GhostButton("Back to mods", onBack, enabled = !commands.busy)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods", onBack, enabled = !commands.busy)
             if(commands.message.isNotBlank()) Text(commands.message,color=Cyan,fontSize=12.sp)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)

@@ -113,7 +113,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView, "Leonida v0.4b1 catalog")
-            GhostButton(if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
+            GhostButton(if (focus != null) "Back to favorites" else if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
             Text("Mapped settings and direct actions operate without virtual controller input. Other rows are reference-only until their direct adapters are verified.", color = Muted, fontSize = 12.sp)
@@ -176,7 +176,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
                             fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                        if (mapped != null) FavoriteStar(FavoriteGroup.LIVE, mapped.name, mapped.label)
+                        if (row.descriptorRva==0x67b60 && row.header==2L && ui!=null && model!=null) FavoriteStar(FavoriteGroup.LIVE, "god", "God Mode")
+                        else if (mapped != null) FavoriteStar(FavoriteGroup.LIVE, mapped.name, mapped.label)
                         else if (direct != null || directValue != null || searchStudio != null) FavoriteStar(FavoriteGroup.MENU, "$id:$index", row.label)
                     }
                     if (row.kind != 6) Text(when (row.kind) {

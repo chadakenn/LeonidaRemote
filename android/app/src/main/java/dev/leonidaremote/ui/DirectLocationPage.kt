@@ -44,7 +44,7 @@ internal fun DirectLocationPage(ui:AppUi,file:File?,onBack:()->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.Place,"Teleport destinations")
-            GhostButton("Back",onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back",onBack)
             Text(message,color=Cyan)
             Text("Select an original in-game destination. The script handles ground-height and heading conventions.",color=Muted)
             B1LocationKind.values().forEach { category ->

@@ -1,6 +1,7 @@
 package dev.leonidaremote.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -132,6 +133,7 @@ internal fun AnimationStudioPage(
         DirectCommandPage(ui, animation = quick) { if (focus?.id?.startsWith("quick:") == true) onBack() else quickSelection = null }
         return
     }
+    BackHandler(onBack = onBack)
     val current = libraries?.animations
     LaunchedEffect(current?.fingerprint) {
         if (current != null && store != null && store.needsAnimationMigration()) {
@@ -211,7 +213,7 @@ internal fun AnimationStudioPage(
     ) {
         item {
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
-            GhostButton("Back to mods", onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("67 quick presets and direct dictionary clip loading. No virtual controller required. Experimental.", color = Warn, fontSize = 12.sp)
             if (ui != null) NeonButton("Play quick animation", { quickPicker = true })
@@ -306,6 +308,7 @@ internal fun WeaponsStudioPage(
     }
     val favoriteGroup = if (guard) FavoriteGroup.GUARD_WEAPON else FavoriteGroup.WEAPON
     val focus = LocalFavoriteFocus.current?.takeIf { it.group == favoriteGroup }
+    BackHandler { if (!commands.busy) onBack() }
     val weapons = libraries?.weapons
     val rows = weapons?.search(query, category).orEmpty().filter { focus == null || focus.id == it.ordinal.toString() }
     val message = note ?: if (weapons == null) {
@@ -320,7 +323,7 @@ internal fun WeaponsStudioPage(
     ) {
         item {
             PageHeading(Icons.Outlined.Star, if(guard) "Bodyguard Weapons" else "Weapons Studio")
-            GhostButton("Back to mods", onBack, enabled = !commands.busy)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods", onBack, enabled = !commands.busy)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text(if(guard) "Tap Give to equip your guards." else "Tap Give to add a weapon in game.", color = Muted, fontSize = 12.sp)
             if(commands.message.isNotBlank()) Text(commands.message,color=Cyan,fontSize=12.sp)

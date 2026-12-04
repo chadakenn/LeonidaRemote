@@ -1,6 +1,10 @@
 name: Android debug APK
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
 permissions:
   contents: read
 concurrency:
@@ -58,6 +62,7 @@ jobs:
             sleep "$delay"
           done
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: leonida-remote-debug-apk
           if-no-files-found: error
