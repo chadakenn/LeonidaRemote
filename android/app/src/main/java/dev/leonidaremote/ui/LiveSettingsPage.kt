@@ -35,7 +35,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
     var category by remember(initialCategory) { mutableStateOf(initialCategory?.takeIf { it in categories }) }
     var foreground by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var readPending by remember(ui.host, ui.hostConfirmed, initialCategory) { mutableStateOf(true) }
-    var godReadPending by remember(ui.host, ui.hostConfirmed, category) { mutableStateOf(true) }
+    var godReadPending by remember(ui.host, ui.hostConfirmed) { mutableStateOf(true) }
     DisposableEffect(owner, ui.host, ui.hostConfirmed) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
@@ -73,6 +73,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
         model.research.clearLiveGod()
         if (selected != null && initialSetting == null && initialCategory == null) {
             category = null
+            godReadPending = true
             readPending = true
         } else onBack()
     }
@@ -94,6 +95,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                     GhostButton("$name  ·  ${settings.size + if (name == "Player") 1 else 0} settings  ›", {
                         model.research.clearLiveSettings()
                         model.research.clearLiveGod()
+                        godReadPending = true
                         readPending = true
                         category = name
                     }, modifier = Modifier.fillMaxWidth(), enabled = !research.busy)
