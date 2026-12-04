@@ -55,6 +55,14 @@ If you haven't installed Leonida yet, follow the [setup guide](docs/QUICK_START.
 - Compatible existing jailbreak and local debugger. [elfldr](https://github.com/ps5-payload-dev/elfldr), [PLDManager](https://github.com/itsPLK/ps5-payload-manager) and [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG) are reference components.
 - Offline story mode only.
 
+### v0.4.0 compatibility preview
+
+The next release adds **Mods → Release compatibility** for local ZIP/ELF verification and searchable v0.4b1/v0.5b resource catalogs. Animation and object favorites carry across these originals because their resource fingerprints match. Other favorites keep their release identity.
+
+v0.5b resource browsing is supported; its Android commands are unavailable because the original release removed the phone remote and replacement mappings have not been verified. Existing v0.4b1 controls remain available through their original studios.
+
+[Compatibility details](docs/COMPATIBILITY.md) · [Local Update Studio](docs/UPDATE_STUDIO.md) · [Compatibility packs](docs/COMPATIBILITY_PACKS.md)
+
 ## Beta limitations
 
 Some live controls have been verified on physical hardware; other gameplay actions remain experimental. Resource counts and successful command readbacks do not guarantee every game effect works. Prop scaling is temporary. Radio uses AirPlay-compatible streaming, not Google Cast, and Android playback capture depends on the source app's permission. Back up your saves and do not expose console services to the internet.

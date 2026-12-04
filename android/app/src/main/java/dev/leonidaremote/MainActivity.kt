@@ -218,6 +218,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
+                    runCatching {
+                        dev.leonidaremote.compatibility.CompatibilityPackStore(
+                            File(getApplication<Application>().filesDir, "compatibility-packs"), CompatibilityPackTrust.verifier()
+                        ).active()?.profiles.orEmpty().let { dev.leonidaremote.compatibility.CompatibilityProfiles.useVerifiedPack(it) }
+                    }
                     runCatching { ensurePhoneLeonida() }
                     val cached = File(getApplication<Application>().filesDir, "imports/verified-release.zip")
                     if (cached.isFile && cached.length() <= 16L * 1024 * 1024) {

@@ -1,3 +1,13 @@
+# LeonidaRemote v0.4.0 — in development
+
+- Fingerprint-based compatibility profiles and a shared capability registry.
+- Release compatibility browser for verified v0.4b1 and v0.5b resources, with offline import caching.
+- Local Python Update Studio for release analysis, comparison and unreviewed candidate generation.
+- Signed, data-only compatibility packs with a pinned public key, independent GitHub checks, offline caching and rollback. Packs are activated separately from APK updates.
+- Universal favorites from PR #3, preserving existing saved items and sharing verified animation/object identities across compatible releases.
+
+v0.5b commands, its additional data table and new gameplay features remain unsupported. Static resource validation does not establish gameplay behavior. The existing v0.4b1 command adapter and permanent Android signing configuration are retained. No v0.4.0 signed release has been published.
+
 # LeonidaRemote v0.3.0 Beta
 
 Initial signed Android beta for Leonida v0.4b1.

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'compatibility/**'
       - '.github/workflows/android.yml'
 permissions:
   contents: read

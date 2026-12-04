@@ -412,6 +412,8 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
     var betaSupport by remember { mutableStateOf(false) }
+    var compatibility by remember { mutableStateOf(false) }
+    if (compatibility) { CompatibilityPage { compatibility = false }; return }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file, ui.busy) {
         val file = ui.phoneLeonida?.file
@@ -503,6 +505,7 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
             GhostButton("Beta support", { betaSupport = true }, Modifier.weight(1f))
         }
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
+        NeonButton("Release compatibility · v0.5b resources", { compatibility = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
 
         NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
