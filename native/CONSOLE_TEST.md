@@ -6,4 +6,4 @@ For loaders that do not pass arguments, the wrapper reads a user-created /data/l
 
 First test independently of Leonida and GTA; then check coexistence. Pair the Android client with the console address, port 8765 and the token. GET /api/v1/status should return mode native-probe, adapter_ready false, ps5_connected false. The latter indicates no verified game connection, not a broken HTTP transport. Commands must return HTTP 503. No game access or mod state verification implemented.
 
-Host tests: make -C native test; six tests passed locally. Console startup wrapper also compiles on host. SDK cross-build and physical console test are still pending. Existing menu stays untouched. Do not label this build a functioning mod controller.
+Run host tests with `make -C native test`. This probe does not provide game control; console compatibility is not verified.

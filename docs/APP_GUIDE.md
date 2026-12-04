@@ -16,7 +16,7 @@ Import the original ZIP or loader ELF once in Mods. All studios use the verified
 
 Live Controls opens a category at the top of its own page and automatically reads original values. God Mode is a normal switch in Player. Refresh values is a recovery option, not a required step. Changes are typed and checked against the current game session.
 
-Weapons, vehicles, character models, peds and guard models use deliberate one-tap actions in the list. They retain your search and scroll position. Other actions may have a short action/status screen. No repeated offline confirmation on these paths. Some specialized screens still retain their own checks.
+Weapons, vehicles, character models, peds and guard models use deliberate one-tap actions in the list. Search and scroll position are retained. Other actions may display an action or status screen.
 
 ## Studios
 

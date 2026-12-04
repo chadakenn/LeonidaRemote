@@ -18,6 +18,6 @@ Obtain the original Leonida v0.4b1 ZIP from the author. Use Setup > Install from
 
 Launch only after entering story mode and ensuring your character can move. Keep Leonida out of boot autoload; avoid duplicate launches. The supported profile is PPSA38500 / 01.002.001. A successful launch response is not proof of hook health.
 
-## Test and report
+## Verify and report
 
 Verify results in game. Some controls are experimental. If a request fails or is unconfirmed, inspect the game before trying again. Do not bypass version checks. Report reproducible issues with app version, game/loader version and sanitized error details.

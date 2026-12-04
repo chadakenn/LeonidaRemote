@@ -13,4 +13,4 @@ Supported: original Leonida v0.4b1 (loader 1.7). The ZIP is user-provided; the a
 
 The loader is the only required release file. The unfilled language template is optional; English is the default. The original menu generates config.json using Settings > Save settings. The installer never creates or changes config.json or its crash guard. CONFIG.md, TRANSLATING.md and CHANGELOG.txt are documentation, not console installation files. Unrelated payloads in repackaged archives are ignored. Firmware-compatible jailbreak, debugger and manager prerequisites remain separate.
 
-If a transfer fails, the UI reports incomplete installation and any successful loader storage; check the manager before retrying. No automatic retry of mutation requests. The offline ZIP verification and three resource screens were confirmed on Android #79. The new persistence and console transfer still require testing.
+If a transfer fails, the UI reports incomplete installation and any successful loader storage; check the manager before retrying. No automatic retry of mutation requests. Console transfers remain experimental; verify the result in Payload Manager.
