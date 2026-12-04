@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -34,14 +33,16 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
     val owner = LocalLifecycleOwner.current
     val categories = remember { B1Setting.values().groupBy { it.category } }
     var category by remember(initialCategory) { mutableStateOf(initialCategory?.takeIf { it in categories }) }
-    var confirmed by remember(ui.host, ui.hostConfirmed) { mutableStateOf(false) }
+    var foreground by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var readPending by remember(ui.host, ui.hostConfirmed, initialCategory) { mutableStateOf(true) }
     DisposableEffect(owner, ui.host, ui.hostConfirmed) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                confirmed = false
+                foreground = false
                 readPending = true
                 model.research.clearLiveSettings()
+            } else if (event == Lifecycle.Event.ON_RESUME) {
+                foreground = true
             }
         }
         owner.lifecycle.addObserver(observer)
@@ -51,9 +52,9 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
         }
     }
     val selected = category
-    val available = confirmed && ui.hostConfirmed && !ui.busy && !ui.discovering && !research.busy
-    // One automatic read on entering a category or granting consent. No polling or automatic retry.
-    LaunchedEffect(selected, confirmed, available, readPending) {
+    val available = foreground && ui.hostConfirmed && !ui.busy && !ui.discovering && !research.busy
+    // Automatically read the pinned game session on entry or foreground return. No polling or automatic retry.
+    LaunchedEffect(selected, available, readPending) {
         if (selected != null && available && readPending) {
             readPending = false
             model.research.readLiveSettings(selected)
@@ -78,17 +79,9 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PageHeading(Icons.Outlined.Settings, selected ?: "Live controls")
             GhostButton(if (selected != null && initialCategory == null) "Back to categories" else "Back", { back() }, enabled = !research.busy)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(confirmed, { consent ->
-                    confirmed = consent
-                    readPending = true
-                    if (!consent) model.research.clearLiveSettings()
-                }, enabled = ui.hostConfirmed && !research.busy)
-                Text("Offline story mode", color = Color.White)
-            }
             if (selected == null) {
                 Text("${B1Setting.values().size} original settings · v0.4b1", color = Cyan)
-                Text("Choose a category. Values load automatically after offline story mode is confirmed.", color = Muted, fontSize = 13.sp)
+                Text("Choose a category. Current values load automatically.", color = Muted, fontSize = 13.sp)
                 categories.entries.forEach { (name, settings) ->
                     GhostButton("$name  ·  ${settings.size} settings  ›", {
                         model.research.clearLiveSettings()
@@ -97,8 +90,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                     }, modifier = Modifier.fillMaxWidth(), enabled = !research.busy)
                 }
             } else {
-                if (!confirmed) Text("Confirm offline story mode to load settings.", color = Muted, fontSize = 13.sp)
-                else if (!ui.hostConfirmed) Text("Confirm your PS5 connection in Setup.", color = Muted, fontSize = 13.sp)
+                if (!ui.hostConfirmed) Text("Confirm your PS5 connection in Setup.", color = Muted, fontSize = 13.sp)
                 if (initialSetting != null) Text("Selected: ${initialSetting.label}", color = Cyan)
                 Section(selected) {
                     if (research.busy || snapshot == null) Text(
