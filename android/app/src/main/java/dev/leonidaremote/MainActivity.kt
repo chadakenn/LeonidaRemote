@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.leonidaremote.research.ReleaseInstallation
 import dev.leonidaremote.research.SupportedRelease
 import dev.leonidaremote.bridge.Catalog
 import dev.leonidaremote.bridge.CommandEnvelope
@@ -173,6 +174,9 @@ data class AppUi(
     val configTransferBusy: Boolean = false,
     val releaseInstallerOpen: Boolean = false,
     val releaseReady: Boolean = false,
+    val releaseVersion: String? = null,
+    val releaseLoaderVersion: String? = null,
+    val releaseFilename: String? = null,
     val releaseHasLanguage: Boolean = false,
     val releaseIgnored: List<String> = emptyList(),
     val releaseMessage: String = "Choose the original Leonida release ZIP.",
@@ -230,12 +234,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     }
                     runCatching { ensurePhoneLeonida() }
                     restoreOriginalRelease()
-                    val cached = File(getApplication<Application>().filesDir, "imports/verified-release.zip")
-                    if (cached.isFile && cached.length() <= 16L * 1024 * 1024) {
+                    val cacheName = prefs.getString("releaseCache", "verified-release.zip")
+                    val cached = File(File(getApplication<Application>().filesDir, "imports"), cacheName?.takeIf { it.matches(Regex("[a-zA-Z0-9_.-]+")) } ?: "verified-release.zip")
+                    if (cached.isFile && cached.length() <= 32L * 1024 * 1024) {
                         val pkg = runCatching { cached.inputStream().use { dev.leonidaremote.research.ReleaseZip.read(it) } }.getOrNull()
-                        if (pkg != null && _ui.value.phoneLeonida != null) {
+                        if (pkg != null) {
                             releasePackage = pkg
-                            edit { it.copy(releaseReady = true, releaseHasLanguage = pkg.language != null,
+                            edit { it.copy(releaseReady = true, releaseVersion = pkg.profile.release, releaseLoaderVersion = pkg.profile.loaderVersion,
+                                releaseFilename = pkg.filename, releaseHasLanguage = pkg.language != null,
                                 releaseIgnored = prefs.getString("releaseIgnored", "")?.lineSequence()?.filter { it.isNotBlank() }?.toList().orEmpty(),
                                 releaseMessage = "Saved release restored. Ready to install when connected.") }
                         }
@@ -521,6 +527,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.busy || !_ui.value.releaseInstallerOpen) return
         releasePackage = null
         edit { it.copy(busy = true, configTransferBusy = true, releaseReady = false,
+            releaseVersion = null, releaseLoaderVersion = null, releaseFilename = null,
             releaseHasLanguage = false, releaseIgnored = emptyList(), releaseMessage = "Checking ZIP contents…") }
         viewModelScope.launch {
             try {
@@ -531,33 +538,25 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 }
                 val phone = withContext(Dispatchers.IO) {
                     val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
-                    val target = File(dir, SupportedRelease.filename)
-                    val staged = File.createTempFile("verified-release-", ".elf", dir)
+                    val cache = File(dir, "release-${pkg.profile.loaderSha256}.zip")
+                    val temporary = File.createTempFile("release-cache-", ".zip", dir)
                     try {
-                        staged.writeBytes(pkg.loader)
-                        require(staged.renameTo(target)) { "Could not save verified loader on phone" }
-                        val cache = File(dir, "verified-release.zip")
-                        val temporary = File.createTempFile("release-cache-", ".zip", dir)
-                        try {
-                            java.util.zip.ZipOutputStream(temporary.outputStream()).use { z ->
-                                z.putNextEntry(java.util.zip.ZipEntry(SupportedRelease.filename))
-                                z.write(pkg.loader); z.closeEntry()
-                                pkg.language?.let {
-                                    z.putNextEntry(java.util.zip.ZipEntry("language.json"))
-                                    z.write(it); z.closeEntry()
-                                }
-                            }
-                            require(temporary.renameTo(cache)) { "Could not save release package" }
-                        } finally { temporary.delete() }
-                    } finally { staged.delete() }
-                    PhoneFile(SupportedRelease.filename, pkg.loader.size.toLong(), LeonidaBuild.V04B1_LOADER_SHA256, target)
+                        pkg.save(temporary.outputStream())
+                        java.nio.file.Files.move(temporary.toPath(), cache.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    } finally { temporary.delete() }
+                    cache.inputStream().use { originalStore().import(it) }
+                    prefs.edit().putString("releaseCache", cache.name).apply()
+                    retainOriginalLoader(originalStore().current()!!.release)!!
                 }
                 prefs.edit().putString("phoneLeonida", phone.name)
                     .putString("releaseIgnored", pkg.ignored.joinToString("\n")).apply()
                 releasePackage = pkg
-                edit { it.copy(releaseReady = true, releaseHasLanguage = pkg.language != null,
+                withContext(Dispatchers.IO) { restoreOriginalRelease() }
+                edit { it.copy(releaseReady = true, releaseVersion = pkg.profile.release, releaseLoaderVersion = pkg.profile.loaderVersion,
+                                releaseFilename = pkg.filename, releaseHasLanguage = pkg.language != null,
                     releaseIgnored = pkg.ignored, phoneLeonida = phone, planConfirmed = false,
-                    releaseMessage = "ZIP verified. Loader saved on phone. Nothing sent to PS5 yet.") }
+                    releaseMessage = "Leonida ${pkg.profile.release} / Loader ${pkg.profile.loaderVersion} verified. ${pkg.filename} saved on phone. Nothing sent to PS5.") }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 edit { it.copy(releaseMessage = "ZIP rejected: ${e.message ?: "Cannot read archive"}") }
@@ -568,7 +567,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun installReleaseZip(language: Boolean, ftpPort: Int, gameClosed: Boolean) {
         val pkg = releasePackage ?: return
         val current = _ui.value
-        if (!current.releaseInstallerOpen || !current.releaseReady || !current.hostConfirmed ||
+        if (current.simulator || !current.releaseInstallerOpen || !current.releaseReady || !current.hostConfirmed ||
             !ManagerLan.onSubnet(getApplication<Application>(), current.host)) {
             edit { it.copy(releaseMessage = "Connect to your confirmed PS5 on home Wi-Fi first.") }
             return
@@ -579,33 +578,32 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             var loaderNote = ""
             try {
-                val inventory = withContext(Dispatchers.IO) {
-                    val listed = coordinator.listStored(current.host, current.managerPort)
-                    require(listed is LoaderCoordinator.Listed) { listed.detail }
-                    val old = listed.inventory
-                    val existing = old.items.filter { SupportedRelease.acceptsStoredName(it.filename) }
-                    if (existing.isNotEmpty()) {
-                        loaderNote = "Existing v0.4b1 filename preserved (console hash not checked)."
-                        old
-                    } else {
-                        val slots = old.items.mapNotNull { it.slot }.toSet()
-                        val result = coordinator.upload(current.host, current.managerPort, SupportedRelease.filename,
-                            ByteSource.of(pkg.loader), UploadMode.NEW, slots) { sent, total ->
-                            edit { it.copy(releaseMessage = "Uploading loader: ${if (total > 0) sent * 100 / total else 0}%") }
+                val result = withContext(Dispatchers.IO) {
+                    fun connected() = _ui.value.host == current.host && _ui.value.hostConfirmed && !_ui.value.simulator &&
+                        ManagerLan.onSubnet(getApplication<Application>(), current.host)
+                    require(connected()) { "Console connection changed" }
+                    ReleaseInstallation.install(pkg, current.selectedIdentity, list = {
+                        require(connected()) { "Console connection changed" }
+                        val listed = coordinator.listStored(current.host, current.managerPort)
+                        require(listed is LoaderCoordinator.Listed) { listed.detail }
+                        listed.inventory
+                    }, upload = { name, source, slots ->
+                        require(connected()) { "Console connection changed" }
+                        coordinator.upload(current.host, current.managerPort, name, source, UploadMode.NEW, slots) { sent, total ->
+                            edit { it.copy(releaseMessage = "Uploading ${pkg.profile.release}: ${if (total > 0) sent * 100 / total else 0}%") }
                         }
-                        val uploaded = result.first as? LoaderOutcome.Uploaded
-                        val fresh = result.second
-                        val stored = fresh?.items?.singleOrNull { it.slot != null && it.slot == uploaded?.verifiedSlot &&
-                            it.slot !in slots && SupportedRelease.acceptsStoredName(it.filename) }
-                        require(stored != null && fresh != null) { "Loader storage not confirmed. ${result.first.detail} Check manager before retrying." }
-                        prefs.edit().putString("slot:${current.host}", stored.launchIdentity ?: "")
-                            .putString("residence:${current.host}", "ps5").apply()
-                        edit { it.copy(selectedIdentity = stored.launchIdentity, residence = ElfResidence.PS5_STORAGE) }
-                        loaderNote = "Loader stored and new manager entry confirmed."
-                        fresh
-                    }
+                    })
                 }
-                edit { it.copy(payloads = inventory.items, releaseMessage = loaderNote) }
+                loaderNote = result.detail
+                if (_ui.value.host != current.host || !_ui.value.hostConfirmed) error("Console connection changed")
+                val selected = result.selected
+                if (selected != null) {
+                    prefs.edit().putString("slot:${current.host}", selected.launchIdentity)
+                        .putString("residence:${current.host}", "ps5").apply()
+                }
+                edit { it.copy(payloads = result.inventory.items, releaseMessage = loaderNote,
+                    selectedIdentity = selected?.launchIdentity,
+                    residence = if (selected != null) ElfResidence.PS5_STORAGE else it.residence) }
                 if (language) {
                     edit { it.copy(releaseMessage = "$loaderNote Installing optional language template…") }
                     val note = withContext(Dispatchers.IO) {
@@ -1025,11 +1023,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 hookReady = hookReady,
                 storyConfirmed = current.storyReady && current.patchAck && pid != null && storyPid == pid,
                 residencePhone = current.residence == ElfResidence.PHONE_STORAGE,
-                phoneFile = current.phoneLeonida?.let { SupportedRelease.acceptsHash(it.sha256) } == true,
+                phoneFile = current.phoneLeonida?.let { ReleaseInstallation.profile(it.sha256) != null &&
+                    it.sha256 == selectedReleaseProfile(current)?.loaderSha256 } == true,
                 storedMatches = matches.size,
                 storedSelected = matches.any { it.launchIdentity == current.selectedIdentity },
                 launchPid = heldLaunchPid ?: remembered,
-                launchProfileAllowed = SupportedRelease.launchRefusal(
+                launchProfileAllowed = ReleaseInstallation.launchRefusal(
                     current.originalRelease?.profile?.loaderSha256 ?: current.phoneLeonida?.sha256, null) == null,
             ),
         )
@@ -1051,12 +1050,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun ensurePhoneLeonida() {
         if (_ui.value.phoneLeonida != null) return
         val name = prefs.getString("phoneLeonida", null) ?: return
-        if (name != SupportedRelease.filename) return
+        if (!ReleaseInstallation.storedName(name)) return
         val file = File(getApplication<Application>().filesDir, "imports/$name")
-        if (!file.isFile || file.length() != 8_952_896L) return
-        val bytes = file.readBytes()
-        val hash = sha256Hex(bytes)
-        if (!SupportedRelease.acceptsHash(hash)) {
+        if (!file.isFile || file.length() !in 4..(16L * 1024 * 1024)) return
+        val hash = sha256Hex(file.readBytes())
+        val profile = ReleaseInstallation.profile(hash)
+        if (profile == null || file.length() != profile.loaderSize.toLong() || ReleaseInstallation.filename(profile) != name) {
             prefs.edit().remove("phoneLeonida").apply()
             return
         }
@@ -1091,7 +1090,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val loaderOpen = tcpOpen(host, _ui.value.loaderPort)
         val debugger = runCatching { debuggerClient.query(host) }.getOrNull()
         val processes = if (snap.detected) fetchProcesses(host) else emptyList()
-        val supportedInventory = inventory?.copy(items = inventory.items.filter { !matchPayload(ComponentId.LEONIDA_LOADER, it) || SupportedRelease.acceptsStoredName(it.filename) })
+        val supportedInventory = inventory?.copy(items = inventory.items.filter { !matchPayload(ComponentId.LEONIDA_LOADER, it) ||
+            ReleaseInstallation.choices(selectedReleaseProfile(_ui.value), listOf(it)).isNotEmpty() })
         val checklist = evaluateChecklist(
             SetupObservation(
                 managerDetected = snap.detected,
@@ -1105,7 +1105,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             ),
         )
         val local = _ui.value
-        val plan = buildInstallPlan(checklist, local.storeElfldr, local.phoneLeonida != null, needsV04bUpload(local.phoneLeonida, inventory?.items.orEmpty()))
+        val plan = buildInstallPlan(checklist, local.storeElfldr, local.phoneLeonida != null, needsLeonidaUpload(local.phoneLeonida, inventory?.items.orEmpty()))
         return ProbeBundle(snap, debugger, loaderOpen, checklist, inventory?.items.orEmpty(), plan, snap.detail)
     }
 
@@ -1254,10 +1254,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         File(getApplication<Application>().filesDir, "original-releases")) }
     private fun originalStore() = cachedOriginalStore
 
-    private fun retainLegacyLoader(release: dev.leonidaremote.compatibility.VerifiedRelease): PhoneFile? {
-        if (release.profile.commandAdapter != "v04b1") return null
+    private fun retainOriginalLoader(release: dev.leonidaremote.compatibility.VerifiedRelease): PhoneFile? {
+        val filename = ReleaseInstallation.filename(release.profile)
         val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
-        val target = File(dir, SupportedRelease.filename)
+        val target = File(dir, filename)
         if (!target.isFile || target.length() != release.profile.loaderSize.toLong() ||
             sha256Hex(ByteSource(target.length()) { target.inputStream() }) != release.profile.loaderSha256) {
             val staged = File.createTempFile("original-loader-", ".tmp", dir)
@@ -1267,14 +1267,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             } finally { staged.delete() }
         }
-        prefs.edit().putString("phoneLeonida",SupportedRelease.filename).apply()
-        return PhoneFile(SupportedRelease.filename,target.length(),release.profile.loaderSha256,target)
+        prefs.edit().putString("phoneLeonida",filename).apply()
+        return PhoneFile(filename,target.length(),release.profile.loaderSha256,target)
     }
 
     private fun observeOriginalVersion(version: String) {
         if (_ui.value.runningMenuVersion == version) return
         val selected = runCatching { originalStore().selectDetectedVersion(version) }.getOrNull()
-        edit { it.copy(runningMenuVersion = version, originalRelease = selected?.release, originalFile = selected?.source,
+        val phone = selected?.release?.let { retainOriginalLoader(it) }
+        edit { it.copy(phoneLeonida = phone, runningMenuVersion = version, originalRelease = selected?.release, originalFile = selected?.source,
             originalImportMessage = if (selected != null) "Leonida $version detected on your PS5. Matching resources selected automatically."
                 else "Leonida $version detected on your PS5. Import its original ZIP or ELF to browse your resources.") }
     }
@@ -1296,7 +1297,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 selected = keep?.let { store.selectDetectedVersion(it) } ?: store.current()
             }
             _ui.value.runningMenuVersion?.let { selected = store.selectDetectedVersion(it) }
-            val retained = selected?.release?.let { retainLegacyLoader(it) }
+            val retained = selected?.release?.let { retainOriginalLoader(it) }
             val identities = dev.leonidaremote.compatibility.CompatibilityProfiles.all().mapNotNull { profile ->
                 store.cachedVersion(profile.release)?.let { cached ->
                     profile.release to dev.leonidaremote.compatibility.V05Resources.favoriteCatalogs(cached.release)
@@ -1328,7 +1329,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     val app = getApplication<Application>()
                     val selected = app.contentResolver.openInputStream(uri)?.use { originalStore().import(it) }
                         ?: error("Cannot open selected original")
-                    val phone = retainLegacyLoader(selected.release)
+                    val phone = retainOriginalLoader(selected.release)
                     selected to phone
                 }
                 val (selected, phone) = imported
@@ -1405,17 +1406,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun needsV04bUpload(file: PhoneFile?, items: List<ManagedPayload>): Boolean =
-        file != null && SupportedRelease.acceptsHash(file.sha256) && items.none { it.filename.equals(file.name, ignoreCase = true) }
+    private fun needsLeonidaUpload(file: PhoneFile?, items: List<ManagedPayload>): Boolean =
+        file != null && ReleaseInstallation.profile(file.sha256) != null && items.none { it.filename.equals(file.name, ignoreCase = true) }
+
+    private fun selectedReleaseProfile(ui: AppUi) = ui.originalRelease?.profile
+        ?: ReleaseInstallation.profile(ui.phoneLeonida?.sha256)
 
     private fun leonidaChoices(ui: AppUi): List<ManagedPayload> {
-        return ui.payloads.filter { it.launchIdentity != null && SupportedRelease.acceptsStoredName(it.filename) }
+        return ReleaseInstallation.choices(selectedReleaseProfile(ui), ui.payloads)
     }
 
     private fun rebuildPlan() {
         val ui = _ui.value
         if (ui.checklist.isEmpty()) return
-        edit { it.copy(plan = buildInstallPlan(it.checklist, it.storeElfldr, it.phoneLeonida != null, needsV04bUpload(it.phoneLeonida, it.payloads))) }
+        edit { it.copy(plan = buildInstallPlan(it.checklist, it.storeElfldr, it.phoneLeonida != null, needsLeonidaUpload(it.phoneLeonida, it.payloads))) }
     }
 
     fun runConfirmedPlan() {
@@ -1446,7 +1450,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     PlanAction.IMPORT -> {
                         val phone = ui.phoneLeonida
                         if (phone == null) notes += "Leonida import is still required. Nothing was downloaded."
-                        else if (!SupportedRelease.acceptsHash(phone.sha256)) notes += "Unsupported Leonida version. Nothing was uploaded."
+                        else if (ReleaseInstallation.profile(phone.sha256) == null) notes += "Unsupported Leonida version. Nothing was uploaded."
                         else notes += uploadFile(ui.host, phone, UploadMode.NEW)
                     }
                     PlanAction.KEEP, PlanAction.BLOCKED -> Unit
@@ -1526,7 +1530,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun launchDebugger() = launchStored(ComponentId.PS5DEBUG_NG, leonida = false)
     fun launchLeonida() = launchStored(ComponentId.LEONIDA_LOADER, leonida = true)
 
-    private fun legacyLaunchRefusal(state: AppUi): String? = SupportedRelease.launchRefusal(
+    private fun legacyLaunchRefusal(state: AppUi): String? = ReleaseInstallation.launchRefusal(
         state.originalRelease?.profile?.loaderSha256 ?: state.phoneLeonida?.sha256, state.runningMenuVersion)
 
     private suspend fun deliverLeonida(ui: AppUi): LoaderOutcome {
@@ -1537,7 +1541,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val phone = ui.phoneLeonida
                     ?: return LoaderOutcome.NotSent("Import a file before using phone transmission. Nothing was sent.")
                 val bytes = phone.file.readBytes()
-                if (!SupportedRelease.acceptsHash(sha256Hex(bytes))) return LoaderOutcome.NotSent("Only the original v0.4b1 ELF is supported. Nothing was sent.")
+                if (ReleaseInstallation.profile(sha256Hex(bytes)) == null || sha256Hex(bytes) != selectedReleaseProfile(ui)?.loaderSha256)
+                    return LoaderOutcome.NotSent("Selected original loader fingerprint does not match. Nothing was sent.")
                 coordinator.sendPhoneElf(
                     ui.host,
                     ui.loaderPort,

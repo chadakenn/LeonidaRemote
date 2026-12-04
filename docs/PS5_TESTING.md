@@ -10,6 +10,15 @@ This checklist is for the next v0.4.0 validation session. Automated tests and an
 - [ ] Keep logs, console addresses, pairing details, private keys and game content out of public reports.
 - [ ] Start with the original mod and no unrelated game patches. Use a disposable story-mode session for changes; keep normal saves untouched.
 
+## Universal ZIP installer
+
+- [ ] Inspect v0.4b1 and v0.5b originals in Install from ZIP. Check Leonida/loader versions (v0.4b1 / 1.7, v0.5b / 1.8), SHA-256 verification and their distinct ELF filenames.
+- [ ] Install each version with language installation off. Confirm the new matching manager entry is selected, the older entry remains, and neither payload is launched by the installer.
+- [ ] Inspect the same version again and install. Its existing entry must be preserved without a replacement upload. Existing remote bytes cannot be verified by filename alone.
+- [ ] With both versions stored, restart Android and perform normal startup for the newly selected original. Verify the matching installed version is launched once; the other version must never be substituted. A running identified menu must not be launched again.
+- [ ] Compare config, existing language files and crash guards privately before/after installation. They must remain unchanged. Test optional language installation only with the game fully closed and the language file absent.
+- [ ] Choose a modified loader, wrong-release language template and malformed ZIP. Inspection must fail before any transfer or installation becomes available.
+
 ## Automatic selection and favorites
 
 - [ ] Import v0.4b1 once. Confirm Mods opens the existing studios without a version chooser.

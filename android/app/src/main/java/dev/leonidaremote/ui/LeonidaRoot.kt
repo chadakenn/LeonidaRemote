@@ -251,7 +251,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         Section("Install Leonida") {
             NeonButton("Install from ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
             if (details) CheckRow("Also store the compatible ELF loader", ui.storeElfldr, model::setStoreElfldr)
-            NeonButton("Import Leonida v0.4b1 ELF", importLeonida)
+            NeonButton("Import original ZIP or ELF", importLeonida)
             ui.phoneLeonida?.let { Text("Imported: ${it.name}", color = Cyan, fontSize = 13.sp); if (details) Text(it.sha256, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             ui.plan?.steps?.forEach { step ->
                 Text("${planLabel(step.action)} · ${componentLabel(step.id)}", color = Purple, fontWeight = FontWeight.SemiBold)

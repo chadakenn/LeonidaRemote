@@ -29,3 +29,9 @@ Static validation proves file identity and supported resource parsing. It does n
 Import a release in Mods; its fingerprint selects the profile without a version chooser. When the debugger identifies a running release, only matching already imported resources can be selected automatically. Support management is in Updates. Use the [physical PS5 checklist](PS5_TESTING.md) before making hardware claims or considering publication.
 
 Use [Update Studio](UPDATE_STUDIO.md) to analyze later originals locally. [Signed compatibility packs](COMPATIBILITY_PACKS.md) can add reviewed metadata for formats already supported by the app without replacing the APK. New formats or executable behavior require an app update.
+
+## Installing your original ZIP
+
+In Setup, choose **Install from ZIP** and select your own original release archive. The installer identifies the loader by SHA-256 and shows the detected Leonida version, loader version and release-specific ELF filename. Both v0.4b1 and v0.5b use this flow. Renamed ZIPs are acceptable when their loader and optional language template still match a reviewed original; modified loaders or templates are rejected.
+
+Installation stores the matching loader without launching it. Older stored releases, configuration and existing translations are kept. A matching existing manager filename is preserved rather than replaced; Payload Manager does not expose its content hash, so this is reported as a filename match, not remote fingerprint verification. Normal startup uses the selected original's matching filename and existing game/session checks. It never substitutes another stored release.

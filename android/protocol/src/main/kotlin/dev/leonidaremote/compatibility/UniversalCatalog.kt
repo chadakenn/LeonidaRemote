@@ -17,12 +17,19 @@ object UniversalReleaseImporter {
         buffered.reset()
         if (magic[0] == 0x7f.toByte()) return VerifiedRelease.read(buffered)
         require(magic.contentEquals(byteArrayOf(0x50,0x4b,3,4))) { "Select an original ZIP or ELF" }
+        return readArchive(buffered).release
+    }
+
+    data class VerifiedArchive(val release: VerifiedRelease, val loader: ByteArray, val language: ByteArray?, val ignored: List<String>)
+
+    fun readArchive(input: InputStream): VerifiedArchive {
         var loader: ByteArray? = null
         var language: ByteArray? = null
         val names = hashSetOf<String>()
+        val ignored = mutableListOf<String>()
         var count = 0
         var total = 0L
-        ZipInputStream(buffered).use { zip ->
+        ZipInputStream(input.readBytesBounded(32 * 1024 * 1024).inputStream()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val path = entry.name.trimEnd('/')
@@ -46,12 +53,13 @@ object UniversalReleaseImporter {
                 }
                 if (isLoader) { require(loader == null) { "Multiple loaders in ZIP" }; loader = output!!.toByteArray() }
                 if (isLanguage) { require(language == null) { "Multiple language files" }; language = output!!.toByteArray() }
+                if (!entry.isDirectory && !isLoader && !isLanguage) ignored.add(path)
                 zip.closeEntry()
             }
         }
         val release = VerifiedRelease.read((loader ?: error("No original loader in ZIP")).inputStream())
         language?.let { require(sha256Hex(it) == release.profile.languageSha256) { "Modified language template" } }
-        return release
+        return VerifiedArchive(release, requireNotNull(loader), language, ignored)
     }
 }
 

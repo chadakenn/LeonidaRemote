@@ -25,8 +25,8 @@ import dev.leonidaremote.Tab
 
 @Composable
 internal fun ReleaseInstallerPage(model: AppModel, ui: AppUi) {
-    var language by remember(ui.releaseReady, ui.host) { mutableStateOf(false) }
-    var closed by remember(ui.releaseReady, ui.host) { mutableStateOf(false) }
+    var language by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(false) }
+    var closed by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(false) }
     var port by remember { mutableIntStateOf(1337) }
     var showIgnored by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -37,11 +37,11 @@ internal fun ReleaseInstallerPage(model: AppModel, ui: AppUi) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Download, "Install Leonida")
         GhostButton("Back to payloads", model::closeReleaseInstaller, enabled = !ui.busy)
-        Text("Original v0.4b1 release ZIP · Loader 1.7", color = Cyan)
+        Text(ui.releaseVersion?.let { "Leonida $it / Loader ${ui.releaseLoaderVersion}" } ?: "Choose your original Leonida release ZIP", color = Cyan)
         NeonButton("Choose release ZIP", { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")) }, enabled = !ui.busy)
         Text(ui.releaseMessage, color = Cyan, fontSize = 13.sp)
         if (ui.releaseReady) {
-            Text("Loader · Verified · Store in Payload Manager", color = Muted)
+            Text("${ui.releaseFilename} / SHA-256 verified / Store in Payload Manager", color = Muted)
             Text(if (ui.releaseHasLanguage) "Language template · Verified · Optional" else "No language template included", color = Muted)
             if (ui.releaseIgnored.isNotEmpty()) {
                 GhostButton(if (showIgnored) "Hide skipped files" else "Show skipped files (${ui.releaseIgnored.size})", { showIgnored = !showIgnored })
@@ -64,7 +64,7 @@ internal fun ReleaseInstallerPage(model: AppModel, ui: AppUi) {
             NeonButton(if (ui.busy) "Working…" else "Install to PS5", {
                 model.installReleaseZip(language, port, closed)
                 closed = false
-            }, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy && ui.hostConfirmed && (!language || closed))
+            }, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy && ui.hostConfirmed && !ui.simulator && (!language || closed))
             Text("Storage only. Return to Dashboard for normal story-mode startup. No payload is launched by this installer.", color = Muted, fontSize = 12.sp)
         }
     }
