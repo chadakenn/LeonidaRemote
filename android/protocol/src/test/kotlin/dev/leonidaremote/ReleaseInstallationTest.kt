@@ -132,17 +132,18 @@ class ReleaseInstallationTest {
             val old = PayloadInventory(null, listOf(older))
             val added = payload("new", pkg.filename)
             var uploads = 0
-            val result = ReleaseInstallation.install(pkg, "old", { old }) { name, bytes, slots ->
+            val result = ReleaseInstallation.install(pkg, "old", { old }) { name, bytes, slots, replacement ->
+                assertNull(replacement)
                 uploads++; assertEquals(pkg.filename, name); assertEquals(setOf("old"), slots)
                 assertArrayEquals(pkg.loader, bytes.openStream().use { it.readBytes() })
                 LoaderOutcome.Uploaded("new", "stored") to old.copy(items = old.items + added)
             }
             assertTrue(result.uploaded); assertEquals(added, result.selected)
             assertEquals(listOf(older, added), result.inventory.items); assertEquals(1, uploads)
-            val kept = ReleaseInstallation.install(pkg, "old", { result.inventory }) { _, _, _ -> error("Must not replace") }
+            val kept = ReleaseInstallation.install(pkg, "old", { result.inventory }) { _, _, _, _ -> error("Must not replace") }
             assertFalse(kept.uploaded); assertEquals(added, kept.selected)
             assertTrue(kept.detail.contains("filename match only"))
-            val failure = runCatching { ReleaseInstallation.install(pkg, null, { old }) { _, _, _ ->
+            val failure = runCatching { ReleaseInstallation.install(pkg, null, { old }) { _, _, _, _ ->
                 uploads++; LoaderOutcome.Uploaded(null, "accepted without confirmed slot") to old
             } }
             assertTrue(failure.isFailure); assertEquals(2, uploads)
@@ -153,7 +154,7 @@ class ReleaseInstallationTest {
         pkg.loader[pkg.loader.lastIndex] = (pkg.loader.last().toInt() xor 1).toByte()
         var requests = 0
         assertTrue(runCatching { ReleaseInstallation.install(pkg, null, { requests++; PayloadInventory(null, emptyList()) }) {
-            _, _, _ -> requests++; error("No upload permitted")
+            _, _, _, _ -> requests++; error("No upload permitted")
         } }.isFailure)
         assertEquals(0, requests)
     }

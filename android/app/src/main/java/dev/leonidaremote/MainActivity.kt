@@ -154,6 +154,7 @@ data class AppUi(
     val menuInUse: Boolean = false,
     val storeElfldr: Boolean = false,
     val planConfirmed: Boolean = false,
+    val installMessage: String? = null,
     val offers: List<UpdateOffer> = emptyList(),
     val modState: Map<String, Boolean> = emptyMap(),
     val modBanner: String = "Remote controls are not yet available. You can browse the menu.",
@@ -564,7 +565,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun installReleaseZip(language: Boolean, ftpPort: Int, gameClosed: Boolean) {
+    fun installReleaseZip(language: Boolean, ftpPort: Int, gameClosed: Boolean,
+        mode: UploadMode = UploadMode.KEEP_BOTH, replaceConfirmed: Boolean = false) {
         val pkg = releasePackage ?: return
         val current = _ui.value
         if (current.simulator || !current.releaseInstallerOpen || !current.releaseReady || !current.hostConfirmed ||
@@ -578,32 +580,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             var loaderNote = ""
             try {
-                val result = withContext(Dispatchers.IO) {
-                    fun connected() = _ui.value.host == current.host && _ui.value.hostConfirmed && !_ui.value.simulator &&
-                        ManagerLan.onSubnet(getApplication<Application>(), current.host)
-                    require(connected()) { "Console connection changed" }
-                    ReleaseInstallation.install(pkg, current.selectedIdentity, list = {
-                        require(connected()) { "Console connection changed" }
-                        val listed = coordinator.listStored(current.host, current.managerPort)
-                        require(listed is LoaderCoordinator.Listed) { listed.detail }
-                        listed.inventory
-                    }, upload = { name, source, slots ->
-                        require(connected()) { "Console connection changed" }
-                        coordinator.upload(current.host, current.managerPort, name, source, UploadMode.NEW, slots) { sent, total ->
-                            edit { it.copy(releaseMessage = "Uploading ${pkg.profile.release}: ${if (total > 0) sent * 100 / total else 0}%") }
-                        }
-                    })
+                val result = storeLeonidaPackage(pkg, current, mode, replaceConfirmed) { sent, total ->
+                    edit { it.copy(releaseMessage = "Uploading ${pkg.filename}: ${if (total > 0) sent * 100 / total else 0}%") }
                 }
                 loaderNote = result.detail
                 if (_ui.value.host != current.host || !_ui.value.hostConfirmed) error("Console connection changed")
-                val selected = result.selected
-                if (selected != null) {
-                    prefs.edit().putString("slot:${current.host}", selected.launchIdentity)
-                        .putString("residence:${current.host}", "ps5").apply()
-                }
-                edit { it.copy(payloads = result.inventory.items, releaseMessage = loaderNote,
-                    selectedIdentity = selected?.launchIdentity,
-                    residence = if (selected != null) ElfResidence.PS5_STORAGE else it.residence) }
+                selectStoredLeonida(current, result)
+                edit { it.copy(releaseMessage = loaderNote) }
                 if (language) {
                     edit { it.copy(releaseMessage = "$loaderNote Installing optional language template…") }
                     val note = withContext(Dispatchers.IO) {
@@ -619,6 +602,31 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     "Install incomplete: ${e.message ?: "Transfer failed"}. Check console before retrying. Nothing launched by installer.") }
             } finally { endConfigTransfer() }
         }
+    }
+
+    private suspend fun storeLeonidaPackage(pkg: dev.leonidaremote.research.ReleaseZip, current: AppUi,
+        mode: UploadMode, replaceConfirmed: Boolean, progress: (Long, Long) -> Unit): ReleaseInstallation.Result = withContext(Dispatchers.IO) {
+        fun connected() = _ui.value.host == current.host && _ui.value.hostConfirmed && !_ui.value.simulator &&
+            ManagerLan.onSubnet(getApplication<Application>(), current.host)
+        require(connected()) { "Console connection changed" }
+        ReleaseInstallation.install(pkg, current.selectedIdentity, list = {
+            require(connected()) { "Console connection changed" }
+            val listed = coordinator.listStored(current.host, current.managerPort)
+            require(listed is LoaderCoordinator.Listed) { listed.detail }
+            listed.inventory
+        }, mode = mode, replaceConfirmed = replaceConfirmed, upload = { name, source, slots, replacement ->
+            require(connected()) { "Console connection changed" }
+            coordinator.uploadLeonida(current.host, current.managerPort, name, source, slots, replacement, progress)
+        })
+    }
+
+    private fun selectStoredLeonida(current: AppUi, result: ReleaseInstallation.Result) {
+        check(_ui.value.host == current.host && _ui.value.hostConfirmed) { "Console connection changed" }
+        val selected = result.selected
+        if (selected != null) prefs.edit().putString("slot:${current.host}", selected.launchIdentity)
+            .putString("residence:${current.host}", "ps5").apply()
+        edit { it.copy(payloads = result.inventory.items, selectedIdentity = selected?.launchIdentity,
+            residence = if (selected != null) ElfResidence.PS5_STORAGE else it.residence) }
     }
 
     fun setTab(tab: Tab) {
@@ -717,6 +725,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 busy = false,
                 progress = null,
+                installMessage = it.installMessage?.let { "Installation cancelled. Check Payload Manager before retrying; nothing launched." },
                 banner = "Cancelled. A partial transfer was not retried and nothing was launched.",
             )
         }
@@ -1422,11 +1431,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         edit { it.copy(plan = buildInstallPlan(it.checklist, it.storeElfldr, it.phoneLeonida != null, needsLeonidaUpload(it.phoneLeonida, it.payloads))) }
     }
 
-    fun runConfirmedPlan() {
+    fun runConfirmedPlan(mode: UploadMode = UploadMode.KEEP_BOTH, replaceConfirmed: Boolean = false) {
         val ui = _ui.value
         val plan = ui.plan
         if (plan == null) {
             edit { it.copy(banner = "Probe the console before installing anything.") }
+            return
+        }
+        if (plan.blockedReason != null) {
+            edit { it.copy(installMessage = "Installation blocked: ${plan.blockedReason}") }
             return
         }
         if (!ui.planConfirmed) {
@@ -1437,9 +1450,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             edit { it.copy(banner = "Simulator mode does not download or upload payloads.") }
             return
         }
+        if (mode == UploadMode.REPLACE && !replaceConfirmed) {
+            edit { it.copy(installMessage = "Confirm replacement or choose Keep both. Nothing was transferred.") }
+            return
+        }
         work = viewModelScope.launch {
-            edit { it.copy(busy = true) }
+            edit { it.copy(busy = true, installMessage = "Checking installation plan...") }
             val notes = mutableListOf<String>()
+            var installFailed = false
             for (step in plan.steps) {
                 if (!coroutineContext.isActive) return@launch
                 when (step.action) {
@@ -1451,12 +1469,26 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         val phone = ui.phoneLeonida
                         if (phone == null) notes += "Leonida import is still required. Nothing was downloaded."
                         else if (ReleaseInstallation.profile(phone.sha256) == null) notes += "Unsupported Leonida version. Nothing was uploaded."
-                        else notes += uploadFile(ui.host, phone, UploadMode.NEW)
+                        else try {
+                            val pkg = withContext(Dispatchers.IO) {
+                                val original = phone.file.inputStream().use { dev.leonidaremote.research.ReleaseZip.fromLoader(it) }
+                                require(original.profile.loaderSha256 == phone.sha256 && original.profile.loaderSha256 == selectedReleaseProfile(ui)?.loaderSha256) {
+                                    "Selected original fingerprint changed"
+                                }
+                                original
+                            }
+                            val result = storeLeonidaPackage(pkg, ui, mode, replaceConfirmed) { sent, total ->
+                                edit { it.copy(progress = "Uploading ${pkg.filename}: ${if (total > 0) sent * 100 / total else 0}%") }
+                            }
+                            selectStoredLeonida(ui, result)
+                            notes += result.detail
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { installFailed = true; notes += "Leonida installation failed: ${e.message}. Check Payload Manager before retrying." }
                     }
                     PlanAction.KEEP, PlanAction.BLOCKED -> Unit
                 }
             }
-            val failed = notes.any { note ->
+            val failed = installFailed || notes.any { note ->
                 note.contains("Nothing was") || note.contains("Refused") || note.contains("Could not") ||
                     note.contains("did not") || note.contains("not assume")
             }
@@ -1464,6 +1496,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     busy = false,
                     progress = null,
+                    installMessage = (if (failed) "Installation incomplete. " else "Installation complete. ") + notes.joinToString(" "),
                     banner = if (notes.isEmpty()) "Plan finished. Existing files were kept. Nothing was launched." else notes.joinToString(" "),
                     tab = if (failed) Tab.SETUP else it.tab,
                 )

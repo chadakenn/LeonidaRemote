@@ -629,6 +629,38 @@ class LoaderCoordinator(
         }
     }
 
+    /** Verified original storage only. Broad manager component collisions must use keep_both, never NEW. */
+    suspend fun uploadLeonida(host: String, managerPort: Int, filename: String, source: ByteSource,
+        previousSlots: Set<String>, replacement: ManagedPayload? = null,
+        onProgress: (Long, Long) -> Unit): Pair<LoaderOutcome, PayloadInventory?> {
+        lanRefusal(host, allowPublicLiteral())?.let { return LoaderOutcome.NotSent(it) to null }
+        if (simulator()) return LoaderOutcome.NotSent("Simulator mode does not upload payloads.") to null
+        val bytes = source.openStream().use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(65536)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                require(out.size().toLong() + n <= dev.leonidaremote.compatibility.CompatibilityProfile.MAX_LOADER_SIZE) { "Loader exceeds size limit" }
+                out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+        }
+        val profile = dev.leonidaremote.research.ReleaseInstallation.profile(sha256Hex(bytes))
+        if (profile == null || bytes.size != profile.loaderSize || source.size != bytes.size.toLong() || filename != dev.leonidaremote.research.ReleaseInstallation.filename(profile))
+            return LoaderOutcome.NotSent("Original loader fingerprint or filename mismatch. Nothing uploaded.") to null
+        if (replacement != null) {
+            if (replacement.slot == null || replacement.slot !in previousSlots || !replacement.filename.equals(filename, true))
+                return LoaderOutcome.NotSent("Replacement target was not confirmed for this release. Choose Keep both.") to null
+            val check = api.check(base(host, managerPort), filename)
+            if (check !is ManagerCall.Ok || check.value.existingSlot != replacement.slot ||
+                check.value.existingFilename?.equals(filename, true) != true)
+                return LoaderOutcome.NotSent("Manager replacement target changed or refers to another version. Choose Keep both; nothing overwritten.") to null
+        }
+        return upload(host, managerPort, filename, ByteSource.of(bytes),
+            if (replacement == null) UploadMode.KEEP_BOTH else UploadMode.REPLACE, previousSlots, onProgress)
+    }
+
     suspend fun upload(
         host: String,
         managerPort: Int,

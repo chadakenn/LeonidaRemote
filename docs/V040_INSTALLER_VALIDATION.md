@@ -1,5 +1,7 @@
 # Universal installer validation
 
+Historical validation before physical follow-up: a manager-wide component collision was subsequently found. See [the collision fix](V040_INSTALLER_CONFLICT_FIX.md) for current results.
+
 Validated locally on 2026-12-04. This extends the earlier [gameplay validation](V040_GAMEPLAY_VALIDATION.md).
 
 ## Result

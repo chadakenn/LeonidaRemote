@@ -22,12 +22,15 @@ import androidx.compose.ui.unit.sp
 import dev.leonidaremote.AppModel
 import dev.leonidaremote.AppUi
 import dev.leonidaremote.Tab
+import dev.leonidaremote.loader.UploadMode
 
 @Composable
 internal fun ReleaseInstallerPage(model: AppModel, ui: AppUi) {
     var language by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(false) }
     var closed by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(false) }
     var port by remember { mutableIntStateOf(1337) }
+    var storageMode by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(UploadMode.KEEP_BOTH) }
+    var replaceConfirmed by remember(ui.releaseVersion, ui.releaseReady, ui.host) { mutableStateOf(false) }
     var showIgnored by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(model::inspectReleaseZip)
@@ -59,12 +62,15 @@ internal fun ReleaseInstallerPage(model: AppModel, ui: AppUi) {
                     CheckRow("Game fully closed; no other config editor running", closed, { if (!ui.busy) closed = it })
                 }
             }
+            LeonidaInstallChoice(ui.releaseFilename.orEmpty(), storageMode, { storageMode = it; replaceConfirmed = false },
+                replaceConfirmed, { replaceConfirmed = it }, !ui.busy)
             Text(if (ui.hostConfirmed) "Destination: ${ui.host}" else "Connect your PS5 before installation.", color = Muted)
             if (!ui.hostConfirmed) GhostButton("Connection setup", { model.setTab(Tab.SETUP) }, enabled = !ui.busy)
             NeonButton(if (ui.busy) "Working…" else "Install to PS5", {
-                model.installReleaseZip(language, port, closed)
+                model.installReleaseZip(language, port, closed, storageMode, replaceConfirmed)
+                replaceConfirmed = false
                 closed = false
-            }, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy && ui.hostConfirmed && !ui.simulator && (!language || closed))
+            }, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy && ui.hostConfirmed && !ui.simulator && (!language || closed) && (storageMode != UploadMode.REPLACE || replaceConfirmed))
             Text("Storage only. Return to Dashboard for normal story-mode startup. No payload is launched by this installer.", color = Muted, fontSize = 12.sp)
         }
     }

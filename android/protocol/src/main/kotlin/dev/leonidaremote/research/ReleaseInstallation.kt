@@ -28,22 +28,33 @@ object ReleaseInstallation {
         return if (profile(hash) == null) "Import a verified supported original before launching Leonida. Nothing was sent." else null
     }
     data class Result(val inventory: PayloadInventory, val selected: ManagedPayload?, val uploaded: Boolean, val detail: String)
-    /** All byte checks precede any network operation. Never replaces a stored payload or launches it. */
+    /** Default is non-destructive. Replacement is restricted to the explicitly confirmed same release. */
     suspend fun install(pkg: ReleaseZip, previous: String?, list: suspend () -> PayloadInventory,
-        upload: suspend (String, ByteSource, Set<String>) -> Pair<LoaderOutcome, PayloadInventory?>): Result {
+        mode: UploadMode = UploadMode.KEEP_BOTH, replaceConfirmed: Boolean = false,
+        upload: suspend (String, ByteSource, Set<String>, ManagedPayload?) -> Pair<LoaderOutcome, PayloadInventory?>): Result {
         pkg.verify()
+        require(mode == UploadMode.KEEP_BOTH || (mode == UploadMode.REPLACE && replaceConfirmed)) {
+            "Replacement requires explicit confirmation. Choose Keep both to preserve existing loaders."
+        }
         val old = list()
-        if (old.items.any { it.filename.equals(pkg.filename, true) }) return Result(old, select(pkg.profile, old.items, previous), false,
+        val existing = old.items.filter { it.filename.equals(pkg.filename, true) }
+        if (mode == UploadMode.KEEP_BOTH && existing.isNotEmpty()) return Result(old, select(pkg.profile, old.items, previous), false,
             "Existing ${pkg.profile.release} loader preserved. Stored content hash is not available from Payload Manager; filename match only.")
+        val target = if (mode == UploadMode.REPLACE) existing.singleOrNull()?.takeIf { it.slot != null }
+            ?: error("No unique stored ${pkg.filename} can be replaced. Choose Keep both; other versions will be preserved.") else null
         val slots = old.items.mapNotNull { it.slot }.toSet()
         pkg.verify()
-        val (outcome, fresh) = upload(pkg.filename, ByteSource.of(pkg.loader.copyOf()), slots)
+        val (outcome, fresh) = upload(pkg.filename, ByteSource.of(pkg.loader.copyOf()), slots, target)
         val uploaded = outcome as? LoaderOutcome.Uploaded
         val stored = fresh?.items?.singleOrNull { it.slot != null && it.slot == uploaded?.verifiedSlot &&
-            it.slot !in slots && it.filename.equals(pkg.filename, true) }
+            (it.slot !in slots || it.slot == target?.slot) && it.filename.equals(pkg.filename, true) }
         require(stored != null && fresh != null) {
             "Loader storage not confirmed. ${outcome.detail} Check Payload Manager before retrying."
         }
-        return Result(fresh, stored, true, "Leonida ${pkg.profile.release} / Loader ${pkg.profile.loaderVersion} stored; new manager entry confirmed. Nothing launched.")
+        require(old.items.filter { target == null || it.launchIdentity != target.launchIdentity }.all { prior ->
+            fresh.items.any { it.launchIdentity == prior.launchIdentity && it.filename == prior.filename }
+        }) { "The refreshed list did not confirm preservation of older payloads. Nothing selected; check Payload Manager before retrying." }
+        return Result(fresh, stored, true, "Leonida ${pkg.profile.release} / Loader ${pkg.profile.loaderVersion} stored and matching entry confirmed. " +
+            (if (target == null) "Older loaders preserved. " else "Confirmed matching-version replacement completed. ") + "Nothing launched.")
     }
 }

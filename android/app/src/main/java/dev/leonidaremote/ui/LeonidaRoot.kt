@@ -182,6 +182,8 @@ fun LeonidaRoot(model: AppModel) {
 
 @Composable
 private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit) {
+    var storageMode by remember(ui.host, ui.phoneLeonida?.sha256) { mutableStateOf(dev.leonidaremote.loader.UploadMode.KEEP_BOTH) }
+    var replaceConfirmed by remember(ui.host, ui.phoneLeonida?.sha256) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -263,7 +265,16 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             }
             ui.plan?.blockedReason?.let { Text(it, color = Warn) }
             CheckRow("Allow the listed files to be stored on my PS5", ui.planConfirmed, model::setPlanConfirmed)
-            NeonButton("Install files", model::runConfirmedPlan, enabled = ui.plan != null && ui.planConfirmed && !ui.busy)
+            ui.phoneLeonida?.let { phone ->
+                LeonidaInstallChoice(phone.name, storageMode, { storageMode = it; replaceConfirmed = false },
+                    replaceConfirmed, { replaceConfirmed = it }, !ui.busy)
+            }
+            NeonButton("Install files", {
+                model.runConfirmedPlan(storageMode, replaceConfirmed)
+                replaceConfirmed = false
+            }, enabled = ui.plan != null && ui.planConfirmed && !ui.busy &&
+                (storageMode != dev.leonidaremote.loader.UploadMode.REPLACE || replaceConfirmed))
+            ui.installMessage?.let { Text(it, color = Cyan) }
             if (ui.busy) GhostButton("Cancel transfer", model::cancelTransfer)
             ui.progress?.let { Text(it, color = Cyan) }
         }

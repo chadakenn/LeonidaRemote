@@ -395,7 +395,7 @@ class SetupTest {
         assertTrue((missing as DownloadResult.Rejected).reason.contains("Nothing was stored"))
     }
 
-    @Test fun duplicateStoredLeonidaIsNotReinstalled() {
+    @Test fun importedLeonidaUsesVerifiedStoragePolicyEvenWhenMultipleVersionsExist() {
         val inventory = parseInventory(
             """{"items":[
             {"slot":"local/leonida@a","kind":"local","filename":"LeonidaLoader.elf"},
@@ -403,8 +403,8 @@ class SetupTest {
         )
         val checklist = evaluateChecklist(obs(manager = true, inventory = inventory, loader = true))
         val step = buildInstallPlan(checklist, false, true).steps.first { it.id == ComponentId.LEONIDA_LOADER }
-        assertEquals(PlanAction.KEEP, step.action)
-        assertTrue(step.detail.contains("More than one", ignoreCase = true))
+        assertEquals(PlanAction.IMPORT, step.action)
+        assertTrue(step.detail.contains("Keep both"))
         assertNull(step.asset)
         assertFalse(checklist.first { it.id == ComponentId.LEONIDA_LOADER }.running)
     }

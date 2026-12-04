@@ -24,6 +24,14 @@ class ReleaseZip private constructor(val profile: CompatibilityProfile, val load
         }
     }
     companion object {
+        fun fromLoader(input: InputStream): ReleaseZip {
+            val bytes = input.readBytesBounded(CompatibilityProfile.MAX_LOADER_SIZE)
+            val release = VerifiedRelease.read(bytes.inputStream())
+            ReleaseInstallation.filename(release.profile)
+            release.profile.resources.forEach { release.resource(it.id) }
+            return ReleaseZip(release.profile, bytes, null, emptyList()).also { it.verify() }
+        }
+
         fun read(input: InputStream): ReleaseZip {
             val archive = UniversalReleaseImporter.readArchive(input)
             ReleaseInstallation.filename(archive.release.profile)

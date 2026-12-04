@@ -12,6 +12,9 @@ This checklist is for the next v0.4.0 validation session. Automated tests and an
 
 ## Universal ZIP installer
 
+- [ ] Regression blocker: leave v0.4b1 stored, import v0.5b, and install with Keep both from Setup and from the ZIP installer. Both original filenames and entries must remain; startup must select v0.5b. No NEW-mode duplicate warning should block this path.
+- [ ] Select Replace this version without checking its confirmation. Installation must remain unavailable. Confirm replacement of an existing v0.5b only; v0.4b1 and all config/language files must remain unchanged. If the manager identifies v0.4b1 as the replacement target, the app must refuse and offer Keep both.
+
 - [ ] Inspect v0.4b1 and v0.5b originals in Install from ZIP. Check Leonida/loader versions (v0.4b1 / 1.7, v0.5b / 1.8), SHA-256 verification and their distinct ELF filenames.
 - [ ] Install each version with language installation off. Confirm the new matching manager entry is selected, the older entry remains, and neither payload is launched by the installer.
 - [ ] Inspect the same version again and install. Its existing entry must be preserved without a replacement upload. Existing remote bytes cannot be verified by filename alone.
