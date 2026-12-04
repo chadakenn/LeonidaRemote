@@ -146,6 +146,14 @@ object LeonidaBuild {
     // Independently calculated from the original supplied v0.4b1 loader.
     const val V04B1_LOADER_SHA256 = "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"
     const val V04B1_MENU_SHA256 = "5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2"
+    const val V05_LOADER_SHA256 = "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"
+    const val V05_MENU_SHA256 = "58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7"
+    // Read-only identity windows in executable PT_LOAD, independently checked against RELR.
+    val v05Signatures = listOf(
+        CodeWindow(0x539b,64,"687652bf977f57d6d2cec2c26cf71bbcc57bd227139cd305053d6ec4b7637b8f"),
+        CodeWindow(0x54a9,48,"e344ea10c06d698ae27f2f4c36db34c183bc064083b2de01f821022bcecd0204"),
+        CodeWindow(0x55b3,34,"7d5b53e1018d7ca31d37b8cb670145461e6db8284f85b7a4691730f71dd5460a"),
+    )
     val v04b1Signatures = listOf(
         CodeWindow(0x539b, 64, "0bdb0276f35c4ef64a6ae6a1e392da14c349da13d822bb6b8d2de510d04d776f"),
         CodeWindow(0x54a9, 48, "9cf1a541a028ec349cff162989431779ed36329b7bf0f27512b10a536ebfe523"),
@@ -154,6 +162,7 @@ object LeonidaBuild {
     fun newerLoaderVersion(hash: String): String? = when (hash) {
         V04B_LOADER_SHA256 -> "v0.4b"
         V04B1_LOADER_SHA256 -> "v0.4b1"
+        V05_LOADER_SHA256 -> "v0.5b"
         else -> null
     }
     val godRequested = 0xa53e0 to 4
@@ -220,6 +229,7 @@ class MenuDiagnostics(
     private val windows: List<CodeWindow> = LeonidaBuild.signatures,
     private val newerWindows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04bSignatures else emptyList(),
     private val b1Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04b1Signatures else emptyList(),
+    private val v05Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v05Signatures else emptyList(),
 ) {
     internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
         if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
@@ -296,6 +306,9 @@ class MenuDiagnostics(
         }
         if (b1Windows.isNotEmpty() && b1Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
             candidates.add("v0.4b1" to b1Windows)
+        }
+        if (v05Windows.isNotEmpty() && v05Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.5b" to v05Windows)
         }
         if (windows.any { window ->
                 val addr = LeonidaBuild.imageBase + window.offset.toULong()
@@ -408,6 +421,16 @@ class MenuDiagnostics(
             if (after.requested != target) throw DiagnosticException("Requested state did not persist")
         }
         throw DiagnosticException("Write sent; tracked state did not confirm. Check original menu.")
+    }
+
+    fun v05SettingsIO(): V05SettingsIO = object : V05SettingsIO {
+        override fun version() = this@MenuDiagnostics.version()
+        override fun foreground() = this@MenuDiagnostics.foreground()
+        override fun maps(pid: Int) = this@MenuDiagnostics.maps(pid)
+        override fun read(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int) =
+            b1SettingBytes(identity, ranges, offset, size, protection)
+        override fun write(identity: ForegroundIdentity, setting: V05Setting, value: Int, allowed: () -> Boolean) =
+            sendV05Setting(pipe, identity, setting, value, allowed)
     }
 
     private fun b1SettingBytes(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int): ByteArray {

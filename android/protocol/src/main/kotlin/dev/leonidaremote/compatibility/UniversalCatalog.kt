@@ -17,12 +17,19 @@ object UniversalReleaseImporter {
         buffered.reset()
         if (magic[0] == 0x7f.toByte()) return VerifiedRelease.read(buffered)
         require(magic.contentEquals(byteArrayOf(0x50,0x4b,3,4))) { "Select an original ZIP or ELF" }
+        return readArchive(buffered).release
+    }
+
+    data class VerifiedArchive(val release: VerifiedRelease, val loader: ByteArray, val language: ByteArray?, val ignored: List<String>)
+
+    fun readArchive(input: InputStream): VerifiedArchive {
         var loader: ByteArray? = null
         var language: ByteArray? = null
         val names = hashSetOf<String>()
+        val ignored = mutableListOf<String>()
         var count = 0
         var total = 0L
-        ZipInputStream(buffered).use { zip ->
+        ZipInputStream(input.readBytesBounded(32 * 1024 * 1024).inputStream()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val path = entry.name.trimEnd('/')
@@ -46,12 +53,13 @@ object UniversalReleaseImporter {
                 }
                 if (isLoader) { require(loader == null) { "Multiple loaders in ZIP" }; loader = output!!.toByteArray() }
                 if (isLanguage) { require(language == null) { "Multiple language files" }; language = output!!.toByteArray() }
+                if (!entry.isDirectory && !isLoader && !isLanguage) ignored.add(path)
                 zip.closeEntry()
             }
         }
         val release = VerifiedRelease.read((loader ?: error("No original loader in ZIP")).inputStream())
         language?.let { require(sha256Hex(it) == release.profile.languageSha256) { "Modified language template" } }
-        return release
+        return VerifiedArchive(release, requireNotNull(loader), language, ignored)
     }
 }
 
@@ -61,11 +69,12 @@ data class UniversalCatalogEntry(val id: String, val label: String, val category
 object UniversalCatalog {
     fun read(release: VerifiedRelease, resourceId: String): List<UniversalCatalogEntry> {
         require(CapabilityRegistry(release.profile).canBrowse("catalog.$resourceId")) { "Resource format needs review" }
-        return parse(release.profile.resources.single { it.id == resourceId }.format, release.resource(resourceId))
+        return parse(release.profile.resources.single { it.id == resourceId }.format, release.resource(resourceId),
+            includeVehicleParts = CapabilityRegistry(release.profile).canBrowse("catalog.vehicle_parts"))
     }
-    internal fun parse(format: String, bytes: ByteArray): List<UniversalCatalogEntry> {
+    internal fun parse(format: String, bytes: ByteArray, includeVehicleParts: Boolean = false): List<UniversalCatalogEntry> {
         require(bytes.size >= 32 && bytes.take(4).toByteArray().toString(Charsets.US_ASCII) == format)
-        return when (format) { "LAN1" -> animations(bytes); "LSP1" -> objects(bytes); "LDT1" -> data(bytes); else -> error("Unsupported resource format") }
+        return when (format) { "LAN1" -> animations(bytes); "LSP1" -> objects(bytes); "LDT1" -> data(bytes, includeVehicleParts); else -> error("Unsupported resource format") }
     }
     private fun buffer(bytes: ByteArray) = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     private fun label(bytes: ByteArray, start: Int, end: Int, terminated: Boolean = false): String {
@@ -141,7 +150,7 @@ object UniversalCatalog {
         require(rows.size == count)
         return rows
     }
-    private fun data(bytes: ByteArray): List<UniversalCatalogEntry> {
+    private fun data(bytes: ByteArray, includeVehicleParts: Boolean): List<UniversalCatalogEntry> {
         val b = buffer(bytes)
         val tables = b.getInt(16)
         require(b.getInt(4) == bytes.size && b.getInt(12) == 512 && tables in 9..32 && 20+tables*8 <= 512 && bytes.size % 512 == 0)
@@ -156,6 +165,7 @@ object UniversalCatalog {
             cursor += pages
             if (table < 9) {
                 var ordinal = 0
+                val wardrobeIds = hashSetOf<Int>()
                 repeat(pages) { page ->
                     var pos = (first+page)*512
                     val end = pos+512
@@ -163,20 +173,58 @@ object UniversalCatalog {
                     pos += 2
                     require(count <= 510/(prefixes[table]+fields[table]))
                     repeat(count) {
+                        require(pos + prefixes[table] < end) { "Truncated resource record" }
+                        val wardrobeHash = if (table <= 1) b.getInt(pos) else null
+                        if (wardrobeHash != null) require(wardrobeHash != 0 && wardrobeIds.add(wardrobeHash)) { "Duplicate wardrobe identity" }
                         pos += prefixes[table]
                         val values = List(fields[table]) {
                             val text = label(bytes, pos, end, true)
                             pos += text.toByteArray(Charsets.UTF_8).size+1
                             text
                         }
-                        result.add(UniversalCatalogEntry("table:$table:${ordinal++}", values[0].ifBlank { "Unnamed item $ordinal" }, categories[table], values.drop(1).joinToString(" ")))
+                        val id = if (wardrobeHash != null) "${if (table == 0) "GARMENT" else "OUTFIT"}:$wardrobeHash" else "table:$table:$ordinal"
+                        ordinal++
+                        val name = values[0].ifBlank { if (wardrobeHash != null) "Garment 0x%08X".format(wardrobeHash) else "Unnamed item $ordinal" }
+                        result.add(UniversalCatalogEntry(id, name, categories[table], values.drop(1).joinToString(" ")))
+                        require(result.size <= 200_000) { "Too many data resource records" }
                     }
                     require((pos until end).all { bytes[it] == 0.toByte() }) { "Changed resource record layout" }
                 }
+            } else if (table == 9 && includeVehicleParts) {
+                result.addAll(vehiclePartRecords(bytes, first, pages))
+                require(result.size <= 200_000) { "Too many data resource records" }
             }
             // Later tables are range checked but never interpreted without a compiled format reader.
         }
         require(cursor.toLong()*512 == bytes.size.toLong())
         return result
+    }
+
+    /** Verified table-9 format: sorted nonzero unsigned IDs and one bounded UTF-8 label. */
+    private fun vehiclePartRecords(bytes: ByteArray, first: Int, pages: Int): List<UniversalCatalogEntry> {
+        val b = buffer(bytes)
+        val rows = ArrayList<UniversalCatalogEntry>()
+        var previous = -1L
+        repeat(pages) { page ->
+            var pos = (first + page) * 512
+            val end = pos + 512
+            val count = b.getShort(pos).toInt() and 65535
+            pos += 2
+            require(count in 1..102) { "Invalid vehicle-part page count" }
+            repeat(count) {
+                require(pos + 4 < end) { "Truncated vehicle-part record" }
+                val hash = b.getInt(pos).toLong() and 0xffffffffL
+                require(hash > previous && hash != 0L) { "Duplicate or unsorted vehicle-part identity" }
+                previous = hash
+                pos += 4
+                val name = label(bytes, pos, end, true)
+                require(name.isNotBlank()) { "Empty vehicle-part name" }
+                pos += name.toByteArray(Charsets.UTF_8).size + 1
+                rows.add(UniversalCatalogEntry("part:${hash.toString(16).padStart(8, '0')}", name, "Vehicle parts"))
+                require(rows.size <= 100_000) { "Too many vehicle-part records" }
+            }
+            require((pos until end).all { bytes[it] == 0.toByte() }) { "Unexpected vehicle-part trailing data" }
+        }
+        return rows
     }
 }

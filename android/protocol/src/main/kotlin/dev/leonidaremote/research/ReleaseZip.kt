@@ -1,69 +1,42 @@
 package dev.leonidaremote.research
 
-import java.io.ByteArrayOutputStream
+import dev.leonidaremote.compatibility.*
+import dev.leonidaremote.loader.sha256Hex
 import java.io.InputStream
-import java.security.MessageDigest
-import java.util.zip.ZipInputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
-/** Strict allowlist: no archive paths are used as local or remote destinations. */
-class ReleaseZip internal constructor(
-    val loader: ByteArray,
-    val language: ByteArray?,
-    val ignored: List<String>,
-) {
+/** Uses the same fingerprint and archive validation as gameplay resource imports. */
+class ReleaseZip private constructor(val profile: CompatibilityProfile, val loader: ByteArray,
+    val language: ByteArray?, val ignored: List<String>) {
+    val filename: String get() = ReleaseInstallation.filename(profile)
+    fun verify() {
+        require(ReleaseInstallation.profile(sha256Hex(loader)) == profile) { "Original loader changed; inspect the ZIP again" }
+        require(loader.size == profile.loaderSize) { "Original loader size changed" }
+        language?.let { require(sha256Hex(it) == profile.languageSha256) { "Modified language template" } }
+    }
+    fun save(output: OutputStream) {
+        verify()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry(filename)); zip.write(loader); zip.closeEntry()
+            language?.let { zip.putNextEntry(ZipEntry("language.json")); zip.write(it); zip.closeEntry() }
+        }
+    }
     companion object {
-        const val LANGUAGE_HASH = "d944f77e6119a945d15a6b618399d198f81167b26ebf193bb94a2e5da29f50d9"
-        fun read(input: InputStream): ReleaseZip = parse(input, LeonidaBuild.V04B1_LOADER_SHA256, LANGUAGE_HASH)
-        internal fun digest(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        fun fromLoader(input: InputStream): ReleaseZip {
+            val bytes = input.readBytesBounded(CompatibilityProfile.MAX_LOADER_SIZE)
+            val release = VerifiedRelease.read(bytes.inputStream())
+            ReleaseInstallation.filename(release.profile)
+            release.profile.resources.forEach { release.resource(it.id) }
+            return ReleaseZip(release.profile, bytes, null, emptyList()).also { it.verify() }
+        }
 
-        internal fun parse(input: InputStream, loaderHash: String, languageHash: String): ReleaseZip {
-            var loader: ByteArray? = null
-            var language: ByteArray? = null
-            val ignored = mutableListOf<String>()
-            val names = mutableSetOf<String>()
-            var total = 0L
-            var count = 0
-            ZipInputStream(input).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    require(++count <= 64) { "Too many archive entries" }
-                    val path = entry.name
-                    val clean = path.trimEnd('/')
-                    require(clean.length in 1..240 && !path.startsWith("/") && !path.contains('\\') &&
-                        !path.contains(':') && !path.any { it.isISOControl() } &&
-                        clean.split('/').none { it == "." || it == ".." || it.isEmpty() }) { "Unsafe ZIP entry" }
-                    require(names.add(clean.lowercase(java.util.Locale.ROOT))) { "Duplicate ZIP entry" }
-                    val name = clean.substringAfterLast('/')
-                    val isLoader = !entry.isDirectory && name == SupportedRelease.filename
-                    val isLanguage = !entry.isDirectory && name == "language.json"
-                    val output = if (isLoader || isLanguage) ByteArrayOutputStream() else null
-                    val limit = when { isLoader -> 9_000_000L; isLanguage -> 1_048_576L; else -> 64L * 1024 * 1024 }
-                    val buffer = ByteArray(65536)
-                    var size = 0L
-                    while (true) {
-                        val n = zip.read(buffer)
-                        if (n < 0) break
-                        size += n; total += n
-                        require(size <= limit && total <= 128L * 1024 * 1024) { "ZIP exceeds unpacked size limit" }
-                        output?.write(buffer, 0, n)
-                    }
-                    if (isLoader) {
-                        require(loader == null) { "Multiple Leonida loaders" }
-                        val bytes = output!!.toByteArray()
-                        require(bytes.size >= 4 && bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(0x7f, 0x45, 0x4c, 0x46)) &&
-                            digest(bytes) == loaderHash) { "Loader does not match the original v0.4b1 release" }
-                        loader = bytes
-                    } else if (isLanguage) {
-                        require(language == null) { "Multiple language files" }
-                        val bytes = output!!.toByteArray()
-                        require(digest(bytes) == languageHash) { "Language file differs from the original release template" }
-                        language = bytes
-                    } else if (!entry.isDirectory) ignored.add(clean)
-                    zip.closeEntry()
-                }
-            }
-            return ReleaseZip(loader ?: throw IllegalArgumentException("Original v0.4b1 loader not found in ZIP"), language, ignored.toList())
+        fun read(input: InputStream): ReleaseZip {
+            val archive = UniversalReleaseImporter.readArchive(input)
+            ReleaseInstallation.filename(archive.release.profile)
+            archive.release.profile.resources.forEach { archive.release.resource(it.id) }
+            return ReleaseZip(archive.release.profile, archive.loader, archive.language, archive.ignored).also { it.verify() }
         }
     }
 }

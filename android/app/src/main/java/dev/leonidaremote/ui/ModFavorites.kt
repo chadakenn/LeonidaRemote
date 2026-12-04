@@ -34,7 +34,10 @@ internal enum class FavoriteGroup(val title: String, val studio: StudioPage? = n
     OBJECT("Objects", StudioPage.OBJECTS),
     EFFECT("Effects", StudioPage.EFFECTS),
     LOCATION("Teleport", StudioPage.LOCATIONS),
-    MENU("Original menu", StudioPage.MENU)
+    MENU("Original menu", StudioPage.MENU),
+    VEHICLE_PART("Vehicle customization"),
+    PAIRED_ANIMATION("Paired animations"),
+    PATCH("Patches")
 }
 internal data class ModFavorite(
     val group: FavoriteGroup,
@@ -96,6 +99,17 @@ internal class ModFavoriteStore(context: Context) {
         prefs.edit().putBoolean("animation-migrated", true).apply()
     }
     fun needsAnimationMigration() = !prefs.getBoolean("animation-migrated", false)
+    /** Upgrade a scoped identity only from a locally verified copy of its owning original. */
+    fun promoteVerifiedIdentities(catalogsByRelease: Map<String, Map<String, String>>) {
+        val next = entries.map { entry ->
+            if (entry.catalogSha256 != null) entry else {
+                val catalog = catalogsByRelease[entry.release].orEmpty()
+                val identity = FavoriteIdentities.create(entry.group.name, entry.id, entry.release, catalog)
+                if (identity.resourceSha256 != null) entry.copy(catalogSha256 = identity.resourceSha256) else entry
+            }
+        }.distinctBy { it.identity.stableKey }
+        if (next != entries) save(next)
+    }
 }
 internal val LocalModFavorites = staticCompositionLocalOf<ModFavoriteStore?> { null }
 internal val LocalFavoriteFocus = staticCompositionLocalOf<ModFavorite?> { null }

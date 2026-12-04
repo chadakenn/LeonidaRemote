@@ -20,7 +20,7 @@ IDENTIFIER = re.compile(r"[a-z][a-z0-9_.-]{0,95}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 RESOURCE_FORMATS = {"animations": "LAN1", "data": "LDT1", "objects": "LSP1"}
 PROFILE_REQUIRED = {"schemaVersion", "id", "release", "loaderSha256", "loaderSize", "loaderVersion", "archiveSha256", "languageSha256"}
-PROFILE_FIELDS = PROFILE_REQUIRED | {"reviewed", "commandAdapter", "resources", "capabilities"}
+PROFILE_FIELDS = PROFILE_REQUIRED | {"reviewed", "commandAdapter", "resources", "capabilities", "revision"}
 
 
 def require(ok: bool, message: str) -> None:
@@ -57,6 +57,7 @@ def validate_profiles(profiles: object) -> list[dict]:
         _fields(p, PROFILE_REQUIRED, PROFILE_FIELDS)
         require(len(json.dumps(p, ensure_ascii=False)) <= 128 * 1024, "Profile exceeds size limit")
         require(type(p["schemaVersion"]) is int and p["schemaVersion"] == 1, "Unsupported profile schema")
+        require(_integer(p.get("revision", 1), 1, 2147483647), "Invalid profile revision")
         require(_string(p["id"], IDENTIFIER), "Invalid profile identifier")
         release = p["release"]
         require(isinstance(release, str) and 1 <= len(release) <= 40 and
@@ -66,8 +67,11 @@ def validate_profiles(profiles: object) -> list[dict]:
         require(all(_string(p[name], HASH) for name in ("loaderSha256", "archiveSha256", "languageSha256")), "Invalid SHA-256 fingerprint")
         require(p.get("reviewed") is True, "Unreviewed candidates cannot be signed")
         adapter = p.get("commandAdapter", "none")
-        require(adapter in ("none", "v04b1") and (adapter != "v04b1" or p["loaderSha256"] == B1_HASH),
+        require(adapter in ("none", "v04b1", "v05-basic") and (adapter != "v04b1" or p["loaderSha256"] == B1_HASH) and (adapter != "v05-basic" or p["loaderSha256"] == "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"),
                 "Unknown or unverified command adapter")
+        v05_commands = {"command.player.infinite_health", "command.player.no_ragdoll", "command.player.infinite_breath",
+                        "command.player.never_wanted", "command.vehicle.god_mode", "command.vehicle.no_visual_damage",
+                        "command.vehicle.infinite_fuel"}
         resources = p.get("resources", [])
         require(isinstance(resources, list) and len(resources) <= 16, "Invalid resource count")
         resource_ids, intervals = set(), []
@@ -92,6 +96,9 @@ def validate_profiles(profiles: object) -> list[dict]:
             require(isinstance(cap.get("reason", ""), str) and len(cap.get("reason", "")) <= 512, "Invalid capability reason")
             require(not cap["id"].startswith("command.") or adapter != "none" or
                     cap["status"] in ("unsupported", "review_required"), "Unverified command capability")
+            require(adapter != "v05-basic" or not cap["id"].startswith("command.") or
+                    cap["status"] in ("unsupported", "review_required") or cap["id"] in v05_commands,
+                    "Unreviewed v0.5b command")
             capability_ids.add(cap["id"])
         require(p["id"] not in ids and p["loaderSha256"] not in hashes, "Duplicate profile identity or release fingerprint")
         ids.add(p["id"]); hashes.add(p["loaderSha256"])

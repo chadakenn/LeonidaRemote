@@ -378,7 +378,7 @@ fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leo
                     null,
                 )
             }
-            ComponentId.LEONIDA_LOADER -> if (status.installed && !(leonidaImported && leonidaUpgrade)) {
+            ComponentId.LEONIDA_LOADER -> if (status.installed && !leonidaImported) {
                 PlanStep(
                     status.id,
                     PlanAction.KEEP,
@@ -394,9 +394,9 @@ fun buildInstallPlan(checklist: List<ComponentStatus>, storeElfldr: Boolean, leo
                     status.id,
                     PlanAction.IMPORT,
                     if (leonidaImported && leonidaUpgrade) {
-                        "Store the imported Leonida v0.4b alongside the existing version. No files are replaced or launched."
+                        "Store the verified imported Leonida release alongside existing versions using Keep both. No files are replaced or launched."
                     } else if (leonidaImported) {
-                        "The imported Leonida file will be uploaded after confirmation. It will not be launched. The local SHA-256 is not an independently published checksum."
+                        "Check the verified imported release: preserve a matching stored loader or store it using Keep both. Replacement requires separate confirmation. Nothing is launched."
                     } else {
                         "Import your own Leonida ELF. No authorized distribution endpoint is verified, so nothing is downloaded."
                     },

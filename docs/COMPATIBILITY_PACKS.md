@@ -10,6 +10,8 @@ This build pins the `maintainer-2026` RSA public key. Its SHA-256 fingerprint is
 
 Pack version 1 is prepared in `compatibility/packs/compatibility-pack.json`. Committing that signed data file does not publish a GitHub release. Until a compatibility release is published, checking GitHub can report that no pack is available; built-in profiles remain available offline.
 
+Pack version 2 is prepared in `compatibility/packs/v2/compatibility-pack.json`. It carries v0.5b profile revision 2 for the reviewed tenth table, descriptor views and Player library. Each profile has an independent positive `revision` (default 1). The app chooses the highest reviewed revision for an original fingerprint, so an older cached pack cannot replace newer support bundled with an APK. A newer signed revision can still update that support independently. Rollback changes the selected pack; it does not downgrade compiled app code or newer bundled profiles.
+
 ## Publishing a pack
 
 Use a dedicated GitHub release in `chadakenn/LeonidaRemote` tagged `compatibility-vN`, where `N` is a positive, increasing integer, and attach one asset named `compatibility-pack.json`. The release must be published and not marked prerelease. Checking packs does not check for or install an APK.
@@ -46,3 +48,5 @@ A damaged cache index is refused; built-in compatibility remains the fallback. T
 Rollback selects the previous verified pack without internet access. The highest installed pack version is retained, so a rollback does not permit an older downloaded pack to be installed again as an update. A subsequent update must be newer than every previously installed version. Profiles describe compatibility with the user's locally imported original resources; a pack does not supply those resources or prove the PS5 is running that release.
 
 Static compatibility and successful unit tests do not prove gameplay behavior. Changed or uncertain command mappings require separate review and an app-supported, verified command adapter.
+
+Pack version 3 is prepared locally in `compatibility/packs/v3/compatibility-pack.json`. Its v0.5b revision 3 selects the compiled `v05-basic` adapter for seven experimental boolean player/vehicle settings. It contains no code or command addresses. Older APKs without this adapter reject the pack rather than activating it; installing this implementation requires an APK update. The pack has not been published as a GitHub release. Existing packs remain intact.

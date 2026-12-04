@@ -32,7 +32,8 @@ def data_tables(count=1):
     for index in range(count):
         if index < len(studio.DATA_LAYOUTS):
             prefix, fields = studio.DATA_LAYOUTS[index]
-            page = struct.pack("<H", 1) + bytes(prefix) + b"entry\0" * fields
+            metadata = struct.pack("<I", 42).ljust(prefix, b"\0") if index in (0, 1, 8) else bytes(prefix)
+            page = struct.pack("<H", 1) + metadata + b"entry\0" * fields
         else:
             page = b"future format"
         pages.append(page.ljust(512, b"\0"))
@@ -204,11 +205,41 @@ class UpdateStudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "byte order"):
             studio.analyze(self.archive({"loader.elf": bytes(raw)}))
 
+    def test_vehicle_part_page_format_is_unsigned_sorted_and_bounded(self):
+        raw = (struct.pack("<H", 3) + struct.pack("<I", 1) + b"A\0" +
+               struct.pack("<I", 0x80000000) + b"B\0" + struct.pack("<I", 0xffffffff) + b"C\0").ljust(512, b"\0")
+        self.assertEqual(3, studio._vehicle_parts(raw)["records"])
+        corruptions = [raw[:2] + bytes(4) + raw[6:], raw[:8] + struct.pack("<I", 1) + raw[12:],
+                       raw[:-1] + b"x", raw[:6] + b"\xff" + raw[7:], struct.pack("<H", 103) + raw[2:], raw[:-1]]
+        for corrupt in corruptions:
+            with self.subTest(raw=corrupt[:20]), self.assertRaises((ValueError, UnicodeError)):
+                studio._vehicle_parts(corrupt)
+
+    def test_unrecognized_tenth_table_does_not_inherit_vehicle_part_schema(self):
+        detail = studio._data(data_tables(10))
+        self.assertFalse(detail["fully_decoded"])
+        self.assertFalse(detail["tables"][9]["fully_decoded"])
+        self.assertNotIn("records", detail["tables"][9])
+
+    def test_wardrobe_comparison_reports_exact_record_identity_without_labels(self):
+        before = studio.analyze(self.archive())
+        after = copy.deepcopy(before)
+        resource = next(r for r in after["loader"]["resources"] if r["id"] == "data")
+        fingerprints = resource["validation"]["tables"][0]["record_fingerprints"]
+        fingerprints["43"] = "b" * 64
+        report = studio.compare(before, after)
+        table = next(r for r in report["resources"] if r["id"] == "data")["tables"][0]
+        self.assertEqual(dict(added=1, removed=0, changed=0, unchanged=1), table["record_identity"])
+        fingerprints["42"] = "c" * 64
+        report = studio.compare(before, after)
+        table = next(r for r in report["resources"] if r["id"] == "data")["tables"][0]
+        self.assertEqual(1, table["record_identity"]["changed"])
+
     def _candidate_tables(self) -> bytes:
         pages = []
         for index in range(9):
             prefix, fields = studio.DATA_LAYOUTS[index]
-            pages.append((struct.pack("<H", 1) + bytes(prefix) + b"entry\0" * fields).ljust(512, b"\0"))
+            pages.append((struct.pack("<H", 1) + (struct.pack("<I", 42) + bytes(prefix - 4) if index in (0, 1, 8) else bytes(prefix)) + b"entry\0" * fields).ljust(512, b"\0"))
         # Opaque prefixes use bytes below 32 so a string cannot start inside them.
         # Every label is longer than the 32-byte search prefix, and each page holds
         # more bytes than count * 32, so a fixed stride cannot absorb the trailing zeros.
@@ -319,7 +350,7 @@ class UpdateStudioTests(unittest.TestCase):
     def test_changed_records_report_counts_without_labels(self):
         first = self.archive({"loader.elf": elf(), "language.json": b"{}"}, name="before.zip")
         prefix, _fields = studio.DATA_LAYOUTS[0]
-        page = struct.pack("<H", 2) + (bytes(prefix) + b"entry\0") + (bytes(prefix) + b"other\0")
+        page = struct.pack("<H", 2) + (struct.pack("<I", 42) + bytes(prefix - 4) + b"entry\0") + (struct.pack("<I", 43) + bytes(prefix - 4) + b"other\0")
         blob = bytearray(data_tables())
         blob[512:1024] = page.ljust(512, b"\0")
         second = self.archive({"loader.elf": elf(resources=False) + animation() + bytes(blob) + objects(),

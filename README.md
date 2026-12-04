@@ -57,9 +57,9 @@ If you haven't installed Leonida yet, follow the [setup guide](docs/QUICK_START.
 
 ### v0.4.0 compatibility preview
 
-The next release adds **Mods → Release compatibility** for local ZIP/ELF verification and searchable v0.4b1/v0.5b resource catalogs. Animation and object favorites carry across these originals because their resource fingerprints match. Other favorites keep their release identity.
+The next release recognizes your original ZIP/ELF automatically. **Mods** contains gameplay studios, favorites and the v0.5b Player MP3 library. **Updates** manages signed support packs independently from APK updates. Imported originals stay available offline; a verified running release selects its matching cached resources.
 
-v0.5b resource browsing is supported; its Android commands are unavailable because the original release removed the phone remote and replacement mappings have not been verified. Existing v0.4b1 controls remain available through their original studios.
+v0.5b adds a reviewed vehicle-part catalog and wardrobe records. Shared garment/outfit, animation and object favorites persist when their exact local identities match. Player library transfers verify staged MP3 bytes and preserve existing songs; playback is controlled from the original PS5 menu. Weapon customization, paired animations and patches expose original options while their remote command mappings remain under review. Existing v0.4b1 controls remain available through their original studios.
 
 [Compatibility details](docs/COMPATIBILITY.md) · [Local Update Studio](docs/UPDATE_STUDIO.md) · [Compatibility packs](docs/COMPATIBILITY_PACKS.md)
 

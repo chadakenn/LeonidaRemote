@@ -21,17 +21,20 @@ data class CompatibilityProfile(
     val archiveSha256: String, val languageSha256: String,
     val reviewed: Boolean = false, val commandAdapter: String = "none",
     val resources: List<ResourceSpec> = emptyList(), val capabilities: List<Capability> = emptyList(),
+    val revision: Int = 1,
 ) {
     fun validate() {
         val hash = Regex("[0-9a-f]{64}")
         val identifier = Regex("[a-z][a-z0-9_.-]{0,95}")
         require(schemaVersion == 1) { "Unsupported compatibility schema" }
+        require(revision > 0) { "Invalid compatibility profile revision" }
         require(identifier.matches(id) && release.length in 1..40 && release.none { it.isISOControl() })
         require(loaderVersion.matches(Regex("[0-9]+\\.[0-9]+")))
         require(listOf(loaderSha256, archiveSha256, languageSha256).all { hash.matches(it) })
         require(loaderSize in 4..MAX_LOADER_SIZE)
-        require(commandAdapter in setOf("none", "v04b1")) { "Unknown compiled command adapter" }
+        require(commandAdapter in setOf("none", "v04b1", "v05-basic")) { "Unknown compiled command adapter" }
         require(commandAdapter != "v04b1" || loaderSha256 == B1_HASH) { "Command mappings need independent review" }
+        require(commandAdapter != "v05-basic" || loaderSha256 == V05_HASH) { "Command mappings need independent review" }
         require(resources.size <= 16 && resources.map { it.id }.distinct().size == resources.size)
         resources.forEach {
             require(it.id in setOf("animations", "data", "objects"))
@@ -43,12 +46,18 @@ data class CompatibilityProfile(
         capabilities.forEach {
             require(identifier.matches(it.id) && it.status in setOf("verified", "experimental", "unsupported", "review_required"))
             require(it.reason.length <= 512)
+            require(commandAdapter != "v05-basic" || !it.id.startsWith("command.") ||
+                it.status in setOf("unsupported", "review_required") || it.id in V05_COMMANDS) { "Unreviewed v0.5b command" }
             require(!it.id.startsWith("command.") || commandAdapter != "none" || it.status in setOf("unsupported", "review_required"))
         }
     }
 
     companion object {
         const val MAX_LOADER_SIZE = 16 * 1024 * 1024
+        val V05_COMMANDS = setOf("command.player.infinite_health", "command.player.no_ragdoll",
+            "command.player.infinite_breath", "command.player.never_wanted", "command.vehicle.god_mode",
+            "command.vehicle.no_visual_damage", "command.vehicle.infinite_fuel")
+        const val V05_HASH = "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"
         const val B1_HASH = "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"
     }
 }
@@ -71,7 +80,9 @@ object CompatibilityProfiles {
         require(profiles.map { it.loaderSha256 }.distinct().size == profiles.size)
         installed = profiles.toList()
     }
-    fun all(): List<CompatibilityProfile> = (installed + builtIn).distinctBy { it.loaderSha256 }
+    fun all(): List<CompatibilityProfile> = merge(installed, builtIn)
+    internal fun merge(downloaded: List<CompatibilityProfile>, bundled: List<CompatibilityProfile>): List<CompatibilityProfile> =
+        (downloaded + bundled).groupBy { it.loaderSha256 }.values.map { profiles -> profiles.maxBy { it.revision } }
     fun detect(hash: String): CompatibilityProfile? = all().singleOrNull { it.loaderSha256 == hash.lowercase() && it.reviewed }
 }
 
@@ -83,13 +94,22 @@ class CapabilityRegistry(val profile: CompatibilityProfile?) {
     fun requireCommand(id: String, observedLoaderHash: String) {
         val p = requireNotNull(profile) { "Unknown release; commands blocked" }
         p.validate()
-        require(p.reviewed && p.loaderSha256 == observedLoaderHash && p.commandAdapter == "v04b1") { "Unverified command profile" }
+        require(p.reviewed && p.loaderSha256 == observedLoaderHash && p.commandAdapter in setOf("v04b1", "v05-basic")) { "Unverified command profile" }
+        if (p.commandAdapter == "v05-basic") require(id in CompatibilityProfile.V05_COMMANDS) {
+            "Command is outside the compiled v0.5b adapter"
+        }
         require(feature(id).status in setOf("verified", "experimental")) { "Command unavailable for this release" }
     }
 }
 
 /** Bounded input, full fingerprint, then per-resource integrity checks before parsing. */
 class VerifiedRelease private constructor(val profile: CompatibilityProfile, private val loader: ByteArray) {
+    /** Copies only the user's verified local import; never used for downloaded compatibility data. */
+    fun copyLoaderTo(output: java.io.OutputStream) { output.write(loader) }
+
+    fun matchesWindow(offset: Int, size: Int, sha256: String): Boolean =
+        offset >= 0 && size > 0 && offset.toLong() + size <= loader.size &&
+            sha256Hex(loader.copyOfRange(offset, offset + size)) == sha256
     fun resource(id: String): ByteArray {
         val spec = profile.resources.single { it.id == id }
         val bytes = loader.copyOfRange(spec.offset, spec.offset + spec.size)
