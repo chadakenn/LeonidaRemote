@@ -1,12 +1,14 @@
 # LeonidaRemote v0.4.0 — in development
 
 - Fingerprint-based compatibility profiles and a shared capability registry.
-- Release compatibility browser for verified v0.4b1 and v0.5b resources, with offline import caching.
+- Automatic local/runtime release recognition and offline original caching. Mods contains gameplay and favorites; support management lives in Updates.
 - Local Python Update Studio for release analysis, comparison and unreviewed candidate generation.
 - Signed, data-only compatibility packs with a pinned public key, independent GitHub checks, offline caching and rollback. Packs are activated separately from APK updates.
 - Universal favorites from PR #3, preserving existing saved items and sharing verified animation/object identities across compatible releases.
+- Verified v0.5b vehicle-part records, retained garment/outfit identities, and original weapon/paired-animation/patch options.
+- Player MP3 library management with bounded audio validation, unique staged files and integrity checks. Playback remains in the original PS5 menu.
 
-v0.5b commands, its additional data table and new gameplay features remain unsupported. Static resource validation does not establish gameplay behavior. The existing v0.4b1 command adapter and permanent Android signing configuration are retained. No v0.4.0 signed release has been published.
+v0.5b direct gameplay commands and remote playback remain unsupported. Static resource validation does not establish gameplay behavior. The existing v0.4b1 command adapter and permanent Android signing configuration are retained. Physical PS5 validation is pending; no v0.4.0 signed APK has been published.
 
 # LeonidaRemote v0.3.0 Beta
 
