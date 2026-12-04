@@ -470,8 +470,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(ui.studioResourceMessage, color = Muted)
             NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF once", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
         } else Text("Shared studio resources saved on phone", color = Cyan, fontSize = 12.sp)
-        LiveGodCard(model, ui)
-        NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size} settings", { liveSettings = true }, Modifier.fillMaxWidth())
+        NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size + 1} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Radio", { radio = true }, Modifier.weight(1f))
             GhostButton("Beta support", { betaSupport = true }, Modifier.weight(1f))
