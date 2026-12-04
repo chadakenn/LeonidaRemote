@@ -13,6 +13,39 @@ import java.time.Duration
 
 /** Explicit, private-LAN FTP connection. No automatic login scans or payload starts. */
 internal object ConsoleConfigFtp {
+    fun <T> playerLibrary(context: Context, host: String, port: Int,
+                          action: (dev.leonidaremote.compatibility.PlayerLibraryFiles) -> T): T = withFtp(context, host, port) { ftp ->
+        val directory = dev.leonidaremote.compatibility.LeonidaPlayer.DIRECTORY
+        require(ftp.changeWorkingDirectory(directory)) { "Start the original Leonida Player once to create its music folder" }
+        val files = object : dev.leonidaremote.compatibility.PlayerLibraryFiles {
+            private fun safe(name: String): String {
+                require(name.length in 1..140 && name.none { it == '/' || it == '\\' || it == ':' || it.isISOControl() } && !name.contains(".."))
+                return "$directory/$name"
+            }
+            override fun list() = ftp.listFiles(directory).filter { it.isFile && !it.isSymbolicLink }
+                .map { dev.leonidaremote.compatibility.PlayerTrack(it.name, it.size) }
+            override fun store(filename: String, source: dev.leonidaremote.loader.ByteSource) {
+                require(filename.startsWith('.') && filename.endsWith(".upload"))
+                source.openStream().use { require(ftp.storeFile(safe(filename), it)) { "Song staging failed" } }
+            }
+            override fun read(filename: String): java.io.InputStream {
+                val stream = ftp.retrieveFileStream(safe(filename)) ?: error("Cannot verify staged song")
+                return object : java.io.FilterInputStream(stream) {
+                    override fun close() { super.close(); require(ftp.completePendingCommand()) { "Song verification download incomplete" } }
+                }
+            }
+            override fun rename(from: String, to: String) {
+                require(from.startsWith('.') && from.endsWith(".upload") && dev.leonidaremote.compatibility.LeonidaPlayer.acceptsName(to))
+                require(ftp.rename(safe(from), safe(to))) { "Song rename failed" }
+            }
+            override fun removeStaging(filename: String) {
+                require(filename.startsWith('.') && filename.endsWith(".upload"))
+                ftp.deleteFile(safe(filename))
+            }
+        }
+        action(files)
+    }
+
     private fun <T> withFtp(context: Context, host: String, port: Int, action: (FTPClient) -> T): T {
         require(port == 1337 || port == 2121) { "Select etaHEN or ftpsrv" }
         val wifi = ManagerLan.wifi(context) ?: error("Connect to PS5 Wi-Fi first")

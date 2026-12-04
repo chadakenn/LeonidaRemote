@@ -393,7 +393,45 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     val favorites = rememberModFavorites()
-    CompositionLocalProvider(LocalModFavorites provides favorites) { ModsPageContent(model, ui, favorites) }
+    val profile = ui.originalRelease?.profile
+    val release = profile?.release ?: if (ui.phoneLeonida != null && (ui.runningMenuVersion == null || ui.runningMenuVersion == "v0.4b1")) "v0.4b1" else "unknown"
+    val catalogs = ui.favoriteCatalogsByRelease[release] ?: profile?.resources?.associate { it.id to it.sha256 }
+        ?: if (release == "v0.4b1") dev.leonidaremote.compatibility.FavoriteIdentities.legacyResources else emptyMap()
+    CompositionLocalProvider(LocalModFavorites provides favorites, LocalFavoriteRelease provides release,
+        LocalFavoriteCatalogs provides catalogs) {
+        androidx.compose.runtime.LaunchedEffect(ui.favoriteCatalogsByRelease) {
+            favorites.promoteVerifiedIdentities(ui.favoriteCatalogsByRelease)
+        }
+        when {
+            profile == null && ui.busy -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PageHeading(Icons.Outlined.GridView, "Mods")
+                Text("Recognizing your saved original…", color = Muted)
+            }
+            profile != null && profile.commandAdapter != "v04b1" -> UniversalGameplayPage(model, ui, favorites)
+            profile == null && (ui.phoneLeonida == null || ui.runningMenuVersion?.let { it != "v0.4b1" } == true) -> OriginalImportPage(model, ui, favorites)
+            else -> ModsPageContent(model, ui, favorites)
+        }
+    }
+}
+
+@Composable
+private fun OriginalImportPage(model: AppModel, ui: dev.leonidaremote.AppUi, favorites: ModFavoriteStore) {
+    val chooseOriginal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) model.importStudioResources(uri)
+    }
+    var showFavorites by remember { mutableStateOf(false) }
+    if (showFavorites) { FavoritesPage(favorites, {}) { showFavorites = false }; return }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.Person, "Mods")
+        ConnectionCard(ui) { connect(model, ui) }
+        Text(ui.originalImportMessage, color = Muted)
+        NeonButton(if (ui.busy) "Verifying…" else "Import original ZIP or ELF", {
+            chooseOriginal.launch(arrayOf("*/*"))
+        }, enabled = !ui.busy && !ui.discovering)
+        Text("Your release is recognized automatically. Original files stay on this phone; importing sends nothing to PS5.", color = Muted)
+        if (favorites.entries.isNotEmpty()) NeonButton("Favorites · ${favorites.entries.size}", { showFavorites = true })
+    }
 }
 
 @Composable
@@ -412,8 +450,6 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
     var betaSupport by remember { mutableStateOf(false) }
-    var compatibility by remember { mutableStateOf(false) }
-    if (compatibility) { CompatibilityPage { compatibility = false }; return }
     // The ZIP installer retains the verified ELF on the phone; reuse it for browsing.
     androidx.compose.runtime.LaunchedEffect(studio, ui.phoneLeonida?.file, ui.busy) {
         val file = ui.phoneLeonida?.file
@@ -493,11 +529,14 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
         ConnectionCard(ui) { connect(model, ui) }
-        Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
+        Text("Leonida ${ui.originalRelease?.profile?.release ?: "v0.4b1"}", color = Cyan, fontWeight = FontWeight.Bold)
         if (ui.phoneLeonida == null) Section("Studio resources") {
-            Text(ui.studioResourceMessage, color = Muted)
+            Text(ui.originalImportMessage, color = Muted)
             NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF once", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
-        } else Text("Shared studio resources saved on phone", color = Cyan, fontSize = 12.sp)
+        } else {
+            GhostButton("Change original release", chooseResources, enabled = !ui.busy && !ui.discovering)
+            Text(ui.originalImportMessage, color = Muted, fontSize = 12.sp)
+        }
         NeonButton("★ Favorites · ${favorites.entries.size}", { showFavorites = true }, Modifier.fillMaxWidth())
         NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size + 1} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -505,7 +544,6 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
             GhostButton("Beta support", { betaSupport = true }, Modifier.weight(1f))
         }
         NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
-        NeonButton("Release compatibility · v0.5b resources", { compatibility = true }, Modifier.fillMaxWidth())
         Text("Edit 26 documented settings and manage presets. Console config transfer requires the game to be closed.", color = Muted, fontSize = 13.sp)
 
         NeonButton("Outfit Studio", { studio = StudioPage.OUTFITS }, Modifier.fillMaxWidth())
@@ -629,6 +667,7 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton(if (ui.appUpdate.checking) "Checking…" else "Check app version", model::checkAppRelease, enabled = !ui.appUpdate.checking)
             GhostButton(if (ui.appUpdate.updateAvailable) "View update on GitHub" else "View releases", { links.openUri(dev.leonidaremote.AppReleaseChecker.releasesUrl) })
         }
+        CompatibilityUpdatesSection(model, ui)
         Text("Payload updates", color = Purple, fontWeight = FontWeight.Bold)
         CheckRow("Menu is in use", ui.menuInUse, model::setMenuInUse)
         NeonButton("Check payload updates", model::refreshUpdates)

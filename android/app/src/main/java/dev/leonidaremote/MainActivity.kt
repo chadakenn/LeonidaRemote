@@ -139,6 +139,11 @@ data class AppUi(
     val payloads: List<ManagedPayload> = emptyList(),
     val selectedIdentity: String? = null,
     val phoneLeonida: PhoneFile? = null,
+    val originalRelease: dev.leonidaremote.compatibility.VerifiedRelease? = null,
+    val originalFile: File? = null,
+    val originalImportMessage: String = "Import your original Leonida ZIP or ELF. Its version is detected automatically.",
+    val runningMenuVersion: String? = null,
+    val favoriteCatalogsByRelease: Map<String, Map<String, String>> = emptyMap(),
     val studioResourceMessage: String = "Import the original ZIP or ELF once. Nothing is sent to PS5.",
     val phoneDebugger: PhoneFile? = null,
     val progress: String? = null,
@@ -224,6 +229,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         ).active()?.profiles.orEmpty().let { dev.leonidaremote.compatibility.CompatibilityProfiles.useVerifiedPack(it) }
                     }
                     runCatching { ensurePhoneLeonida() }
+                    restoreOriginalRelease()
                     val cached = File(getApplication<Application>().filesDir, "imports/verified-release.zip")
                     if (cached.isFile && cached.length() <= 16L * 1024 * 1024) {
                         val pkg = runCatching { cached.inputStream().use { dev.leonidaremote.research.ReleaseZip.read(it) } }.getOrNull()
@@ -467,6 +473,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 residence = if (hostString(value.trim(), "residence", "ps5") == "phone") ElfResidence.PHONE_STORAGE else ElfResidence.PS5_STORAGE,
                 bridgeToken = "",
                 menuInUse = false,
+                runningMenuVersion = null,
                 phoneResendAck = false,
                 sawPhoneBytes = false,
                 uploadMessage = null,
@@ -843,6 +850,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     StartupAction.LAUNCH -> {
                         val pid = gathered.pid ?: continue
                         val current = _ui.value
+                        val refusal = legacyLaunchRefusal(current)
+                        if (refusal != null) {
+                            edit { it.copy(startupAction = StartupAction.WAIT_MENU, startupDetail = refusal) }
+                            continue
+                        }
                         if (storyPid != pid || !current.storyReady || !current.patchAck ||
                             !ManagerLan.onSubnet(getApplication<Application>(), current.host)) {
                             clearDisconnectedState()
@@ -982,15 +994,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val report = locate.getOrNull()
                 menuIdentified = report?.status == "menu_identified"
                 menuVersion = report?.menuVersion
+                if (menuIdentified && menuVersion != null) observeOriginalVersion(menuVersion)
+                else if (report != null) edit { it.copy(runningMenuVersion = null) }
                 if (report != null && report.status !in listOf("menu_identified", "expected_code_mapping_missing")) {
                     menuFailed = true
                     menuError = report.status
                 }
                 // Legacy fingerprints are recognized solely to refuse duplicate launches.
-                if (menuIdentified && !SupportedRelease.acceptsMenu(menuVersion)) {
+                if (menuIdentified && !SupportedRelease.acceptsMenu(menuVersion) && menuVersion != "v0.5b") {
                     menuIdentified = false
                     menuFailed = true
-                    menuError = "Unsupported Leonida $menuVersion. Use v0.4b1; no new launch."
+                    menuError = "Leonida $menuVersion has no reviewed profile. Nothing was launched."
                 }
             }
         }
@@ -1015,6 +1029,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 storedMatches = matches.size,
                 storedSelected = matches.any { it.launchIdentity == current.selectedIdentity },
                 launchPid = heldLaunchPid ?: remembered,
+                launchProfileAllowed = SupportedRelease.launchRefusal(
+                    current.originalRelease?.profile?.loaderSha256 ?: current.phoneLeonida?.sha256, null) == null,
             ),
         )
         if (_ui.value.host == host && _ui.value.hostConfirmed) observedPid = pid
@@ -1024,7 +1040,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 " Leonida has not been sent by this check.")
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
-        } else if (decision.action == StartupAction.WAIT_MENU && SupportedRelease.acceptsMenu(menuVersion)) {
+        } else if (decision.action == StartupAction.WAIT_MENU && (SupportedRelease.acceptsMenu(menuVersion) || menuVersion == "v0.5b")) {
             decision.copy(detail = "Leonida $menuVersion identified. Hook validation is not available for this version yet. No new launch.")
         } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
             decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
@@ -1234,60 +1250,109 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Local-only resource import shared by every studio. Never installs or launches a payload. */
+    private val cachedOriginalStore by lazy { dev.leonidaremote.compatibility.OriginalReleaseStore(
+        File(getApplication<Application>().filesDir, "original-releases")) }
+    private fun originalStore() = cachedOriginalStore
+
+    private fun retainLegacyLoader(release: dev.leonidaremote.compatibility.VerifiedRelease): PhoneFile? {
+        if (release.profile.commandAdapter != "v04b1") return null
+        val dir = File(getApplication<Application>().filesDir, "imports").apply { mkdirs() }
+        val target = File(dir, SupportedRelease.filename)
+        if (!target.isFile || target.length() != release.profile.loaderSize.toLong() ||
+            sha256Hex(ByteSource(target.length()) { target.inputStream() }) != release.profile.loaderSha256) {
+            val staged = File.createTempFile("original-loader-", ".tmp", dir)
+            try {
+                staged.outputStream().use { release.copyLoaderTo(it) }
+                java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } finally { staged.delete() }
+        }
+        prefs.edit().putString("phoneLeonida",SupportedRelease.filename).apply()
+        return PhoneFile(SupportedRelease.filename,target.length(),release.profile.loaderSha256,target)
+    }
+
+    private fun observeOriginalVersion(version: String) {
+        if (_ui.value.runningMenuVersion == version) return
+        val selected = runCatching { originalStore().selectDetectedVersion(version) }.getOrNull()
+        edit { it.copy(runningMenuVersion = version, originalRelease = selected?.release, originalFile = selected?.source,
+            originalImportMessage = if (selected != null) "Leonida $version detected on your PS5. Matching resources selected automatically."
+                else "Leonida $version detected on your PS5. Import its original ZIP or ELF to browse your resources.") }
+    }
+
+    /** Restore by fingerprint, including the previous local-only compatibility browser import. */
+    private fun restoreOriginalRelease() {
+        try {
+            val store = originalStore()
+            var selected = store.current() ?: run {
+                val old = File(getApplication<Application>().filesDir, "compatibility-source.local")
+                    .takeIf { it.isFile } ?: _ui.value.phoneLeonida?.file
+                old?.inputStream()?.use { store.import(it) }
+            }
+            // Retain the original that owned legacy favorites before switching to a newer import.
+            val legacy = _ui.value.phoneLeonida?.file
+            if (legacy?.isFile == true && store.cachedVersion("v0.4b1") == null) {
+                val keep = selected?.release?.profile?.release
+                legacy.inputStream().use { store.import(it) }
+                selected = keep?.let { store.selectDetectedVersion(it) } ?: store.current()
+            }
+            _ui.value.runningMenuVersion?.let { selected = store.selectDetectedVersion(it) }
+            val retained = selected?.release?.let { retainLegacyLoader(it) }
+            val identities = dev.leonidaremote.compatibility.CompatibilityProfiles.all().mapNotNull { profile ->
+                store.cachedVersion(profile.release)?.let { cached ->
+                    profile.release to dev.leonidaremote.compatibility.V05Resources.favoriteCatalogs(cached.release)
+                }
+            }.toMap()
+            edit { it.copy(originalRelease = selected?.release, originalFile = selected?.source,
+                phoneLeonida = retained ?: it.phoneLeonida,
+                favoriteCatalogsByRelease = identities,
+                originalImportMessage = selected?.let { s -> "${s.release.profile.release} detected. Resources are saved on this phone." }
+                    ?: "Import your original Leonida ZIP or ELF. Its version is detected automatically.") }
+        } catch (e: Exception) {
+            edit { it.copy(originalRelease = null, originalFile = null,
+                originalImportMessage = "Saved original could not be verified. Import the original ZIP or ELF again.") }
+        }
+    }
+
+    fun refreshOriginalRelease() {
+        viewModelScope.launch { withContext(Dispatchers.IO) { restoreOriginalRelease() } }
+    }
+
+    /** One local import for all releases. Importing never installs, launches or sends a command. */
     fun importStudioResources(uri: Uri) {
         if (_ui.value.busy || _ui.value.discovering || research.ui.value.busy) return
-        edit { it.copy(busy = true, configTransferBusy = true, studioResourceMessage = "Verifying original resources…") }
+        edit { it.copy(busy = true, configTransferBusy = true,
+            studioResourceMessage = "Checking original resources…", originalImportMessage = "Checking original resources…") }
         viewModelScope.launch {
             try {
-                val phone = withContext(Dispatchers.IO) {
+                val imported = withContext(Dispatchers.IO) {
                     val app = getApplication<Application>()
-                    val dir = File(app.filesDir, "imports").apply { mkdirs() }
-                    val target = File(dir, SupportedRelease.filename)
-                    val staged = File.createTempFile("studio-resource-", ".elf", dir)
-                    try {
-                        val input = app.contentResolver.openInputStream(uri)?.buffered()
-                            ?: error("Cannot open selected resource")
-                        input.use { src ->
-                            src.mark(8)
-                            val first = src.read()
-                            val second = src.read()
-                            src.reset()
-                            if (first == 0x50 && second == 0x4b) {
-                                val pkg = dev.leonidaremote.research.ReleaseZip.read(src)
-                                staged.writeBytes(pkg.loader)
-                            } else {
-                                staged.outputStream().use { dest ->
-                                    val buffer = ByteArray(64 * 1024)
-                                    var total = 0L
-                                    while (true) {
-                                        val n = src.read(buffer)
-                                        if (n < 0) break
-                                        total += n
-                                        require(total <= 128L * 1024 * 1024) { "Resource exceeds 128 MB limit" }
-                                        dest.write(buffer, 0, n)
-                                    }
-                                }
-                            }
-                        }
-                        val hash = sha256Hex(ByteSource(staged.length()) { staged.inputStream() })
-                        require(SupportedRelease.acceptsHash(hash)) { "Choose the original Leonida v0.4b1 ZIP or loader ELF" }
-                        require(staged.renameTo(target)) { "Could not save verified resources on phone" }
-                        PhoneFile(SupportedRelease.filename, target.length(), hash, target)
-                    } finally { staged.delete() }
+                    val selected = app.contentResolver.openInputStream(uri)?.use { originalStore().import(it) }
+                        ?: error("Cannot open selected original")
+                    val phone = retainLegacyLoader(selected.release)
+                    selected to phone
                 }
-                prefs.edit().putString("phoneLeonida", phone.name).apply()
-                edit { it.copy(phoneLeonida = phone, planConfirmed = false,
-                    studioResourceMessage = "Resources verified and saved. All studios share this file.") }
+                val (selected, phone) = imported
+                if (phone != null) prefs.edit().putString("phoneLeonida", phone.name).apply()
+                research.clearLiveGod()
+                research.clearLiveSettings()
+                edit { it.copy(originalRelease = selected.release, originalFile = selected.source,
+                    phoneLeonida = phone ?: it.phoneLeonida, planConfirmed = false,
+                    studioResourceMessage = "${selected.release.profile.release} detected. Resources saved on this phone.",
+                    originalImportMessage = "${selected.release.profile.release} detected. Resources saved on this phone.") }
+                withContext(Dispatchers.IO) { restoreOriginalRelease() }
+                if (_ui.value.runningMenuVersion != null && _ui.value.runningMenuVersion != selected.release.profile.release) {
+                    edit { it.copy(originalImportMessage = "${selected.release.profile.release} saved. The matching ${it.runningMenuVersion} resources are selected for your running PS5.") }
+                }
                 rebuildPlan()
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                edit { it.copy(studioResourceMessage = e.message ?: "Resource import failed") }
+                edit { it.copy(studioResourceMessage = "Original rejected: ${e.message}",
+                    originalImportMessage = "Original rejected: ${e.message}. Previous resources were kept.") }
             } finally { endConfigTransfer() }
         }
     }
 
-    fun importLeonida(uri: Uri) = import(uri, debugger = false)
+    fun importLeonida(uri: Uri) = importStudioResources(uri)
     fun importDebugger(uri: Uri) = import(uri, debugger = true)
 
     private fun import(uri: Uri, debugger: Boolean) {
@@ -1461,7 +1526,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun launchDebugger() = launchStored(ComponentId.PS5DEBUG_NG, leonida = false)
     fun launchLeonida() = launchStored(ComponentId.LEONIDA_LOADER, leonida = true)
 
+    private fun legacyLaunchRefusal(state: AppUi): String? = SupportedRelease.launchRefusal(
+        state.originalRelease?.profile?.loaderSha256 ?: state.phoneLeonida?.sha256, state.runningMenuVersion)
+
     private suspend fun deliverLeonida(ui: AppUi): LoaderOutcome {
+        legacyLaunchRefusal(_ui.value)?.let { return LoaderOutcome.NotSent(it) }
         if (ui.simulator || !ui.hostConfirmed || !ManagerLan.onSubnet(getApplication<Application>(), ui.host)) return LoaderOutcome.NotSent("Console connection unavailable. Nothing was sent.")
         return try {
             if (ui.residence == ElfResidence.PHONE_STORAGE) {
@@ -1511,6 +1580,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val ui = _ui.value
         if (ui.busy || !ui.hostConfirmed || !ManagerLan.onSubnet(getApplication<Application>(), ui.host)) return
         if (leonida) {
+            legacyLaunchRefusal(ui)?.let { refusal -> edit { it.copy(banner = refusal) }; return }
             edit { it.copy(tab = Tab.DASHBOARD, banner = "Use automatic startup to verify the game and launch Leonida once.") }
             beginStartup()
             return
