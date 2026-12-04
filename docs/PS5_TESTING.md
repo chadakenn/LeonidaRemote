@@ -22,6 +22,9 @@ This checklist is for the next v0.4.0 validation session. Automated tests and an
 - [ ] Compare config, existing language files and crash guards privately before/after installation. They must remain unchanged. Test optional language installation only with the game fully closed and the language file absent.
 - [ ] Choose a modified loader, wrong-release language template and malformed ZIP. Inspection must fail before any transfer or installation becomes available.
 
+- [ ] Disconnect during upload, after the manager stores bytes, and before inventory verification. The app must report failure or an inconclusive result without retrying or launching. Reconnect and inspect storage before a new manual attempt.
+- [ ] Force-stop Android during a transfer, then reopen. No upload or launch may resume automatically; existing files and configuration must remain intact.
+
 ## Automatic selection and favorites
 
 - [ ] Import v0.4b1 once. Confirm Mods opens the existing studios without a version chooser.

@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Audit release files
+        run: python3 tools/audit_release.py
       - name: Validate feature catalog
         run: python3 tools/validate_profile.py
       - name: Run offline tests

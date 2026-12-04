@@ -4,6 +4,8 @@ A major compatibility and usability update for the Android companion app.
 
 ## What's new
 
+- One installer for Setup and original ZIPs: Keep both preserves release-specific filenames; replacement requires confirmation and targets only the selected version. Upload acknowledgement and stored selection are checked before startup.
+- Scrollable Payloads controls, clearer operation feedback and favorites for wardrobe variants and the seven experimental settings.
 - Automatic recognition of original Leonida v0.4b1 and v0.5b resources.
 - Shared compatibility profiles and independent, signed, data-only updates, with offline caching and rollback.
 - A searchable Favorites hub with persistent stars across supported studios. Verified shared item identities survive compatible release changes.
