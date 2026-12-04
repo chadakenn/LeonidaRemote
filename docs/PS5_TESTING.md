@@ -4,7 +4,7 @@ This checklist is for the next v0.4.0 validation session. Automated tests and an
 
 ## Prepare
 
-- [ ] Keep the existing working Android installation and permanent signing certificate. Record the candidate commit and installed version privately.
+- [ ] Keep the existing working Android installation and permanent signing certificate. Use the private `ps5Test` APK (`dev.leonidaremote.ps5test`, debug signed) alongside it. This separate app has its own imports, connection settings and favorites; it does not replace the production app. Record the candidate commit and installed version privately.
 - [ ] Use the compatible PS5/game setup and offline story mode. Confirm the actual foreground title and game version match the app's supported game profile.
 - [ ] Keep originals locally. Verify the imported loader fingerprint in Updates against the original being run on PS5.
 - [ ] Keep logs, console addresses, pairing details, private keys and game content out of public reports.
@@ -28,6 +28,17 @@ This checklist is for the next v0.4.0 validation session. Automated tests and an
 - [ ] Test one vehicle, model, weapon, wardrobe item, animation and object through the existing validated paths. Record gameplay observations separately from command readbacks.
 - [ ] Open the original overlay, change foreground game/session, or withdraw story-mode consent. Commands must refuse to continue.
 - [ ] Background Android or disconnect Wi-Fi during a pending operation. No one-shot command may be retried automatically.
+
+## v0.5b basic player and vehicle settings
+
+- [ ] Open Player settings. Confirm offline story mode once, keep the original menu closed, and read current values. Cross-check them in the original menu, close it again, and refresh.
+- [ ] Test each setting separately: infinite health (ragdoll), no ragdoll, infinite breath and never wanted. Observe the effect on TV, restore its starting value and check that the effect reverses. Record game effect separately from Android readback.
+- [ ] Enter a normal vehicle. Test vehicle god mode, no visual damage and infinite fuel separately; restore initial values. Test changing vehicles and exiting to foot. Confirm there is no unintended player or nearby-vehicle change.
+- [ ] Open the original menu, pause/block gameplay, change foreground title or stop the script tick. Reads/edits must refuse. Resume, close the overlay and refresh before editing.
+- [ ] Change a setting on PS5 after Android has read it. Android must reject the stale edit and request refresh.
+- [ ] Background Android, revoke consent or disconnect Wi-Fi before/during an edit. Verify no automatic retry. After an inconclusive write, inspect the original setting before a new manual attempt.
+- [ ] Run v0.4b1 with v0.5b resources selected. Runtime fingerprints must reject the v0.5b edit; reconnect should select the cached matching original.
+- [ ] Unknown, modified or unsupported loader/game versions must never permit writes. Do not bypass these checks to complete a test.
 
 ## v0.5b resources and Player
 

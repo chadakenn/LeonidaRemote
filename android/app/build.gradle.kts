@@ -15,6 +15,12 @@ android {
         versionName = "0.4.0"
     }
     buildTypes {
+        create("ps5Test") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".ps5test"
+            versionNameSuffix = "-ps5test"
+            matchingFallbacks += listOf("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
