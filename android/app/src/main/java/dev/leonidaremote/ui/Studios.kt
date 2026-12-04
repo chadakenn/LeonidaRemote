@@ -1,6 +1,7 @@
 package dev.leonidaremote.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -107,10 +108,12 @@ internal fun AnimationStudioPage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var favorites by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val store = LocalModFavorites.current
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.ANIMATION }
+    val favorites = store?.entries.orEmpty().filter { it.group == FavoriteGroup.ANIMATION && it.id.startsWith("dict:") }.mapNotNull { it.id.removePrefix("dict:").toIntOrNull() }.toSet()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
-    var favoritesOnly by remember { mutableStateOf(false) }
+    var favoritesOnly by remember(focus) { mutableStateOf(focus != null) }
     var recentOnly by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf<List<Int>>(emptyList()) }
     var categoryPicker by remember { mutableStateOf(false) }
@@ -124,15 +127,19 @@ internal fun AnimationStudioPage(
         return
     }
     var quickPicker by remember { mutableStateOf(false) }
-    var quickSelection by remember { mutableStateOf<B1QuickAnimation?>(null) }
+    var quickSelection by remember(focus) { mutableStateOf(B1QuickAnimation.values().firstOrNull { focus?.id == "quick:${it.name}" }) }
     val quick = quickSelection
     if (quick != null && ui != null) {
-        DirectCommandPage(ui, animation = quick) { quickSelection = null }
+        DirectCommandPage(ui, animation = quick) { if (focus?.id?.startsWith("quick:") == true) onBack() else quickSelection = null }
         return
     }
+    BackHandler(onBack = onBack)
     val current = libraries?.animations
     LaunchedEffect(current?.fingerprint) {
-        favorites = if (current == null) emptySet() else loadFavorites(context, current)
+        if (current != null && store != null && store.needsAnimationMigration()) {
+            val legacy = loadFavorites(context, current).toList().chunked(200).flatMap { current.recent(it, limit = 200).rows }
+            store.migrateAnimations(legacy.map { ModFavorite(FavoriteGroup.ANIMATION, "dict:${it.id}", it.label.replace('_', ' ')) })
+        }
         recent = if (current == null) emptyList() else context.getSharedPreferences("animation-recent", 0)
             .getString(current.fingerprint, "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.filter { current.contains(it) }.distinct().take(50)
         offset = 0
@@ -164,7 +171,7 @@ internal fun AnimationStudioPage(
     } else {
         "${libraries.animations.size} animation dictionaries · ready to select."
     }
-    val page = remember(current, query, category, favoritesOnly, favorites, recentOnly, recent, offset) { if (recentOnly) current?.recent(recent, query, offset, 40) else current?.search(
+    val page = remember(current, query, category, favoritesOnly, favorites, recentOnly, recent, offset, focus) { if (focus != null) current?.recent(listOfNotNull(focus.id.removePrefix("dict:").toIntOrNull()), query, offset, 40) else if (recentOnly) current?.recent(recent, query, offset, 40) else current?.search(
         query = query,
         category = category,
         favorites = if (favoritesOnly) favorites else null,
@@ -182,7 +189,7 @@ internal fun AnimationStudioPage(
         text = {
             LazyColumn(Modifier.fillMaxWidth()) {
                 items(B1QuickAnimation.values().toList()) { animation ->
-                    GhostButton(animation.label, { quickSelection = animation; quickPicker = false })
+                    FavoriteActionRow(FavoriteGroup.ANIMATION, "quick:${animation.name}", animation.label, { quickSelection = animation; quickPicker = false })
                 }
             }
         },
@@ -206,7 +213,7 @@ internal fun AnimationStudioPage(
     ) {
         item {
             PageHeading(Icons.Outlined.Movie, "Animation Studio")
-            GhostButton("Back to mods", onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods", onBack)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text("67 quick presets and direct dictionary clip loading. No virtual controller required. Experimental.", color = Warn, fontSize = 12.sp)
             if (ui != null) NeonButton("Play quick animation", { quickPicker = true })
@@ -234,7 +241,6 @@ internal fun AnimationStudioPage(
                 Text("${page.total} matches", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
             items(page.rows, key = { it.id }) { entry ->
-                val saved = entry.id in favorites
                 Row(
                     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -247,16 +253,7 @@ internal fun AnimationStudioPage(
                         Text(entry.label.replace('_', ' '), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(entry.path, color = Muted, fontSize = 11.sp, maxLines = 2)
                     }
-                    IconButton(onClick = {
-                        try {
-                            val file = AnimationFavorites(File(context.filesDir, "animation-favorites.txt").toPath(), current)
-                            favorites = file.setFavorite(entry.id, !saved)
-                        } catch (e: Exception) {
-                            note = e.message ?: "Favorites could not be updated."
-                        }
-                    }) {
-                        Icon(if (saved) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = if (saved) "Remove favorite" else "Favorite", tint = if (saved) Purple else Muted)
-                    }
+                    FavoriteStar(FavoriteGroup.ANIMATION, "dict:${entry.id}", entry.label.replace('_', ' '))
                 }
             }
             item {
@@ -309,8 +306,11 @@ internal fun WeaponsStudioPage(
             busy = false
         }
     }
+    val favoriteGroup = if (guard) FavoriteGroup.GUARD_WEAPON else FavoriteGroup.WEAPON
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == favoriteGroup }
+    BackHandler { if (!commands.busy) onBack() }
     val weapons = libraries?.weapons
-    val rows = weapons?.search(query, category).orEmpty()
+    val rows = weapons?.search(query, category).orEmpty().filter { focus == null || focus.id == it.ordinal.toString() }
     val message = note ?: if (weapons == null) {
         "Import the extracted original Leonida v0.4b1 ELF."
     } else {
@@ -323,7 +323,7 @@ internal fun WeaponsStudioPage(
     ) {
         item {
             PageHeading(Icons.Outlined.Star, if(guard) "Bodyguard Weapons" else "Weapons Studio")
-            GhostButton("Back to mods", onBack, enabled = !commands.busy)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods", onBack, enabled = !commands.busy)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Text(if(guard) "Tap Give to equip your guards." else "Tap Give to add a weapon in game.", color = Muted, fontSize = 12.sp)
             if(commands.message.isNotBlank()) Text(commands.message,color=Cyan,fontSize=12.sp)
@@ -355,7 +355,10 @@ internal fun WeaponsStudioPage(
                 Column(
                     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(10.dp),
                 ) {
-                    Text(weapon.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(weapon.name, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        FavoriteStar(favoriteGroup, weapon.ordinal.toString(), weapon.name)
+                    }
                     Text(weapon.category, color = Muted, fontSize = 12.sp)
                     weapon.target?.let { target -> if (ui != null) {
                         GhostButton(if(commands.activeOrdinal==target.ordinal) "Sending…" else if(guard) "Give to guards" else "Give weapon", { commands.submit(target) }, enabled=canSend)
