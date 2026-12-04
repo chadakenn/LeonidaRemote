@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FavoriteIdentityTest {
+    @Test fun wardrobePortabilityRequiresMatchingLocallyVerifiedRecordBytes() {
+        val key="wardrobe:GARMENT:-123"
+        val digest="d".repeat(64)
+        val before=FavoriteIdentities.create("WARDROBE","GARMENT:-123","v0.4b1",mapOf(key to digest))
+        val after=FavoriteIdentities.create("WARDROBE","GARMENT:-123","v0.5b",mapOf(key to digest))
+        assertEquals(before.stableKey,after.stableKey)
+        assertTrue(before.availableIn("v0.5b",mapOf(key to digest)))
+        assertFalse(before.availableIn("v0.5b",mapOf(key to "e".repeat(64))))
+        assertFalse(before.availableIn("v0.5b",emptyMap()))
+        val uncertain=FavoriteIdentities.create("VEHICLE_PART","part:1234abcd","v0.5b",mapOf("data" to digest))
+        assertFalse(uncertain.availableIn("v0.6b",mapOf("data" to digest)))
+    }
     @Test fun sameVerifiedAnimationResourceSurvivesReleaseChange() {
         val old = FavoriteIdentities.create("ANIMATION", "dict:123", "v0.4b1", FavoriteIdentities.legacyResources)
         val next = FavoriteIdentities.create("ANIMATION", "dict:123", "v0.5b", FavoriteIdentities.legacyResources)

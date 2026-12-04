@@ -20,7 +20,7 @@ class ProfileSigningInputTests(unittest.TestCase):
     def test_rejects_candidates_unknown_fields_and_unverified_commands(self):
         valid = profile()
         self.assertEqual([valid], signer.validate_profiles([valid]))
-        for change in (dict(reviewed=False), dict(schemaVersion=2), dict(schemaVersion=True),
+        for change in (dict(reviewed=False), dict(schemaVersion=2), dict(schemaVersion=True), dict(revision=0), dict(revision=True),
                        dict(script="run()"), dict(loaderSize=True), dict(loaderSha256="wrong"),
                        dict(commandAdapter="v04b1"), dict(commandAdapter="downloaded-code"),
                        dict(capabilities=[dict(id="command.direct", status="verified")])):

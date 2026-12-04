@@ -20,7 +20,7 @@ IDENTIFIER = re.compile(r"[a-z][a-z0-9_.-]{0,95}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 RESOURCE_FORMATS = {"animations": "LAN1", "data": "LDT1", "objects": "LSP1"}
 PROFILE_REQUIRED = {"schemaVersion", "id", "release", "loaderSha256", "loaderSize", "loaderVersion", "archiveSha256", "languageSha256"}
-PROFILE_FIELDS = PROFILE_REQUIRED | {"reviewed", "commandAdapter", "resources", "capabilities"}
+PROFILE_FIELDS = PROFILE_REQUIRED | {"reviewed", "commandAdapter", "resources", "capabilities", "revision"}
 
 
 def require(ok: bool, message: str) -> None:
@@ -57,6 +57,7 @@ def validate_profiles(profiles: object) -> list[dict]:
         _fields(p, PROFILE_REQUIRED, PROFILE_FIELDS)
         require(len(json.dumps(p, ensure_ascii=False)) <= 128 * 1024, "Profile exceeds size limit")
         require(type(p["schemaVersion"]) is int and p["schemaVersion"] == 1, "Unsupported profile schema")
+        require(_integer(p.get("revision", 1), 1, 2147483647), "Invalid profile revision")
         require(_string(p["id"], IDENTIFIER), "Invalid profile identifier")
         release = p["release"]
         require(isinstance(release, str) and 1 <= len(release) <= 40 and

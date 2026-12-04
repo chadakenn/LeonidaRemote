@@ -7,6 +7,7 @@
   "required": ["schemaVersion", "id", "release", "loaderSha256", "loaderSize", "loaderVersion", "archiveSha256", "languageSha256"],
   "properties": {
     "schemaVersion": {"const": 1, "default": 1},
+    "revision": {"type": "integer", "minimum": 1, "maximum": 2147483647, "default": 1},
     "id": {"$ref": "#/$defs/identifier"},
     "release": {"type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
     "loaderSha256": {"$ref": "#/$defs/hash"},

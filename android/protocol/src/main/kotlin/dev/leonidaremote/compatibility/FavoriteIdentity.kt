@@ -46,6 +46,9 @@ object FavoriteIdentities {
         "EFFECT" -> "catalog.effects"
         "LOCATION" -> "catalog.locations"
         "MENU" -> "controls.menu"
+        "VEHICLE_PART" -> "catalog.vehicle_parts"
+        "PAIRED_ANIMATION" -> "catalog.paired_animations"
+        "PATCH" -> "patches.vi"
         else -> throw IllegalArgumentException("Unknown favorite group")
     }
 
@@ -53,6 +56,7 @@ object FavoriteIdentities {
     fun resourceFor(featureId: String, itemId: String): String? = when {
         featureId == "catalog.animations" && itemId.matches(Regex("dict:[0-9]{1,6}")) -> "animations"
         featureId == "catalog.objects" && itemId.matches(Regex("catalog:[0-9]{1,3}:[0-9]{1,4}")) -> "objects"
+        featureId == "catalog.wardrobe" && itemId.matches(Regex("(?:GARMENT|OUTFIT):-?[0-9]{1,10}")) -> "wardrobe:$itemId"
         else -> null
     }
 

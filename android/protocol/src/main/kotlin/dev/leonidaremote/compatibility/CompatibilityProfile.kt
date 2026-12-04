@@ -21,11 +21,13 @@ data class CompatibilityProfile(
     val archiveSha256: String, val languageSha256: String,
     val reviewed: Boolean = false, val commandAdapter: String = "none",
     val resources: List<ResourceSpec> = emptyList(), val capabilities: List<Capability> = emptyList(),
+    val revision: Int = 1,
 ) {
     fun validate() {
         val hash = Regex("[0-9a-f]{64}")
         val identifier = Regex("[a-z][a-z0-9_.-]{0,95}")
         require(schemaVersion == 1) { "Unsupported compatibility schema" }
+        require(revision > 0) { "Invalid compatibility profile revision" }
         require(identifier.matches(id) && release.length in 1..40 && release.none { it.isISOControl() })
         require(loaderVersion.matches(Regex("[0-9]+\\.[0-9]+")))
         require(listOf(loaderSha256, archiveSha256, languageSha256).all { hash.matches(it) })
@@ -71,7 +73,9 @@ object CompatibilityProfiles {
         require(profiles.map { it.loaderSha256 }.distinct().size == profiles.size)
         installed = profiles.toList()
     }
-    fun all(): List<CompatibilityProfile> = (installed + builtIn).distinctBy { it.loaderSha256 }
+    fun all(): List<CompatibilityProfile> = merge(installed, builtIn)
+    internal fun merge(downloaded: List<CompatibilityProfile>, bundled: List<CompatibilityProfile>): List<CompatibilityProfile> =
+        (downloaded + bundled).groupBy { it.loaderSha256 }.values.map { profiles -> profiles.maxBy { it.revision } }
     fun detect(hash: String): CompatibilityProfile? = all().singleOrNull { it.loaderSha256 == hash.lowercase() && it.reviewed }
 }
 
@@ -90,6 +94,12 @@ class CapabilityRegistry(val profile: CompatibilityProfile?) {
 
 /** Bounded input, full fingerprint, then per-resource integrity checks before parsing. */
 class VerifiedRelease private constructor(val profile: CompatibilityProfile, private val loader: ByteArray) {
+    /** Copies only the user's verified local import; never used for downloaded compatibility data. */
+    fun copyLoaderTo(output: java.io.OutputStream) { output.write(loader) }
+
+    fun matchesWindow(offset: Int, size: Int, sha256: String): Boolean =
+        offset >= 0 && size > 0 && offset.toLong() + size <= loader.size &&
+            sha256Hex(loader.copyOfRange(offset, offset + size)) == sha256
     fun resource(id: String): ByteArray {
         val spec = profile.resources.single { it.id == id }
         val bytes = loader.copyOfRange(spec.offset, spec.offset + spec.size)

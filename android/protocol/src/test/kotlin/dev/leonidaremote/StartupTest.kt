@@ -9,6 +9,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class StartupTest {
+    @Test fun unreviewedLaunchProfileCannotFallBackToAnotherStoredOriginal() {
+        assertEquals(StartupAction.WAIT_MENU,decideStartup(input().copy(launchProfileAllowed=false)).action)
+        assertEquals(StartupAction.WAIT_MENU,decideStartup(input(storyConfirmed=false).copy(launchProfileAllowed=false)).action)
+    }
     private fun input(
         simulator: Boolean = false,
         host: String = "10.0.0.8",

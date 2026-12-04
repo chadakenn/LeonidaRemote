@@ -32,6 +32,7 @@ data class StartupInput(
     val storedMatches: Int,
     val storedSelected: Boolean,
     val launchPid: Int?,
+    val launchProfileAllowed: Boolean = true,
 )
 
 data class StartupDecision(val action: StartupAction, val detail: String) {
@@ -86,6 +87,9 @@ fun decideStartup(input: StartupInput): StartupDecision {
             StartupAction.WAIT_MENU,
             "Leonida is already loaded or was already started for this game. It will not be launched again.",
         )
+    }
+    if (!input.launchProfileAllowed) {
+        return decision(StartupAction.WAIT_MENU, "This original has no reviewed launch adapter. Start it from your PS5 setup; another release will not be launched.")
     }
     if (!input.storyConfirmed) {
         return decision(

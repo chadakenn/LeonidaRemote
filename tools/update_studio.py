@@ -20,6 +20,8 @@ MAX_TOTAL = 128 * 1024 * 1024
 MAX_ENTRIES = 64
 FORMATS = {b"LAN1": "animations", b"LDT1": "data", b"LSP1": "objects"}
 DATA_LAYOUTS = [(8, 1), (8, 1), (24, 2), (24, 2), (4, 1), (0, 1), (8, 1), (4, 1), (4, 1)]
+# Metadata fingerprint only; the original table is never distributed.
+V05_VEHICLE_PARTS_SHA256 = "b4a75a3463fbd37faa013c529ab79bee48efa156d78cc74e123dae532bb33171"
 
 
 def sha256(data: bytes) -> str:
@@ -87,6 +89,30 @@ def _animation(data: bytes) -> dict:
                 roots=root_count, terminal_entries=len(terminal_keys), fully_decoded=True)
 
 
+def _vehicle_parts(raw: bytes) -> dict:
+    require(raw and len(raw) % 512 == 0, "Invalid vehicle-part page range")
+    previous, total = -1, 0
+    for start in range(0, len(raw), 512):
+        page = raw[start:start + 512]
+        count = struct.unpack_from("<H", page)[0]
+        require(1 <= count <= 102, "Invalid vehicle-part page count")
+        position = 2
+        for _ in range(count):
+            require(position + 4 < 512, "Truncated vehicle-part record")
+            identity = struct.unpack_from("<I", page, position)[0]
+            require(identity > previous and identity != 0, "Duplicate or unsorted vehicle-part identity")
+            previous = identity
+            position += 4
+            end = page.find(b"\0", position)
+            require(end > position, "Invalid vehicle-part label")
+            text = page[position:end].decode("utf-8", errors="strict")
+            require(text.strip() and not any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in text), "Invalid vehicle-part label")
+            position = end + 1
+            total += 1
+        require(position <= 512 and not any(page[position:]), "Unexpected vehicle-part page trailing bytes")
+    return dict(records=total, record_format="uint32-utf8-label-v1", fully_decoded=True)
+
+
 def _data(data: bytes) -> dict:
     size, _, page_size, table_count = _u32(data, 4, 4)
     require(page_size == 512 and 0 < table_count <= 32 and size <= len(data)
@@ -102,28 +128,42 @@ def _data(data: bytes) -> dict:
         count_total = 0
         if index < len(DATA_LAYOUTS):
             prefix, fields = DATA_LAYOUTS[index]
+            identities = {} if index in (0, 1, 8) else None
             for start in range(0, len(raw), 512):
                 page = raw[start:start + 512]
                 count = struct.unpack_from("<H", page)[0]
                 position = 2
                 require(count <= 255, "Invalid data record count")
                 for _ in range(count):
+                    record_start = position
+                    if identities is not None:
+                        require(position + prefix < 512, "Truncated wardrobe record")
+                        identity = struct.unpack_from("<I", page, position)[0]
+                        require(identity != 0 and str(identity) not in identities, "Duplicate wardrobe identity")
                     position += prefix
                     for _ in range(fields):
                         end = page.find(b"\0", position)
                         require(end >= position, "Invalid data string")
                         page[position:end].decode("utf-8", errors="strict")
                         position = end + 1
+                    if identities is not None:
+                        identities[str(identity)] = sha256(page[record_start:position])
+                        require(len(identities) <= 100_000, "Too many wardrobe identities")
                 require(position <= 512 and not any(page[position:]), "Unexpected data page trailing bytes")
                 count_total += count
             row["records"] = count_total
+            if identities is not None:
+                row["record_fingerprints"] = identities
+        elif index == 9 and row["sha256"] == V05_VEHICLE_PARTS_SHA256:
+            row.update(_vehicle_parts(raw))
+            row["kind"] = "vehicle_part_names"
         else:
             row["review"] = "Unknown table record layout; range and fingerprint only"
         tables.append(row)
         cursor += pages
     require(cursor * 512 == size, "Unconsumed data pages")
     return dict(size=size, page_size=page_size, tables=tables,
-                fully_decoded=table_count <= len(DATA_LAYOUTS))
+                fully_decoded=all(table["fully_decoded"] for table in tables))
 
 
 def _objects(data: bytes) -> dict:
@@ -288,9 +328,20 @@ def compare(before: dict, after: dict) -> dict:
         if left and right and identity == "data":
             old_tables = {table["index"]: table for table in left["validation"]["tables"]}
             new_tables = {table["index"]: table for table in right["validation"]["tables"]}
-            row["tables"] = [dict(index=index, status="added" if index not in old_tables else "removed" if index not in new_tables else
-                                  "unchanged" if old_tables[index]["sha256"] == new_tables[index]["sha256"] else "changed")
-                             for index in sorted(old_tables.keys() | new_tables.keys())]
+            row["tables"] = []
+            for index in sorted(old_tables.keys() | new_tables.keys()):
+                table = dict(index=index, status="added" if index not in old_tables else "removed" if index not in new_tables else
+                             "unchanged" if old_tables[index]["sha256"] == new_tables[index]["sha256"] else "changed")
+                if index in old_tables and index in new_tables:
+                    old_records = old_tables[index].get("record_fingerprints")
+                    new_records = new_tables[index].get("record_fingerprints")
+                    if old_records is not None and new_records is not None:
+                        common = old_records.keys() & new_records.keys()
+                        table["record_identity"] = dict(added=len(new_records.keys() - old_records.keys()),
+                            removed=len(old_records.keys() - new_records.keys()),
+                            changed=sum(old_records[key] != new_records[key] for key in common),
+                            unchanged=sum(old_records[key] == new_records[key] for key in common))
+                row["tables"].append(table)
         resources.append(row)
     features = [dict(id="catalog." + row["id"], resource_status=row["status"],
                      compatibility="static_bytes_verified" if row["status"] == "unchanged" else "review_required")

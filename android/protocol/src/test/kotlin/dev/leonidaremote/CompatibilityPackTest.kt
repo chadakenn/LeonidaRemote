@@ -149,4 +149,20 @@ class CompatibilityPackTest {
         assertTrue(verified.profiles.all { it.reviewed })
         assertEquals("none", verified.profiles.single { it.release == "v0.5b" }.commandAdapter)
     }
+
+    @Test fun preparedV2PackCarriesReviewedRevisionAndCannotBeShadowedByCachedV1() {
+        val root=generateSequence(File(System.getProperty("user.dir")).absoluteFile) {it.parentFile}
+            .first {File(it,"compatibility/packs/v2/compatibility-pack.json").isFile}
+        val trusted=CompatibilityPackVerifier(dev.leonidaremote.compatibility.CompatibilityPackKeys.trusted())
+        val current=trusted.verify(File(root,"compatibility/packs/v2/compatibility-pack.json").readBytes())
+        assertEquals(2,current.version)
+        val profile=current.profiles.single {it.release=="v0.5b"}
+        assertEquals(2,profile.revision)
+        assertEquals(dev.leonidaremote.compatibility.CompatibilityProfiles.builtIn.single {it.release=="v0.5b"},profile)
+        assertTrue(dev.leonidaremote.compatibility.CapabilityRegistry(profile).canBrowse("catalog.vehicle_parts"))
+        assertTrue(dev.leonidaremote.compatibility.CapabilityRegistry(profile).canBrowse("player.library"))
+        val old=trusted.verify(File(root,"compatibility/packs/compatibility-pack.json").readBytes())
+        val selected=dev.leonidaremote.compatibility.CompatibilityProfiles.merge(old.profiles,current.profiles).single {it.release=="v0.5b"}
+        assertEquals(profile,selected)
+    }
 }
