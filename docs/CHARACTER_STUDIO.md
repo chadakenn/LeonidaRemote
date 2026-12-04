@@ -1,5 +1,7 @@
 # Character Studio
 
+> Historical research snapshot for an earlier release. For the current v0.4b1 beta, see the [app guide](APP_GUIDE.md) and [direct migration notes](DIRECT_COMMAND_MIGRATION.md).
+
 The user requested appearance controls including chest, butt, overall height and optional eye color. Use only the controls supported by the original Leonida v0.3 beta menu.
 
 ## Static evidence

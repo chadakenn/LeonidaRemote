@@ -1,5 +1,7 @@
 # Read-only God Mode observation
 
+> **Historical development research.** The active Android app supports Leonida v0.4b1 only. Do not use the older v0.3 offsets, tools or profile as a current installation guide. Start with the [project README](../README.md) and [beginner setup](../docs/QUICK_START.md). These original notes are retained for reproducibility, not current hardware support.
+
 Use only with your own console in story mode on a trusted isolated LAN. No writes, injections or function calls are implemented. Do not expose the debugger service to the internet.
 
 The v0.3 beta loader's IMAGE log format has been checked in disassembly: the first address is assigned to A_IMG. The observer uses a fresh loader.log to obtain the current PID/title and image base. Three SHA-256 code-window checks from the original embedded menu are required on every sample; foreground identity and game version 01.002.001 must match before and after reading. The data layout is a hypothesis until checked live. No raw third-party binary bytes are distributed.

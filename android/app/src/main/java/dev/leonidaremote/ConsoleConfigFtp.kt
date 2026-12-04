@@ -1,0 +1,115 @@
+package dev.leonidaremote
+
+import android.content.Context
+import dev.leonidaremote.research.ConfigFiles
+import dev.leonidaremote.research.ConfigTransfer
+import dev.leonidaremote.research.SavedSettings
+import org.apache.commons.net.ftp.FTP
+import org.apache.commons.net.ftp.FTPClient
+import org.apache.commons.net.ftp.FTPReply
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.time.Duration
+
+/** Explicit, private-LAN FTP connection. No automatic login scans or payload starts. */
+internal object ConsoleConfigFtp {
+    private fun <T> withFtp(context: Context, host: String, port: Int, action: (FTPClient) -> T): T {
+        require(port == 1337 || port == 2121) { "Select etaHEN or ftpsrv" }
+        val wifi = ManagerLan.wifi(context) ?: error("Connect to PS5 Wi-Fi first")
+        require(ManagerLan.onSubnet(context, host)) { "Console must be on your local Wi-Fi subnet" }
+        val ftp = FTPClient()
+        ftp.setSocketFactory(wifi.network.socketFactory)
+        ftp.connectTimeout = 4000
+        ftp.defaultTimeout = 6000
+        ftp.setDataTimeout(Duration.ofSeconds(8))
+        // Ignore host supplied in PASV reply; connect to control peer only.
+        ftp.setIpAddressFromPasvResponse(false)
+        ftp.setRemoteVerificationEnabled(true)
+        try {
+            ftp.connect(host, port)
+            ftp.soTimeout = 6000
+            require(FTPReply.isPositiveCompletion(ftp.replyCode)) { "FTP connection rejected" }
+            require(ftp.login("anonymous", "anonymous")) { "FTP login failed" }
+            ftp.enterLocalPassiveMode()
+            require(ftp.setFileType(FTP.BINARY_FILE_TYPE)) { "FTP binary mode refused" }
+            return action(ftp)
+        } finally {
+            if (ftp.isConnected) runCatching { ftp.disconnect() }
+        }
+    }
+
+    private fun <T> session(context: Context, host: String, port: Int, action: (ConfigFiles) -> T): T =
+        withFtp(context, host, port) { ftp ->
+            val remote = object : ConfigFiles {
+                override fun read(path: String): ByteArray {
+                    val input = ftp.retrieveFileStream(path) ?: error("Cannot read $path. Save settings in the original menu first.")
+                    val data = input.use {
+                        val out = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val n = it.read(buffer)
+                            if (n < 0) break
+                            require(out.size() + n <= SavedSettings.MAX_BYTES) { "Console file exceeds limit" }
+                            out.write(buffer, 0, n)
+                        }
+                        out.toByteArray()
+                    }
+                    require(ftp.completePendingCommand()) { "FTP download incomplete" }
+                    return data
+                }
+                override fun store(path: String, bytes: ByteArray) {
+                    require(ftp.storeFile(path, ByteArrayInputStream(bytes))) { "FTP staging or backup failed" }
+                }
+                override fun rename(from: String, to: String) {
+                    require(ftp.rename(from, to)) { "FTP server refused replacement" }
+                }
+            }
+            action(remote)
+        }
+
+    /** Install the original language template only when absent. Game must be closed.
+     * Never touches config.json or the crash marker. FTP is not a transaction lock.
+     */
+    fun installLanguageIfMissing(context: Context, host: String, port: Int, bytes: ByteArray): String =
+        withFtp(context, host, port) { ftp ->
+            require(bytes.size in 1..1_048_576) { "Invalid language template size" }
+            val directory = "/data/leonida"
+            if (!ftp.changeWorkingDirectory(directory)) {
+                require(ftp.makeDirectory(directory) && ftp.changeWorkingDirectory(directory)) { "Cannot access $directory" }
+            }
+            fun absent(): Boolean {
+                val listing = ftp.listFiles()
+                require(FTPReply.isPositiveCompletion(ftp.replyCode)) { "Cannot verify whether language.json already exists" }
+                return listing.none { it.name.equals("language.json", ignoreCase = true) }
+            }
+            fun matches(name: String): Boolean {
+                val input = ftp.retrieveFileStream(name) ?: return false
+                val actual = input.use {
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val n = it.read(buffer)
+                        if (n < 0) break
+                        require(out.size() + n <= 1_048_576) { "Language readback exceeds limit" }
+                        out.write(buffer, 0, n)
+                    }
+                    out.toByteArray()
+                }
+                return ftp.completePendingCommand() && actual.contentEquals(bytes)
+            }
+            if (!absent()) return@withFtp "Existing language.json preserved."
+            val temp = ".leonidaremote-language-${java.util.UUID.randomUUID()}.tmp"
+            require(ftp.storeFile(temp, ByteArrayInputStream(bytes))) { "Language staging failed" }
+            require(matches(temp)) { "Language staging could not be verified" }
+            if (!absent()) return@withFtp "Existing language.json preserved. Staged template left at $directory/$temp."
+            require(ftp.rename(temp, "language.json")) { "Language installation not confirmed; staged file remains" }
+            require(matches("language.json")) { "Language installation readback failed; check the PS5 before retrying" }
+            "Language template installed and read back at $directory/language.json."
+        }
+
+    fun read(context: Context, host: String, port: Int): ByteArray =
+        session(context, host, port) { ConfigTransfer.read(it) }
+
+    fun replace(context: Context, host: String, port: Int, baseline: ByteArray, draft: SavedSettings): String =
+        session(context, host, port) { ConfigTransfer.replace(it, baseline, draft) }
+}

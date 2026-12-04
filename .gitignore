@@ -4,3 +4,10 @@ __pycache__/
 *.pkg
 *.apk
 .env
+
+# Keep signing keys and local secret files out of Git
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties

@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "menu_version": "0.3 beta",
+  "loader_sha256": "3739f6677fd591615389b91982ee83f8bdeed63f098465f0f405dda51fb9004c",
+  "live_enabled": false,
+  "control_kind": "model-specific discrete variant",
+  "category_count": 39,
+  "variant_count_source": "runtime discovery",
+  "eye_color_supported": null,
+  "overall_height_supported": null,
+  "groups": [
+    {
+      "label": "Overall build",
+      "items": [
+        {
+          "label": "Build",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Full Body Muscle Look",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        }
+      ]
+    },
+    {
+      "label": "Body proportions",
+      "items": [
+        {
+          "label": "Breast / Chest Height",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Breast / Chest Volume",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Breast Cosmetic Volume",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Breast Lift",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Breast Spacing",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Butt Additive Volume",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Hip Height",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Upper Thigh Width",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Belly Round Volume",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        }
+      ]
+    },
+    {
+      "label": "Regional muscle",
+      "items": [
+        {
+          "label": "Muscle: Back",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Belly",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Breast / Chest",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Butt",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Calf",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Forearm",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Hip Width",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Neck",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Obliques",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Shoulder",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Thigh",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Muscle: Upper Arm",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        }
+      ]
+    },
+    {
+      "label": "Regional weight",
+      "items": [
+        {
+          "label": "Weight: Back",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Belly",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Breast / Chest",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Butt",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Calf",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Forearm",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Hip Width",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Neck",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Obliques",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Shoulder",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Thigh",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        },
+        {
+          "label": "Weight: Upper Arm",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": true
+        }
+      ]
+    },
+    {
+      "label": "Unresolved labels",
+      "items": [
+        {
+          "label": "Muscle ? (1A1D2A69)",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": false
+        },
+        {
+          "label": "Belly ? (3CB669D0)",
+          "live_enabled": false,
+          "variant_count": null,
+          "show_in_ui": false
+        }
+      ]
+    }
+  ]
+}
