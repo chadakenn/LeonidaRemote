@@ -384,6 +384,7 @@ class MenuDiagnostics(
 
     /** Experimental, one typed setting only. No retries of the write, no writes to tracked state. */
     fun setB1God(expected: B1GodSample, enabled: Boolean, stillAllowed: () -> Boolean): B1GodSample {
+        requireCompatibility("command.god")
         val target = if (enabled) 1 else 0
         if (!stillAllowed()) throw DiagnosticException("Local session no longer authorized")
         val before = b1GodSample()
@@ -435,6 +436,7 @@ class MenuDiagnostics(
     }
 
     fun readB1Settings(settings: List<B1Setting>, allowed: () -> Boolean): B1SettingsSnapshot {
+        requireCompatibility("command.live_settings")
         require(settings.isNotEmpty() && settings.distinct().size == settings.size && settings.size <= 6)
         if (!allowed()) throw DiagnosticException("Local session no longer authorized")
         version()
@@ -851,6 +853,7 @@ class MenuDiagnostics(
     /** Direct command session: verifies the exact menu and a progressing original script tick.
      * Does not open the menu, alter its cursor, install code or require PBS. */
     private fun directSession(allowed: () -> Boolean): Pair<ForegroundIdentity,List<MapRange>> {
+        requireCompatibility("command.direct")
         if(!allowed()) throw DiagnosticException("Confirm offline story mode")
         version()
         val identity=foreground()
@@ -875,6 +878,14 @@ class MenuDiagnostics(
         if(!progressed) throw DiagnosticException("Original script tick is not active")
         directGuard(identity,ranges,allowed)
         return identity to ranges
+    }
+
+    private fun requireCompatibility(feature: String) {
+        // This adapter is compiled for b1 only. Live code windows below independently verify
+        // the foreground executable before any write; an imported file is never live proof.
+        dev.leonidaremote.compatibility.CapabilityRegistry(
+            dev.leonidaremote.compatibility.CompatibilityProfiles.detect(LeonidaBuild.V04B1_LOADER_SHA256)
+        ).requireCommand(feature, LeonidaBuild.V04B1_LOADER_SHA256)
     }
 
     private fun verifyDirectWindow(identity: ForegroundIdentity,ranges: List<MapRange>,window: CodeWindow,protection: Int): ByteArray {

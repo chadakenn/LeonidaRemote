@@ -8,15 +8,15 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.CodingErrorAction
 
-internal data class V04bLabel(val label: String, val kind: Int, val target: Int? = null, val descriptorRva: Int = 0, val header: Long = 0, val labelRva: Int = 0)
-internal data class V04bGroup(val id: Int, val rows: List<V04bLabel>, val generatedCount: Int? = null)
+data class V04bLabel(val label: String, val kind: Int, val target: Int? = null, val descriptorRva: Int = 0, val header: Long = 0, val labelRva: Int = 0)
+data class V04bGroup(val id: Int, val rows: List<V04bLabel>, val generatedCount: Int? = null)
 
 /**
  * Pinned-file indexed menu table. Submenu targets come from original descriptors.
  * Dynamic rows still require original runtime generation.
  * No console access or writes. No third-party binary is bundled.
  */
-internal object V04bCatalog {
+object V04bCatalog {
     private const val MAX_LOADER_SIZE = 8_952_896
     private const val BIAS = 0x1000
     private data class Layout(
@@ -107,7 +107,7 @@ internal object V04bCatalog {
 
 
 /** Route only through static, parameter-free submenus. No invented dynamic list entries. */
-internal fun staticActionRoute(groups: List<V04bGroup>, pageId: Int, rowIndex: Int): List<B1MenuStep>? {
+fun staticActionRoute(groups: List<V04bGroup>, pageId: Int, rowIndex: Int): List<B1MenuStep>? {
     val byId = groups.associateBy { it.id }
     // The original wanted menu can substitute a different runtime descriptor table.
     if (pageId == 51) return null

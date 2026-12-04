@@ -144,8 +144,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         else -> null
                     }
                     if(destination!=null && onOpenStudio!=null) onOpenStudio(destination)
-                    else trail = if (query.isNotBlank()) listOf(0 to "Main menu", row.target to row.label)
-                        else trail + (row.target to row.label)
+                    else trail = if (query.isNotBlank()) listOf(0 to "Main menu", requireNotNull(row.target) to row.label)
+                        else trail + (requireNotNull(row.target) to row.label)
                     query = ""
                 })
             } else {
@@ -201,7 +201,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             }
         }
         if (query.isBlank() && page?.generatedCount != null) item {
-            Text(if (page.generatedCount > 0) "Original runtime list: ${page.generatedCount} declared entries."
+            Text(if (requireNotNull(page.generatedCount) > 0) "Original runtime list: ${page.generatedCount} declared entries."
                 else "This page is generated or empty in the static table.", color = Muted)
         }
         if (query.isNotBlank() && visible.isEmpty()) item { Text("No matching labels.", color = Muted) }
