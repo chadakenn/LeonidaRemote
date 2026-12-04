@@ -235,6 +235,184 @@ class UpdateStudioTests(unittest.TestCase):
         table = next(r for r in report["resources"] if r["id"] == "data")["tables"][0]
         self.assertEqual(1, table["record_identity"]["changed"])
 
+    def _candidate_tables(self) -> bytes:
+        pages = []
+        for index in range(9):
+            prefix, fields = studio.DATA_LAYOUTS[index]
+            pages.append((struct.pack("<H", 1) + (struct.pack("<I", 42) + bytes(prefix - 4) if index in (0, 1, 8) else bytes(prefix)) + b"entry\0" * fields).ljust(512, b"\0"))
+        # Opaque prefixes use bytes below 32 so a string cannot start inside them.
+        # Every label is longer than the 32-byte search prefix, and each page holds
+        # more bytes than count * 32, so a fixed stride cannot absorb the trailing zeros.
+        def record(ordinal: int, text: bytes) -> bytes:
+            label = text + b"x" * (30 - len(text))
+            return struct.pack("<I", 0x04030201 + ordinal * 0x04040404) + label + b"\0"
+
+        first = struct.pack("<H", 2) + record(0, b"alpha-secret-label") + record(1, b"quartz-label")
+        second = struct.pack("<H", 2) + record(2, b"beta-secret-label") + record(3, b"zeta-label")
+        pages.extend((first.ljust(512, b"\0"), second.ljust(512, b"\0")))
+        header = b"LDT1" + struct.pack("<4I", 12 * 512, 0, 512, 10)
+        header += b"".join(struct.pack("<II", index + 1, 1) for index in range(9))
+        header += struct.pack("<II", 10, 2)
+        return header.ljust(512, b"\0") + b"".join(pages)
+
+    def test_unique_page_grammar_hides_labels_and_does_not_enable_commands(self):
+        discovered, _ = studio.discover_resources(animation() + self._candidate_tables() + objects())
+        data = next(row for row in discovered if row["id"] == "data")
+        grammar = next(table for table in data["validation"]["tables"] if table["index"] == 9)["grammar"]
+        self.assertEqual("unique_minimal", grammar["status"])
+        self.assertEqual(4, grammar["prefix_bytes"])
+        self.assertEqual(1, grammar["string_fields"])
+        self.assertEqual(4, grammar["candidate_records"])
+        self.assertIn(5, grammar["degenerate_prefixes"])
+        self.assertNotIn("layouts", grammar)
+        language = json.dumps({"Aimbot": "hidden aimbot sentence", "Stance & wheels": "hidden stance sentence"}).encode()
+        changelog = b"ADDED\n- Vehicle Customize: 4 parts stay hidden\nREMOVED\n- Phone remote\n"
+        report = studio.analyze(self.archive({
+            "loader.elf": elf(resources=False) + animation() + self._candidate_tables() + objects(),
+            "language.json": language,
+            "changelog.txt": changelog,
+        }))
+        text = json.dumps(report)
+        self.assertNotIn("alpha-secret-label", text)
+        self.assertNotIn("hidden aimbot sentence", text)
+        self.assertNotIn("4 parts stay hidden", text)
+        self.assertNotIn("_record_hashes", text)
+        self.assertEqual("unsupported", next(row["status"] for row in report["mapping"]["features"] if row["id"] == "weapon.aimbot"))
+        self.assertFalse(report["mapping"]["addresses_emitted"])
+        self.assertEqual("none", report["mapping"]["command_adapter"])
+        self.assertEqual([{"feature": "vehicle.customize", "section": "ADDED"}],
+                         report["mapping"]["count_correspondences"][0]["keyword_matches"])
+        profile = studio.candidate_profile(report)
+        self.assertFalse(profile["reviewed"])
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertTrue(all(row["status"] in {"review_required", "unsupported"} for row in profile["capabilities"]))
+        self.assertTrue(all("address" not in row for row in profile["capabilities"]))
+        phone = next(row for row in profile["capabilities"] if row["id"] == "command.phone_remote")
+        self.assertEqual("unsupported", phone["status"])
+        table = next(row for row in profile["capabilities"] if row["id"] == "catalog.data.table9")
+        self.assertEqual("review_required", table["status"])
+        self.assertIn("4-byte prefix", table["reason"])
+
+    def test_ambiguous_page_grammar_is_not_selected(self):
+        page = struct.pack("<H", 1) + b"AB\0CD\0"
+        grammar = studio.classify_paged_table(page.ljust(512, b"\0"))
+        self.assertEqual("ambiguous", grammar["status"])
+        self.assertNotIn("candidate_records", grammar)
+        self.assertGreaterEqual(len(grammar["layouts"]), 2)
+
+    def test_changed_records_report_counts_without_labels(self):
+        first = self.archive({"loader.elf": elf(), "language.json": b"{}"}, name="before.zip")
+        prefix, _fields = studio.DATA_LAYOUTS[0]
+        page = struct.pack("<H", 2) + (struct.pack("<I", 42) + bytes(prefix - 4) + b"entry\0") + (struct.pack("<I", 43) + bytes(prefix - 4) + b"other\0")
+        blob = bytearray(data_tables())
+        blob[512:1024] = page.ljust(512, b"\0")
+        second = self.archive({"loader.elf": elf(resources=False) + animation() + bytes(blob) + objects(),
+                               "language.json": b"{}"}, name="after.zip")
+        report = studio.compare(studio.analyze(first, _private=True), studio.analyze(second, _private=True))
+        table = next(row for row in next(item for item in report["resources"] if item["id"] == "data")["tables"]
+                     if row["index"] == 0)
+        self.assertEqual("changed", table["status"])
+        self.assertEqual(1, table["added_records"])
+        self.assertEqual(0, table["removed_records"])
+        self.assertNotIn("other", json.dumps(report))
+        self.assertNotIn("entry", json.dumps(report))
+
+    def test_nested_elf_image_excludes_nobits(self):
+        names = b"\0.text\0.shstrtab\0.bss\0"
+        header = bytearray(64)
+        header[0:4] = b"\x7fELF"
+        header[4:7] = bytes((2, 1, 1))
+        struct.pack_into("<HHI", header, 16, 3, 62, 1)
+        struct.pack_into("<QQQIHHHHHH", header, 24, 0, 0, 64, 0, 64, 0, 0, 64, 4, 2)
+        sections = bytearray(64 * 4)
+        text_offset = 64 + len(sections)
+        name_offset = text_offset + 4
+        struct.pack_into("<IIQQQQIIQQ", sections, 64, 1, 1, 0, 0, text_offset, 4, 0, 0, 1, 0)
+        struct.pack_into("<IIQQQQIIQQ", sections, 128, 7, 1, 0, 0, name_offset, len(names), 0, 0, 1, 0)
+        struct.pack_into("<IIQQQQIIQQ", sections, 192, 17, 8, 0, 0, 0, 5000, 0, 0, 1, 0)
+        image = bytes(header) + bytes(sections) + b"CODE" + names
+        outer = b"\x7fELF" + b"\0" * 60 + image
+        found = studio.embedded_images(outer)
+        self.assertEqual([(len(image), studio.sha256(image), 5000)],
+                         [(row["size"], row["sha256"], row["nobits_bytes"]) for row in found])
+        self.assertNotIn("CODE", json.dumps(found))
+
+    def _private_sample_label(self, archive: Path) -> str:
+        """Read one original label in memory so the report can be checked without storing it."""
+        with zipfile.ZipFile(archive) as bundle:
+            loader = next(bundle.read(info) for info in bundle.infolist() if info.filename.lower().endswith(".elf"))
+        data = next(row for row in studio.discover_resources(loader)[0] if row["id"] == "data")
+        table = next(row for row in data["validation"]["tables"] if row["index"] == 0)
+        raw = loader[data["offset"] + table["first_page"] * 512:data["offset"] + (table["first_page"] + table["pages"]) * 512]
+        prefix, _fields = studio.DATA_LAYOUTS[0]
+        for page_start in range(0, len(raw), 512):
+            page = raw[page_start:page_start + 512]
+            count = struct.unpack_from("<H", page)[0]
+            position = 2
+            for _ in range(count):
+                position += prefix
+                end = page.find(b"\0", position)
+                label = page[position:end].decode("utf-8")
+                position = end + 1
+                if len(label) >= 3:
+                    return label
+        self.fail("Original garment table had no sample label")
+
+    def test_optional_original_releases_match_reviewed_measurements(self):
+        import os
+        directory = os.environ.get("LEONIDA_RESOURCES")
+        if not directory:
+            self.skipTest("Set LEONIDA_RESOURCES for private original-file checks")
+        root = Path(directory)
+        before = root / "LeonidaMenu_v0.4b1.zip"
+        after = root / "LeonidaMenu_v0.5b.zip"
+        report = studio.compare(studio.analyze(before, _private=True), studio.analyze(after, _private=True))
+        text = json.dumps(report)
+        self.assertNotIn("Phone remote", text)
+        label = self._private_sample_label(after)
+        self.assertGreaterEqual(len(label), 3)
+        self.assertNotIn(label, text)
+        data = next(row for row in report["resources"] if row["id"] == "data")
+        self.assertEqual(["unchanged"] * 8, [row["status"] for row in data["tables"] if 1 <= row["index"] <= 8])
+        garments = next(row for row in data["tables"] if row["index"] == 0)
+        tenth = next(row for row in data["tables"] if row["index"] == 9)
+        self.assertEqual(15, garments["added_records"])
+        self.assertEqual(0, garments["removed_records"])
+        self.assertEqual(1648, garments["shared_prefix_records"])
+        self.assertEqual("unique_minimal", tenth["grammar_status"])
+        fresh = studio.analyze(after)
+        grammar = next(table["grammar"] for table in next(
+            row for row in fresh["loader"]["resources"] if row["id"] == "data")["validation"]["tables"]
+            if table["index"] == 9)
+        self.assertEqual(dict(status="unique_minimal", prefix_bytes=4, string_fields=1, candidate_records=3568),
+                         {key: grammar[key] for key in ("status", "prefix_bytes", "string_fields", "candidate_records")})
+        self.assertEqual(3568, grammar["leading_u32_distinct"])
+        self.assertEqual(0, grammar["leading_u32_equals_jenkins_oaat"])
+        self.assertEqual([{"feature": "vehicle.customize", "section": "ADDED"}],
+                         [row for row in fresh["mapping"]["count_correspondences"][0]["keyword_matches"]
+                          if row["feature"] == "vehicle.customize"])
+        self.assertEqual(dict(available=True, added_keys=263, removed_keys=25, changed_values=0),
+                         {key: report["language_delta"][key] for key in ("available", "added_keys", "removed_keys", "changed_values")})
+        images = {row["status"]: row for row in report["embedded_images"]}
+        self.assertEqual(647376, images["removed"]["size"])
+        self.assertEqual(265952, images["removed"]["offset"])
+        self.assertEqual("5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2", images["removed"]["sha256"])
+        self.assertEqual(659608, images["added"]["size"])
+        self.assertEqual(584672, images["added"]["offset"])
+        self.assertEqual("58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7", images["added"]["sha256"])
+        self.assertEqual(0, images["removed"]["gap_to_adjacent_resource"])
+        self.assertEqual(8, images["added"]["gap_to_adjacent_resource"])
+        self.assertEqual("LAN1", images["removed"]["adjacent_resource"])
+        self.assertEqual("LAN1", images["added"]["adjacent_resource"])
+        self.assertEqual(images["removed"]["section_names"], images["added"]["section_names"])
+        self.assertIn(".dynsym", images["added"]["section_names"])
+        self.assertNotIn(".symtab", images["added"]["section_names"])
+        self.assertFalse(report["commands_verified"])
+        profile = studio.candidate_profile(fresh)
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertFalse(profile["reviewed"])
+        self.assertTrue(all(row["status"] in {"review_required", "unsupported"} for row in profile["capabilities"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,7 @@ import re
 import struct
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 MAX_ARCHIVE = 64 * 1024 * 1024
@@ -22,6 +23,20 @@ FORMATS = {b"LAN1": "animations", b"LDT1": "data", b"LSP1": "objects"}
 DATA_LAYOUTS = [(8, 1), (8, 1), (24, 2), (24, 2), (4, 1), (0, 1), (8, 1), (4, 1), (4, 1)]
 # Metadata fingerprint only; the original table is never distributed.
 V05_VEHICLE_PARTS_SHA256 = "b4a75a3463fbd37faa013c529ab79bee48efa156d78cc74e123dae532bb33171"
+# Keyword evidence only. A match never selects an address or a command adapter.
+FEATURE_KEYWORDS = (
+    ("vehicle.customize", ("vehicle customize", "stance", "camber")),
+    ("vehicle.traffic", ("traffic density", "crazy traffic")),
+    ("weapon.editor", ("weapon editor", "hidden weapon")),
+    ("weapon.aimbot", ("aimbot", "silent aim")),
+    ("animation.paired", ("paired", "dance together", "fist bump")),
+    ("wardrobe.worn_items", ("worn item",)),
+    ("radio.player", ("mp3", "leonida player")),
+    ("radio.auto_pause", ("auto pause", "airplay")),
+    ("patches.vi", ("vi-patch",)),
+    ("fun.ufo", ("ufo",)),
+    ("command.phone_remote", ("phone remote",)),
+)
 
 
 def sha256(data: bytes) -> str:
@@ -36,6 +51,204 @@ def require(condition: bool, message: str) -> None:
 def _u32(data: bytes, offset: int, count: int = 1) -> tuple[int, ...]:
     require(0 <= offset <= len(data) - count * 4, "Truncated resource header")
     return struct.unpack_from("<" + "I" * count, data, offset)
+
+
+def _publish(value):
+    """Drop private measurement fields before a report can be written."""
+    if isinstance(value, dict):
+        return {key: _publish(item) for key, item in value.items() if not str(key).startswith("_")}
+    if isinstance(value, list):
+        return [_publish(item) for item in value]
+    return value
+
+
+def _feature_counts(texts) -> dict[str, int]:
+    rows = list(texts)
+    counts = {}
+    for feature, needles in FEATURE_KEYWORDS:
+        hits = sum(any(needle in text.lower() for needle in needles) for text in rows)
+        if hits:
+            counts[feature] = hits
+    return counts
+
+
+def _integers(text: str) -> set[int]:
+    found = set()
+    for match in re.finditer(r"\d+(?: \d+)*", text):
+        token = match.group().replace(" ", "")
+        if token.isdigit() and len(token) <= 9:
+            found.add(int(token))
+    return found
+
+
+def _jenkins_oaat(text: str) -> int:
+    value = 0
+    for byte in text.lower().encode("utf-8"):
+        value = (value + byte) & 0xFFFFFFFF
+        value = (value + ((value << 10) & 0xFFFFFFFF)) & 0xFFFFFFFF
+        value ^= value >> 6
+    value = (value + ((value << 3) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    value ^= value >> 11
+    value = (value + ((value << 15) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    return value
+
+
+def _page_layout(raw: bytes, prefix: int, fields: int):
+    """Return reconstructed records when one fixed grammar consumes every page."""
+    if prefix < 0 or fields < 0 or (prefix == 0 and fields == 0) or prefix > 32 or fields > 3:
+        return None
+    records = []
+    for start in range(0, len(raw), 512):
+        page = raw[start:start + 512]
+        if len(page) != 512:
+            return None
+        count = struct.unpack_from("<H", page)[0]
+        if count > 255:
+            return None
+        position = 2
+        for _ in range(count):
+            if position + prefix > 512:
+                return None
+            blob = page[position:position + prefix]
+            position += prefix
+            for _ in range(fields):
+                end = page.find(b"\0", position, 512)
+                if end < position:
+                    return None
+                try:
+                    text = page[position:end].decode("utf-8")
+                except UnicodeError:
+                    return None
+                if any(ord(char) < 32 or ord(char) == 127 for char in text):
+                    return None
+                blob += page[position:end + 1]
+                position = end + 1
+            records.append(blob)
+        if any(page[position:]):
+            return None
+    return records
+
+
+def classify_paged_table(raw: bytes) -> dict:
+    """Find page grammars. Longer prefixes that only borrow label bytes are not new layouts."""
+    found = []
+    for prefix in range(0, 33):
+        for fields in range(0, 4):
+            records = _page_layout(raw, prefix, fields)
+            if records is not None:
+                found.append((prefix, fields, records))
+    minimal = []
+    for prefix, fields, records in found:
+        degenerate = False
+        for shorter, same_fields, earlier in found:
+            if same_fields == fields and shorter < prefix and earlier == records:
+                degenerate = True
+                break
+        if not degenerate:
+            minimal.append((prefix, fields, len(records)))
+    if len(minimal) == 1:
+        prefix, fields, count = minimal[0]
+        chosen = next(records for item_prefix, item_fields, records in found
+                      if item_prefix == prefix and item_fields == fields)
+        degenerate = [item_prefix for item_prefix, item_fields, records in found
+                      if item_fields == fields and item_prefix > prefix and records == chosen]
+        grammar = dict(status="unique_minimal", prefix_bytes=prefix, string_fields=fields,
+                       candidate_records=count, degenerate_prefixes=degenerate, fully_decoded=False)
+        if prefix >= 4 and prefix % 4 == 0:
+            words = [struct.unpack_from("<I", record)[0] for record in chosen]
+            grammar["leading_u32_distinct"] = len(set(words))
+            if fields == 1:
+                matched = 0
+                for record in chosen:
+                    end = record.find(b"\0", prefix)
+                    label = record[prefix:end].decode("utf-8")
+                    matched += _jenkins_oaat(label) == struct.unpack_from("<I", record)[0]
+                grammar["leading_u32_equals_jenkins_oaat"] = matched
+        return grammar
+    if not minimal:
+        return dict(status="undecoded", fully_decoded=False)
+    return dict(status="ambiguous", fully_decoded=False,
+                layouts=[dict(prefix_bytes=prefix, string_fields=fields, candidate_records=count)
+                         for prefix, fields, count in minimal])
+
+
+def _elf_image(loader: bytes, offset: int) -> dict | None:
+    """Bounded ELF file image. NOBITS such as .bss is not part of the file."""
+    if offset < 0 or offset + 64 > len(loader) or loader[offset:offset + 4] != b"\x7fELF":
+        return None
+    if loader[offset + 4] != 2 or loader[offset + 5] != 1 or loader[offset + 6] != 1:
+        return None
+    kind, machine = struct.unpack_from("<HH", loader, offset + 16)
+    section_offset = struct.unpack_from("<Q", loader, offset + 40)[0]
+    section_size, section_count, name_index = struct.unpack_from("<HHH", loader, offset + 58)
+    if kind not in (2, 3) or machine != 62 or section_size != 64 or not 1 <= section_count <= 128:
+        return None
+    table = offset + section_offset
+    if section_offset > len(loader) or table + section_count * 64 > len(loader):
+        return None
+    file_end = offset + 64
+    names_blob = b""
+    sections = []
+    nobits = 0
+    for index in range(section_count):
+        name, section_type, _, _, file_offset, size, _, _, _, _ = struct.unpack_from(
+            "<IIQQQQIIQQ", loader, table + index * 64)
+        sections.append((name, section_type, file_offset, size))
+        if section_type == 8:
+            nobits += size
+            continue
+        if file_offset > len(loader) or offset + file_offset + size > len(loader):
+            return None
+        file_end = max(file_end, offset + file_offset + size)
+    file_end = max(file_end, table + section_count * 64)
+    if file_end > len(loader) or name_index >= len(sections):
+        return None
+    name_offset, name_size = sections[name_index][2], sections[name_index][3]
+    names_blob = loader[offset + name_offset:offset + name_offset + name_size]
+    names = []
+    for name, _, _, _ in sections:
+        if name >= len(names_blob):
+            return None
+        end = names_blob.find(b"\0", name)
+        if end < name:
+            return None
+        try:
+            names.append(names_blob[name:end].decode("utf-8"))
+        except UnicodeError:
+            return None
+    image = loader[offset:file_end]
+    window = loader[file_end:file_end + 16]
+    adjacent = next((magic.decode() for magic in FORMATS if window.startswith(magic)), None)
+    gap = None
+    if adjacent is None:
+        for magic in FORMATS:
+            at = window.find(magic)
+            if at >= 0:
+                adjacent = magic.decode()
+                gap = at
+                break
+    else:
+        gap = 0
+    return dict(offset=offset, size=len(image), sha256=sha256(image), elf_type=kind,
+                section_names=names, nobits_bytes=nobits, adjacent_resource=adjacent,
+                gap_to_adjacent_resource=gap)
+
+
+def embedded_images(loader: bytes) -> list[dict]:
+    """Nested ELF images only. The outer loader is reported separately."""
+    found, start = [], 0
+    while True:
+        offset = loader.find(b"\x7fELF", start)
+        if offset < 0:
+            break
+        start = offset + 1
+        if offset == 0:
+            continue
+        image = _elf_image(loader, offset)
+        if image is not None:
+            found.append(image)
+    require(len(found) <= 8, "Too many nested ELF images")
+    return found
 
 
 def _label(data: bytes) -> None:
@@ -126,6 +339,7 @@ def _data(data: bytes) -> dict:
         row = dict(index=index, first_page=first, pages=pages, sha256=sha256(raw),
                    fully_decoded=index < len(DATA_LAYOUTS))
         count_total = 0
+        record_hashes = []
         if index < len(DATA_LAYOUTS):
             prefix, fields = DATA_LAYOUTS[index]
             identities = {} if index in (0, 1, 8) else None
@@ -146,19 +360,26 @@ def _data(data: bytes) -> dict:
                         require(end >= position, "Invalid data string")
                         page[position:end].decode("utf-8", errors="strict")
                         position = end + 1
+                    record_hashes.append(sha256(page[record_start:position]))
                     if identities is not None:
                         identities[str(identity)] = sha256(page[record_start:position])
                         require(len(identities) <= 100_000, "Too many wardrobe identities")
                 require(position <= 512 and not any(page[position:]), "Unexpected data page trailing bytes")
                 count_total += count
             row["records"] = count_total
+            row["_record_hashes"] = record_hashes
             if identities is not None:
                 row["record_fingerprints"] = identities
         elif index == 9 and row["sha256"] == V05_VEHICLE_PARTS_SHA256:
             row.update(_vehicle_parts(raw))
             row["kind"] = "vehicle_part_names"
+            row["grammar"] = classify_paged_table(raw)
         else:
-            row["review"] = "Unknown table record layout; range and fingerprint only"
+            grammar = classify_paged_table(raw)
+            row["grammar"] = grammar
+            row["review"] = ("Unique minimal page grammar is not activated"
+                             if grammar["status"] == "unique_minimal"
+                             else "No unique page grammar; range and fingerprint only")
         tables.append(row)
         cursor += pages
     require(cursor * 512 == size, "Unconsumed data pages")
@@ -228,10 +449,61 @@ def _loader_report(data: bytes) -> dict:
     resources, rejected = discover_resources(data)
     return dict(sha256=sha256(data), size=len(data), elf_class=32 if data[4] == 1 else 64,
                 elf_byte_order="little", release_versions=versions,
-                loader_versions=loader_versions, resources=resources, rejected_resource_signatures=rejected)
+                loader_versions=loader_versions, resources=resources, rejected_resource_signatures=rejected,
+                embedded_images=embedded_images(data))
 
 
-def analyze(path: Path) -> dict:
+def _language_delta(before, after) -> dict:
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return dict(available=False)
+    old, new = set(before), set(after)
+    changed = sum(before[key] != after[key] for key in old & new)
+    return dict(available=True, added_keys=len(new - old), removed_keys=len(old - new), changed_values=changed,
+                added_feature_counts=_feature_counts(new - old), removed_feature_counts=_feature_counts(old - new))
+
+
+def _count_correspondences(report: dict) -> list[dict]:
+    """Pair an unreviewed record count with a changelog bullet that states that integer."""
+    bullets = report.get("_changelog_bullets") or []
+    rows = []
+    for resource in report.get("loader", {}).get("resources", []):
+        for table in resource.get("validation", {}).get("tables", []):
+            grammar = table.get("grammar") or {}
+            if grammar.get("status") != "unique_minimal":
+                continue
+            count = grammar["candidate_records"]
+            matches = []
+            for section, text in bullets:
+                if count not in _integers(text):
+                    continue
+                matches.extend(dict(feature=feature, section=section or "UNSECTIONED")
+                               for feature, needles in FEATURE_KEYWORDS
+                               if any(needle in text.lower() for needle in needles))
+            if matches:
+                rows.append(dict(table=table["index"], candidate_records=count, keyword_matches=matches))
+    return rows
+
+
+def _pair_mapping(report: dict, correspondences: list[dict]) -> dict:
+    counts = {}
+    for source in (report.get("language_feature_counts", {}), report.get("changelog", {}).get("feature_counts", {})):
+        for feature, count in source.items():
+            counts[feature] = counts.get(feature, 0) + count
+    return dict(commands_verified=False, command_adapter="none", addresses_emitted=False,
+                features=[dict(id=feature, status="unsupported", keyword_hits=count,
+                               command_adapter="none", address_inferred=False)
+                          for feature, count in sorted(counts.items())],
+                count_correspondences=correspondences,
+                unknowns=["A unique page grammar does not identify an algorithm or a command address",
+                          "A changelog integer is not a schema field",
+                          "Embedded ELF section names do not transfer menu descriptor offsets"])
+
+
+def _mapping(report: dict) -> dict:
+    return _pair_mapping(report, _count_correspondences(report))
+
+
+def analyze(path: Path, *, _private: bool = False) -> dict:
     require(path.is_file() and path.stat().st_size <= MAX_ARCHIVE, "Input missing or exceeds size limit")
     with path.open("rb") as stream:
         raw = stream.read(MAX_ARCHIVE + 1)
@@ -243,7 +515,8 @@ def analyze(path: Path) -> dict:
         require(len(raw) <= MAX_MEMBER, "Loader exceeds size limit")
         report["kind"] = "elf"
         report["loader"] = _loader_report(raw)
-        return report
+        report["mapping"] = _mapping(report)
+        return report if _private else _publish(report)
     report["kind"] = "zip"
     names, total, loaders = set(), 0, []
     # Parse the exact snapshot whose archive fingerprint is reported.
@@ -277,17 +550,31 @@ def analyze(path: Path) -> dict:
                 require(isinstance(language, dict), "Unsupported language JSON")
                 report["language_sha256"] = sha256(data)
                 report["language_keys"] = len(language)
+                report["language_feature_counts"] = _feature_counts(language)
+                report["_language"] = language
             elif basename.lower() == "changelog.txt":
                 require("changelog" not in report, "Multiple changelogs")
                 changelog = data.decode("utf-8-sig")
                 headings = [line.strip().strip("*") for line in changelog.splitlines()
                             if line.strip().strip("*").upper() in {"ADDED", "CHANGED", "FIXED", "REMOVED", "NEW", "CHANGES", "FIXES"}]
+                bullets = []
+                section = ""
+                recognized = {"ADDED", "CHANGED", "FIXED", "REMOVED", "NEW", "CHANGES", "FIXES"}
+                for line in changelog.splitlines():
+                    heading = line.strip().strip("*").upper()
+                    if heading in recognized:
+                        section = heading
+                    elif line.startswith("- "):
+                        bullets.append((section, line[2:].strip()))
                 # Do not copy changelog prose or resource labels into reports.
                 report["changelog"] = dict(sha256=sha256(data), sections=headings,
-                                            bullet_count=sum(line.startswith("- ") for line in changelog.splitlines()))
+                                            bullet_count=len(bullets),
+                                            feature_counts=_feature_counts(text for _, text in bullets))
+                report["_changelog_bullets"] = bullets
     require(len(loaders) == 1, "Expected exactly one ELF loader")
     report["loader"] = loaders[0]
-    return report
+    report["mapping"] = _mapping(report)
+    return report if _private else _publish(report)
 
 
 def candidate_profile(report: dict) -> dict:
@@ -303,14 +590,35 @@ def candidate_profile(report: dict) -> dict:
             "Loader exceeds Android compatibility schema size limit")
     resources = [{key: resource[key] for key in ("id", "format", "offset", "size", "sha256")}
                  for resource in loader["resources"]]
+    capabilities = [dict(id="catalog." + row["id"], status="review_required",
+                         reason="Static structure validated; review identity and format before activation")
+                    for row in resources]
+    for resource in loader["resources"]:
+        for table in resource.get("validation", {}).get("tables", []):
+            grammar = table.get("grammar")
+            if not grammar:
+                continue
+            if grammar["status"] == "unique_minimal":
+                reason = ("Structural candidate only: %d-byte prefix, %d string field(s), %d records. "
+                          "Not activated and no command address is inferred."
+                          % (grammar["prefix_bytes"], grammar["string_fields"], grammar["candidate_records"]))
+            else:
+                reason = "No unique page grammar. The table is not activated and no command address is inferred."
+            capabilities.append(dict(id="catalog.data.table%d" % table["index"], status="review_required", reason=reason))
+    for feature, count in sorted(report.get("language_feature_counts", {}).items()):
+        capabilities.append(dict(id=feature, status="unsupported",
+                                 reason="Language-key keyword count %d. Not a command mapping." % count))
+    for feature, count in sorted(report.get("changelog", {}).get("feature_counts", {}).items()):
+        if any(row["id"] == feature for row in capabilities):
+            continue
+        capabilities.append(dict(id=feature, status="unsupported",
+                                 reason="Changelog keyword count %d. Not a command mapping." % count))
+    capabilities.append(dict(id="command.direct", status="review_required",
+                             reason="Commands are never inferred; independent mapping review required"))
     profile = dict(schemaVersion=1, id="leonida-" + release, release=release,
                    loaderSha256=loader["sha256"], loaderSize=loader["size"],
                    loaderVersion=loader["loader_versions"][0], reviewed=False, commandAdapter="none",
-                   resources=resources,
-                   capabilities=[dict(id="catalog." + row["id"], status="review_required",
-                                      reason="Static structure validated; review identity and format before activation")
-                                 for row in resources] + [dict(id="command.direct", status="review_required",
-                                      reason="Commands are never inferred; independent mapping review required")])
+                   resources=resources, capabilities=capabilities)
     profile["archiveSha256"] = report["input_sha256"]
     profile["languageSha256"] = report["language_sha256"]
     return profile
@@ -328,30 +636,68 @@ def compare(before: dict, after: dict) -> dict:
         if left and right and identity == "data":
             old_tables = {table["index"]: table for table in left["validation"]["tables"]}
             new_tables = {table["index"]: table for table in right["validation"]["tables"]}
-            row["tables"] = []
+            tables = []
             for index in sorted(old_tables.keys() | new_tables.keys()):
-                table = dict(index=index, status="added" if index not in old_tables else "removed" if index not in new_tables else
-                             "unchanged" if old_tables[index]["sha256"] == new_tables[index]["sha256"] else "changed")
-                if index in old_tables and index in new_tables:
-                    old_records = old_tables[index].get("record_fingerprints")
-                    new_records = new_tables[index].get("record_fingerprints")
+                old_table, new_table = old_tables.get(index), new_tables.get(index)
+                if old_table is None:
+                    status = "added"
+                elif new_table is None:
+                    status = "removed"
+                elif old_table["sha256"] == new_table["sha256"]:
+                    status = "unchanged"
+                else:
+                    status = "changed"
+                item = dict(index=index, status=status)
+                old_hashes = old_table.get("_record_hashes") if old_table else None
+                new_hashes = new_table.get("_record_hashes") if new_table else None
+                if old_hashes is not None and new_hashes is not None and status == "changed":
+                    old_count, new_count = Counter(old_hashes), Counter(new_hashes)
+                    shared = 0
+                    for left_hash, right_hash in zip(old_hashes, new_hashes):
+                        if left_hash != right_hash:
+                            break
+                        shared += 1
+                    item["added_records"] = sum((new_count - old_count).values())
+                    item["removed_records"] = sum((old_count - new_count).values())
+                    item["shared_prefix_records"] = shared
+                if old_table is not None and new_table is not None:
+                    old_records = old_table.get("record_fingerprints")
+                    new_records = new_table.get("record_fingerprints")
                     if old_records is not None and new_records is not None:
                         common = old_records.keys() & new_records.keys()
-                        table["record_identity"] = dict(added=len(new_records.keys() - old_records.keys()),
+                        item["record_identity"] = dict(added=len(new_records.keys() - old_records.keys()),
                             removed=len(old_records.keys() - new_records.keys()),
                             changed=sum(old_records[key] != new_records[key] for key in common),
                             unchanged=sum(old_records[key] == new_records[key] for key in common))
-                row["tables"].append(table)
+                if new_table and new_table.get("grammar"):
+                    item["grammar_status"] = new_table["grammar"]["status"]
+                tables.append(item)
+            row["tables"] = tables
         resources.append(row)
+    old_images = {image["sha256"]: image for image in before["loader"].get("embedded_images", [])}
+    new_images = {image["sha256"]: image for image in after["loader"].get("embedded_images", [])}
+    images = []
+    for digest in sorted(old_images.keys() | new_images.keys()):
+        left, right = old_images.get(digest), new_images.get(digest)
+        chosen = right or left
+        images.append(dict(sha256=digest, status="added" if left is None else "removed" if right is None else "unchanged",
+                           offset=chosen["offset"], size=chosen["size"], section_names=chosen["section_names"],
+                           adjacent_resource=chosen["adjacent_resource"],
+                           gap_to_adjacent_resource=chosen["gap_to_adjacent_resource"]))
     features = [dict(id="catalog." + row["id"], resource_status=row["status"],
                      compatibility="static_bytes_verified" if row["status"] == "unchanged" else "review_required")
                 for row in resources]
+    language = _language_delta(before.get("_language"), after.get("_language"))
+    correspondences = _count_correspondences(after)
     return dict(reportVersion=1, before_sha256=before["loader"]["sha256"], after_sha256=after["loader"]["sha256"],
                 before_versions=before["loader"]["release_versions"], after_versions=after["loader"]["release_versions"],
-                features=features,
+                features=features, embedded_images=images, language_delta=language,
+                count_correspondences=correspondences,
                 resources=resources, commands_verified=False, review_required=True,
+                mapping=_pair_mapping(after, correspondences),
                 limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
-                             "Changed or unknown tables need format review; commands are never inferred from labels or changelogs"])
+                             "A unique page grammar or a matching changelog count is not a command mapping",
+                             "Commands are never inferred from labels, offsets, or changelog prose"])
 
 
 def _write(path: Path | None, value: dict) -> None:
@@ -388,7 +734,7 @@ def main(argv: list[str] | None = None) -> int:
                 _write(args.candidate, profile)
             _write(args.output, report)
         else:
-            _write(args.output, compare(analyze(args.before), analyze(args.after)))
+            _write(args.output, compare(analyze(args.before, _private=True), analyze(args.after, _private=True)))
         return 0
     except (OSError, ValueError, zipfile.BadZipFile, NotImplementedError, RuntimeError) as error:
         print("Update Studio: " + str(error), file=sys.stderr)
