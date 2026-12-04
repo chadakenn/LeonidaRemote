@@ -17,10 +17,11 @@ import java.io.File
 
 @Composable
 internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.WARDROBE }
     var data by remember(file) { mutableStateOf<B1WardrobeLibrary?>(null) }
     var message by remember(file) { mutableStateOf("Reading original wardrobe resources…") }
     var selected by remember { mutableStateOf<B1WardrobeEntry?>(null) }
-    var outfits by remember { mutableStateOf(false) }
+    var outfits by remember(focus) { mutableStateOf(focus?.id?.startsWith("OUTFIT:") == true) }
     var query by remember { mutableStateOf("") }
     var offset by remember { mutableIntStateOf(0) }
     var adjustment by remember { mutableStateOf<Boolean?>(null) }
@@ -44,9 +45,9 @@ internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
         catch(e:Exception) { message=e.message ?: "Wardrobe import failed" }
     }
     BackHandler(onBack=onBack)
-    val rows=remember(data,outfits,query) {
+    val rows=remember(data,outfits,query,focus) {
         val entries=if(outfits) data?.outfits.orEmpty() else data?.garments.orEmpty()
-        entries.filter { it.label.contains(query.trim(),true) || it.identifier.contains(query.trim(),true) }
+        entries.filter { (focus == null || focus.id == "${it.kind.name}:${it.hash}") && (it.label.contains(query.trim(),true) || it.identifier.contains(query.trim(),true)) }
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
@@ -64,7 +65,7 @@ internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
             Text("${rows.size} matching entries",color=Muted)
         }
         items(rows.drop(offset).take(50),key={it.hash}) { entry ->
-            GhostButton(entry.label,{selected=entry})
+            FavoriteActionRow(FavoriteGroup.WARDROBE, "${entry.kind.name}:${entry.hash}", entry.label, { selected=entry })
         }
         item {
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {

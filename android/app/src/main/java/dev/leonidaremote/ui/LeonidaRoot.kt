@@ -392,6 +392,12 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
+    val favorites = rememberModFavorites()
+    CompositionLocalProvider(LocalModFavorites provides favorites) { ModsPageContent(model, ui, favorites) }
+}
+
+@Composable
+private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favorites: ModFavoriteStore) {
     var libraries by remember(ui.phoneLeonida?.file) { mutableStateOf<DisplayLibraries?>(null) }
     var libraryError by remember(ui.phoneLeonida?.file) { mutableStateOf<String?>(null) }
     val importResources = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -399,6 +405,9 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     }
     val chooseResources: () -> Unit = { importResources.launch(arrayOf("*/*")) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
+    var showFavorites by remember { mutableStateOf(false) }
+    var focusedFavorite by remember { mutableStateOf<ModFavorite?>(null) }
+    val closeStudio: () -> Unit = { studio = StudioPage.NONE; focusedFavorite = null }
     var savedSettings by remember { mutableStateOf(false) }
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
@@ -416,6 +425,21 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
               catch (e: Exception) { libraryError = e.message ?: "Resource library could not load" }
         }
     }
+    if (showFavorites && focusedFavorite == null && studio == StudioPage.NONE) {
+        FavoritesPage(favorites, { item ->
+            focusedFavorite = item
+            studio = item.group.studio ?: StudioPage.NONE
+        }) { showFavorites = false }
+        return
+    }
+    val liveFavorite = focusedFavorite?.takeIf { it.group == FavoriteGroup.LIVE }
+    if (liveFavorite != null) {
+        val setting = dev.leonidaremote.research.B1Setting.values().firstOrNull { it.name == liveFavorite.id }
+        if (setting != null || liveFavorite.id == "god") {
+            LiveSettingsPage(model, ui, initialCategory = setting?.category ?: "Player", initialSetting = setting) { focusedFavorite = null }
+        } else { GhostButton("Favorite unavailable · back", { focusedFavorite = null }) }
+        return
+    }
     if (radio) { RadioPage(ui) { radio = false }; return }
     if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
@@ -430,11 +454,11 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         val needsResources = studio != StudioPage.ENTITIES
         val needsDisplayLibrary = studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)
         if ((needsResources && ui.phoneLeonida == null) || (needsDisplayLibrary && libraries == null)) {
-            androidx.activity.compose.BackHandler { if (!ui.busy) studio = StudioPage.NONE }
+            androidx.activity.compose.BackHandler { if (!ui.busy) closeStudio() }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PageHeading(Icons.Outlined.GridView, "Studio resources")
-                GhostButton("Back to mods", { studio = StudioPage.NONE }, enabled = !ui.busy)
+                GhostButton("Back", closeStudio, enabled = !ui.busy)
                 if (ui.phoneLeonida == null || libraryError != null) {
                     Text("Import the original Leonida ZIP or loader ELF once. The file stays on your phone and unlocks every studio. Your running PS5 installation is untouched.", color = Color.White)
                     Text(libraryError ?: ui.studioResourceMessage, color = Muted)
@@ -443,21 +467,23 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
             return
         }
+        CompositionLocalProvider(LocalFavoriteFocus provides focusedFavorite) {
         when (studio) {
-            StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui, onOpenStudio = { studio = it }) { studio = StudioPage.NONE }
-            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, chooseResources, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui=ui, guard=true) { studio=StudioPage.NONE }
-            StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { studio=StudioPage.NONE }
-            StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { studio=StudioPage.NONE }
-            StudioPage.ENTITIES -> DirectEntityPage(ui) { studio=StudioPage.NONE }
-            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,chooseResources,ui=ui,spawnPed=true) { studio=StudioPage.NONE }
+            StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }, ui = ui) { closeStudio() }
+            StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { closeStudio() }
+            StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui, onOpenStudio = { focusedFavorite = null; studio = it }) { closeStudio() }
+            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui = ui) { closeStudio() }
+            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, chooseResources, ui = ui) { closeStudio() }
+            StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui=ui, guard=true) { closeStudio() }
+            StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { closeStudio() }
+            StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.ENTITIES -> DirectEntityPage(ui) { closeStudio() }
+            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,chooseResources,ui=ui,spawnPed=true) { closeStudio() }
             StudioPage.NONE -> Unit
+        }
         }
         return
     }
@@ -470,6 +496,7 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(ui.studioResourceMessage, color = Muted)
             NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF once", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
         } else Text("Shared studio resources saved on phone", color = Cyan, fontSize = 12.sp)
+        NeonButton("★ Favorites · ${favorites.entries.size}", { showFavorites = true }, Modifier.fillMaxWidth())
         NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size + 1} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Radio", { radio = true }, Modifier.weight(1f))
