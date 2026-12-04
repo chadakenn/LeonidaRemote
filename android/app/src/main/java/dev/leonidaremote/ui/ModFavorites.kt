@@ -17,8 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import dev.leonidaremote.compatibility.FavoriteIdentities
+import dev.leonidaremote.compatibility.FavoriteIdentity
 
-// IDs are scoped to the supported original v0.4b1 catalog, not display names or live addresses.
+// Semantic features stay stable; item IDs require either a release scope or an exact resource digest.
 internal enum class FavoriteGroup(val title: String, val studio: StudioPage? = null) {
     LIVE("Live controls"),
     VEHICLE("Vehicles", StudioPage.VEHICLES),
@@ -34,40 +36,71 @@ internal enum class FavoriteGroup(val title: String, val studio: StudioPage? = n
     LOCATION("Teleport", StudioPage.LOCATIONS),
     MENU("Original menu", StudioPage.MENU)
 }
-internal data class ModFavorite(val group: FavoriteGroup, val id: String, val label: String)
+internal data class ModFavorite(
+    val group: FavoriteGroup,
+    val id: String,
+    val label: String,
+    val release: String = FavoriteIdentities.LEGACY_RELEASE,
+    val catalogSha256: String? = FavoriteIdentities.legacyResource(group.name, id),
+) {
+    val identity: FavoriteIdentity = FavoriteIdentity(FavoriteIdentities.featureFor(group.name), id, release, catalogSha256)
+    init { require(label.length in 1..512 && label.none { it.isISOControl() }) }
+}
 
 internal class ModFavoriteStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("mod-favorites-v04b1", Context.MODE_PRIVATE)
     var entries by mutableStateOf(load())
         private set
     private fun load(): List<ModFavorite> = runCatching {
-        val array = JSONArray(prefs.getString("entries", "[]") ?: "[]")
+        val text = prefs.getString("entries", "[]") ?: "[]"
+        require(text.length <= 4_000_000)
+        val array = JSONArray(text)
+        require(array.length() <= 10_000)
         (0 until array.length()).mapNotNull { index ->
             runCatching {
                 val item = array.getJSONObject(index)
-                ModFavorite(FavoriteGroup.valueOf(item.getString("group")), item.getString("id"), item.getString("label"))
+                val group = FavoriteGroup.valueOf(item.getString("group"))
+                val id = item.getString("id")
+                // Rows without identity metadata are from PR #3's verified v0.4b1 catalog.
+                val release = if (item.has("release")) item.getString("release") else FavoriteIdentities.LEGACY_RELEASE
+                val digest = if (item.has("release")) item.optString("catalogSha256").takeIf { it.isNotBlank() }
+                    else FavoriteIdentities.legacyResource(group.name, id)
+                ModFavorite(group, id, item.getString("label"), release, digest)
             }.getOrNull()
-        }.distinctBy { it.group to it.id }
+        }.distinctBy { it.identity.stableKey }
     }.getOrDefault(emptyList())
     private fun save(next: List<ModFavorite>) {
         val array = JSONArray()
-        next.forEach { array.put(JSONObject().put("group", it.group.name).put("id", it.id).put("label", it.label)) }
+        next.forEach {
+            array.put(JSONObject().put("group", it.group.name).put("id", it.id).put("label", it.label)
+                .put("release", it.release).put("featureId", it.identity.featureId)
+                .put("catalogSha256", it.catalogSha256 ?: ""))
+        }
         prefs.edit().putString("entries", array.toString()).apply()
         entries = next
     }
-    fun contains(group: FavoriteGroup, id: String) = entries.any { it.group == group && it.id == id }
+    fun contains(group: FavoriteGroup, id: String, release: String = FavoriteIdentities.LEGACY_RELEASE,
+                 catalogs: Map<String, String> = FavoriteIdentities.legacyResources): Boolean {
+        val identity = FavoriteIdentities.create(group.name, id, release, catalogs)
+        return entries.any { it.identity.stableKey == identity.stableKey }
+    }
+    fun availableEntries(release: String, catalogs: Map<String, String>): List<ModFavorite> =
+        entries.filter { it.identity.availableIn(release, catalogs) }
     fun toggle(item: ModFavorite) {
-        save(if (contains(item.group, item.id)) entries.filterNot { it.group == item.group && it.id == item.id } else entries + item)
+        val key = item.identity.stableKey
+        save(if (entries.any { it.identity.stableKey == key }) entries.filterNot { it.identity.stableKey == key } else entries + item)
     }
     fun migrateAnimations(items: List<ModFavorite>) {
         if (prefs.getBoolean("animation-migrated", false)) return
-        save((entries + items).distinctBy { it.group to it.id })
+        save((entries + items).distinctBy { it.identity.stableKey })
         prefs.edit().putBoolean("animation-migrated", true).apply()
     }
     fun needsAnimationMigration() = !prefs.getBoolean("animation-migrated", false)
 }
 internal val LocalModFavorites = staticCompositionLocalOf<ModFavoriteStore?> { null }
 internal val LocalFavoriteFocus = staticCompositionLocalOf<ModFavorite?> { null }
+internal val LocalFavoriteRelease = staticCompositionLocalOf { FavoriteIdentities.LEGACY_RELEASE }
+internal val LocalFavoriteCatalogs = staticCompositionLocalOf { FavoriteIdentities.legacyResources }
 @Composable
 internal fun rememberModFavorites(): ModFavoriteStore {
     val context = LocalContext.current
@@ -76,8 +109,11 @@ internal fun rememberModFavorites(): ModFavoriteStore {
 @Composable
 internal fun FavoriteStar(group: FavoriteGroup, id: String, label: String) {
     val store = LocalModFavorites.current ?: return
-    val saved = store.contains(group, id)
-    IconButton(onClick = { store.toggle(ModFavorite(group, id, label)) }, modifier = Modifier.size(48.dp)) {
+    val release = LocalFavoriteRelease.current
+    val catalogs = LocalFavoriteCatalogs.current
+    val identity = FavoriteIdentities.create(group.name, id, release, catalogs)
+    val saved = store.contains(group, id, release, catalogs)
+    IconButton(onClick = { store.toggle(ModFavorite(group, id, label, release, identity.resourceSha256)) }, modifier = Modifier.size(48.dp)) {
         Icon(if (saved) Icons.Filled.Star else Icons.Outlined.StarBorder,
             contentDescription = if (saved) "Remove $label from favorites" else "Add $label to favorites",
             tint = if (saved) Color(0xFFFFD54F) else Muted)
@@ -94,6 +130,8 @@ internal fun FavoriteActionRow(group: FavoriteGroup, id: String, label: String, 
 @Composable
 internal fun FavoritesPage(store: ModFavoriteStore, onOpen: (ModFavorite) -> Unit, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
+    val release = LocalFavoriteRelease.current
+    val catalogs = LocalFavoriteCatalogs.current
     BackHandler(onBack = onBack)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -108,8 +146,17 @@ internal fun FavoritesPage(store: ModFavoriteStore, onOpen: (ModFavorite) -> Uni
             val rows = store.entries.filter { it.group == group && (it.label.contains(query.trim(), true) || group.title.contains(query.trim(), true)) }
             if (rows.isNotEmpty()) {
                 item(key = "heading-${group.name}") { Text(group.title, color = Cyan) }
-                items(rows, key = { "${it.group.name}:${it.id}" }) { entry ->
-                    FavoriteActionRow(entry.group, entry.id, entry.label, { onOpen(entry) })
+                items(rows, key = { it.identity.stableKey }) { entry ->
+                    val available = entry.identity.availableIn(release, catalogs)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            GhostButton(if (available) entry.label else "${entry.label} · ${entry.release}",
+                                { onOpen(entry) }, enabled = available)
+                        }
+                        IconButton(onClick = { store.toggle(entry) }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Filled.Star, contentDescription = "Remove ${entry.label} from favorites", tint = Color(0xFFFFD54F))
+                        }
+                    }
                 }
             }
         }

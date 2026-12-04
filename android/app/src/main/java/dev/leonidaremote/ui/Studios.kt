@@ -110,7 +110,9 @@ internal fun AnimationStudioPage(
     val scope = rememberCoroutineScope()
     val store = LocalModFavorites.current
     val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.ANIMATION }
-    val favorites = store?.entries.orEmpty().filter { it.group == FavoriteGroup.ANIMATION && it.id.startsWith("dict:") }.mapNotNull { it.id.removePrefix("dict:").toIntOrNull() }.toSet()
+    val favorites = store?.availableEntries(LocalFavoriteRelease.current, LocalFavoriteCatalogs.current).orEmpty()
+        .filter { it.group == FavoriteGroup.ANIMATION && it.id.startsWith("dict:") }
+        .mapNotNull { it.id.removePrefix("dict:").toIntOrNull() }.toSet()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var favoritesOnly by remember(focus) { mutableStateOf(focus != null) }
