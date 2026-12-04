@@ -17,6 +17,7 @@ import java.io.File
 
 @Composable
 internal fun DirectLocationPage(ui:AppUi,file:File?,onBack:()->Unit) {
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.LOCATION }
     var data by remember(file) { mutableStateOf<List<B1Location>>(emptyList()) }
     var message by remember(file) { mutableStateOf("Reading original teleport locations…") }
     var selected by remember { mutableStateOf<B1Location?>(null) }
@@ -37,8 +38,8 @@ internal fun DirectLocationPage(ui:AppUi,file:File?,onBack:()->Unit) {
         catch(e:Exception) { message=e.message ?: "Location library import failed" }
     }
     BackHandler(onBack=onBack)
-    val rows=remember(data,kind,query) {
-        data.filter { it.kind==kind && (it.label.contains(query.trim(),true) || it.detail.contains(query.trim(),true)) }
+    val rows=remember(data,kind,query,focus) {
+        data.filter { (if (focus != null) focus.id == it.ordinal.toString() else it.kind==kind && (it.label.contains(query.trim(),true) || it.detail.contains(query.trim(),true))) }
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
@@ -53,7 +54,7 @@ internal fun DirectLocationPage(ui:AppUi,file:File?,onBack:()->Unit) {
             Text("${rows.size} matches",color=Muted)
         }
         items(rows,key={it.ordinal}) { entry ->
-            GhostButton(entry.label,{selected=entry})
+            FavoriteActionRow(FavoriteGroup.LOCATION, entry.ordinal.toString(), entry.label, { selected=entry })
             if(entry.detail.isNotBlank()) Text(entry.detail,color=Muted)
         }
     }

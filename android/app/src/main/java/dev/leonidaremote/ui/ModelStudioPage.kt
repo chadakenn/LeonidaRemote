@@ -33,6 +33,8 @@ import java.io.File
 
 @Composable
 internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Unit, ui: AppUi? = null, guard:Boolean=false, spawnPed:Boolean=false, onBack: () -> Unit) {
+    val favoriteGroup = if (vehicle) FavoriteGroup.VEHICLE else if (guard) FavoriteGroup.GUARD_MODEL else if (spawnPed) FavoriteGroup.PED else FavoriteGroup.CHARACTER
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == favoriteGroup }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var resolved by remember(ui?.host) { mutableStateOf<Map<Int, String>>(emptyMap()) }
@@ -87,24 +89,24 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
             val classMatch = group.name.contains(query.trim(), true)
             val search = query.trim()
             val targets = group.targets.filter { entry ->
-                classMatch || entry.name.contains(search, true) ||
+                (focus == null || focus.id == entry.ordinal.toString()) && (classMatch || entry.name.contains(search, true) ||
                     resolved[entry.ordinal]?.contains(search, true) == true ||
-                    entry.modelHash?.let { "0x%08X".format(it).contains(search, true) } == true
+                    entry.modelHash?.let { "0x%08X".format(it).contains(search, true) } == true)
             }.map { entry ->
                 val cached = resolved[entry.ordinal]
                 if (!cached.isNullOrBlank() && !cached.equals(entry.name, true))
                     entry.copy(name = "$cached · ${entry.name}")
                 else entry
             }
-            if (classMatch || targets.isNotEmpty()) {
+            if ((focus == null && classMatch) || targets.isNotEmpty()) {
                 item(key = group.name) {
                     GhostButton("${if (group.name in expanded) "−" else "+"} ${group.name} (${group.count})",
                         { expanded = if (group.name in expanded) expanded - group.name else expanded + group.name })
                 }
-                if (group.name in expanded || query.isNotBlank()) {
+                if (focus != null || group.name in expanded || query.isNotBlank()) {
                     items(targets, key = { it.ordinal }) { entry ->
                         if (ui != null) {
-                            GhostButton(if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}", { commands.submit(entry) }, enabled=canSend)
+                            FavoriteActionRow(favoriteGroup, entry.ordinal.toString(), entry.name, { commands.submit(entry) }, enabled=canSend, buttonLabel=if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}")
                             if(commands.lastOrdinal==entry.ordinal && commands.message.isNotBlank()) Text(commands.message,color=Muted,fontSize=12.sp)
                         }
                         else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
@@ -114,11 +116,11 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
             }
         } else {
             val targets = data?.characterTargets.orEmpty().filter {
-                it.name.contains(query.trim(), true) || it.categoryName.contains(query.trim(), true)
+                (focus == null || focus.id == it.ordinal.toString()) && (it.name.contains(query.trim(), true) || it.categoryName.contains(query.trim(), true))
             }
             items(targets, key = { it.ordinal }) { entry ->
                 if (ui != null) {
-                            GhostButton(if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}", { commands.submit(entry) }, enabled=canSend)
+                            FavoriteActionRow(favoriteGroup, entry.ordinal.toString(), entry.name, { commands.submit(entry) }, enabled=canSend, buttonLabel=if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}")
                             if(commands.lastOrdinal==entry.ordinal && commands.message.isNotBlank()) Text(commands.message,color=Muted,fontSize=12.sp)
                         }
                 else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
