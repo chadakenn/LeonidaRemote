@@ -25,7 +25,6 @@ import dev.leonidaremote.research.MenuDiagnostics
 import dev.leonidaremote.research.SocketPipe
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import dev.leonidaremote.research.B1StudioTarget
 import dev.leonidaremote.research.importModelLibraries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -42,12 +41,9 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
     var note by remember(file) { mutableStateOf(if (file == null) "Install the release ZIP first." else "Loading saved resources…") }
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var selected by remember { mutableStateOf<B1StudioTarget?>(null) }
-    val target = selected
-    if (target != null && ui != null) {
-        DirectCommandPage(ui, studio = target, guard=guard,spawnPed=spawnPed) { selected = null }
-        return
-    }
+    val commands = rememberStudioCommand(ui, guard=guard, spawnPed=spawnPed)
+    val canSend = ui?.hostConfirmed == true && !ui.busy && !ui.discovering && !ui.simulator && !commands.busy
+    val verb = if(vehicle || spawnPed) "Spawn" else if(guard) "Set guard model" else "Change model"
     LaunchedEffect(file) {
         if (file != null) try {
             data = withContext(Dispatchers.IO) { file.inputStream().use { importModelLibraries(it) } }
@@ -55,13 +51,14 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
         } catch (e: CancellationException) { throw e }
           catch (e: Exception) { note = e.message ?: "Resource import failed" }
     }
-    BackHandler(onBack = onBack)
+    BackHandler { if(!commands.busy) onBack() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(if (vehicle) Icons.Outlined.DirectionsCar else Icons.Outlined.Face,
                 if (vehicle) "Vehicle Studio" else if(guard) "Bodyguard Model Studio" else if(spawnPed) "Spawn Peds & Animals" else "Character Studio")
-            GhostButton("Back to mods", onBack)
+            GhostButton("Back to mods", onBack, enabled = !commands.busy)
+            if(commands.message.isNotBlank()) Text(commands.message,color=Cyan,fontSize=12.sp)
             Text(note, color = Muted, fontSize = 13.sp)
             if (data == null) GhostButton("Install from ZIP", onInstall)
             if (vehicle && ui != null) GhostButton(if (resolving) "Resolving…" else "Read cached vehicle names", {
@@ -106,7 +103,10 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                 }
                 if (group.name in expanded || query.isNotBlank()) {
                     items(targets, key = { it.ordinal }) { entry ->
-                        if (ui != null) GhostButton(entry.name, { selected = entry })
+                        if (ui != null) {
+                            GhostButton(if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}", { commands.submit(entry) }, enabled=canSend)
+                            if(commands.lastOrdinal==entry.ordinal && commands.message.isNotBlank()) Text(commands.message,color=Muted,fontSize=12.sp)
+                        }
                         else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
                     }
 
@@ -117,7 +117,10 @@ internal fun ModelStudioPage(file: File?, vehicle: Boolean, onInstall: () -> Uni
                 it.name.contains(query.trim(), true) || it.categoryName.contains(query.trim(), true)
             }
             items(targets, key = { it.ordinal }) { entry ->
-                if (ui != null) GhostButton(entry.name, { selected = entry })
+                if (ui != null) {
+                            GhostButton(if(commands.activeOrdinal==entry.ordinal) "Sending…" else "$verb · ${entry.name}", { commands.submit(entry) }, enabled=canSend)
+                            if(commands.lastOrdinal==entry.ordinal && commands.message.isNotBlank()) Text(commands.message,color=Muted,fontSize=12.sp)
+                        }
                 else Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
                 Text(entry.categoryName, color = Muted, fontSize = 12.sp)
             }
