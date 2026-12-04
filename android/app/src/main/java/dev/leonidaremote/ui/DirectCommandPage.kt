@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Gamepad
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,45 +32,39 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
     val owner=LocalLifecycleOwner.current
     val scope=rememberCoroutineScope()
     val authorization=remember(ui.host) { AtomicBoolean(false) }
-    var consent by remember(ui.host) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Close the original TV menu and resume offline story mode.") }
+    var message by remember { mutableStateOf("") }
     val currentUi by rememberUpdatedState(ui)
     DisposableEffect(owner,ui.host) {
         val observer=LifecycleEventObserver { _,event ->
             if(event==Lifecycle.Event.ON_PAUSE || event==Lifecycle.Event.ON_STOP) {
-                authorization.set(false); consent=false
+                authorization.set(false)
             }
         }
         owner.lifecycle.addObserver(observer)
         onDispose { authorization.set(false); owner.lifecycle.removeObserver(observer) }
     }
-    BackHandler { if(busy) { authorization.set(false); consent=false } else onBack() }
+    BackHandler { if(busy) { authorization.set(false) } else onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=14.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Gamepad,"Direct PS5 command")
-        GhostButton("Back",{ if(busy) { authorization.set(false); consent=false } else onBack() })
+        GhostButton("Back",{ if(busy) { authorization.set(false) } else onBack() })
         Section(studio?.name ?: action?.label ?: animation?.label ?: wardrobe?.label ?: effect?.label ?: prop?.label ?: location?.label ?: catalogObject?.label ?: radioWheel?.label ?: entity!!.label) {
-            Text("Original game script executes the request. PBS is not required.",color=Cyan)
             if(scalePreview!=null) Text("Temporary five-second prop preview. The original editor restores its model data. Not a persistent scale change; keep your connection active.",color=Muted)
-            Text("Requires the matching v0.4b1 loader and ps5debug on your own PS5. Close the original menu first. Command consumption is not proof that the gameplay effect succeeded.",color=Muted)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(consent,{ consent=it; authorization.set(it) },enabled=!busy)
-                Text("I am in offline story mode")
-            }
             NeonButton(if(busy) "Sending…" else when(studio?.kind) {
                 B1StudioKind.VEHICLE -> "Spawn vehicle"
                 B1StudioKind.WEAPON -> if(guard) "Give weapon to guards" else "Give weapon"
                 B1StudioKind.CHARACTER -> if(guard) "Configure future bodyguards" else if(spawnPed) "Spawn character in world" else "Change model"
                 else -> if(animation!=null) "Play animation" else if(wardrobe!=null) "Apply wardrobe item" else if(effect!=null) "Apply effect" else if(prop!=null || catalogObject!=null) "Spawn object" else if(location!=null) "Teleport" else if(entityAction!=null) entityAction.label else if(entityNudge!=null) entityNudge.label else if(scalePreview!=null) scalePreview.label else if(radioWheel!=null) radioWheel.label else "Execute action"
             },{
-                if(!busy && consent) {
+                if(!busy && ui.hostConfirmed && !ui.simulator && !ui.busy && !ui.discovering && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    authorization.set(true)
                     val host=ui.host
                     busy=true
                     scope.launch {
                         try {
                             val wifi=ManagerLan.wifi(context) ?: error("Wi-Fi unavailable")
-                            fun allowed()=authorization.get() && currentUi.hostConfirmed && currentUi.host==host &&
+                            fun allowed()=authorization.get() && currentUi.hostConfirmed && !currentUi.simulator && currentUi.host==host &&
                                 ManagerLan.wifi(context)?.network==wifi.network && ManagerLan.onSubnet(context,host)
                             check(allowed()) { "Confirm PS5 connection and offline story mode" }
                             val receipt=withContext(Dispatchers.IO) {
@@ -102,11 +95,11 @@ internal fun DirectCommandPage(ui: AppUi, studio: B1StudioTarget? = null, action
                             else "Request sent, but consumption not confirmed. Check the game; no automatic retry."
                         } catch(e:CancellationException) { throw e }
                         catch(e:Exception) { message=(e.message ?: "Direct command failed")+". If a command was sent, verify before trying again." }
-                        finally { busy=false; authorization.set(false); consent=false }
+                        finally { busy=false; authorization.set(false) }
                     }
                 }
-            },Modifier.fillMaxWidth(),enabled=ui.hostConfirmed && consent && !busy)
-            Text(message,color=Muted)
+            },Modifier.fillMaxWidth(),enabled=ui.hostConfirmed && !ui.simulator && !busy && !ui.busy && !ui.discovering)
+            if(message.isNotBlank()) Text(message,color=Muted)
         }
     }
 }
