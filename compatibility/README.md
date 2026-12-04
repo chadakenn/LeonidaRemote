@@ -29,6 +29,8 @@ The layers are:
 
 `commandAdapter` is an allowlist of compiled implementations. Schema version 1 accepts `none` and `v04b1`; the latter requires the exact pinned original loader fingerprint. Signed profiles can describe new resource locations, but cannot introduce addresses, scripts, plugins or executable command behavior. New transport behavior requires independently reviewed application code.
 
+v0.5b observations from Update Studio do not change that gate. A unique page grammar, a changelog count, or a language-key keyword can appear only as `review_required` or `unsupported`. `requireCommand` still demands the reviewed v0.4b1 adapter, the pinned loader hash, and a `verified` or `experimental` command capability. Marking a non-command capability `verified` does not authorize a send. The tenth data table stays out of the compiled catalog reader.
+
 ## Verification
 
 Run `python -m unittest discover -s tests -v` and, in `android`, `gradlew :protocol:test :app:assembleDebug :app:assembleRelease`. The release task assembles an unsigned artifact; publication remains confined to the existing signing workflow. Optional private fixture checks use `LEONIDA_RESOURCES` pointing to the user's original archive directory. No original file is required or redistributed in CI.

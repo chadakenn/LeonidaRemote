@@ -172,7 +172,7 @@
       {
         "id": "catalog.vehicle_parts",
         "status": "review_required",
-        "reason": "Additional tenth LDT1 table needs record-format review; not exposed"
+        "reason": "Unique minimal page grammar is a 4-byte prefix plus one label (3568 records) and stays unexposed. Identifier algorithm and commands are unverified."
       }
     ],
     "archiveSha256": "b4376a833819cbf86d46fc231f4d1d57edd369364d8d547d2144ffbb4a71766b",

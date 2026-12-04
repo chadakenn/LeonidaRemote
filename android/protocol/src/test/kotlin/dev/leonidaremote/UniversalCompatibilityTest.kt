@@ -25,6 +25,12 @@ class UniversalCompatibilityTest {
         rejected { CapabilityRegistry(null).requireCommand("command.direct", old.loaderSha256) }
         rejected { CapabilityRegistry(old.copy(reviewed=false)).requireCommand("command.direct", old.loaderSha256) }
         assertEquals("unsupported", CapabilityRegistry(old).feature("invented.action").status)
+        rejected { new.copy(commandAdapter = "v04b1").validate() }
+        val announced = listOf("command.direct", "vehicle.stance", "weapon.aimbot", "animation.paired",
+            "wardrobe.worn_items", "radio.player", "patches.vi", "catalog.vehicle_parts")
+        announced.forEach { rejected { CapabilityRegistry(new).requireCommand(it, new.loaderSha256) } }
+        val displayOnly = new.copy(capabilities = listOf(Capability("vehicle.stance", "verified", "display status is not a command")))
+        rejected { CapabilityRegistry(displayOnly).requireCommand("vehicle.stance", new.loaderSha256) }
         assertEquals(old.resources.single { it.id=="animations" }.sha256, new.resources.single { it.id=="animations" }.sha256)
         assertEquals(old.resources.single { it.id=="objects" }.sha256, new.resources.single { it.id=="objects" }.sha256)
     }
@@ -111,6 +117,7 @@ class UniversalCompatibilityTest {
             assertEquals(1664,data.count { it.category=="Characters" })
             assertEquals(if(version=="v0.5b")12352 else 12337,data.count { it.category=="Garments" })
             assertEquals(2129,data.count { it.category=="Places" || it.category=="Secrets" })
+            assertEquals(0, data.count { it.id.startsWith("table:9:") })
         }
     }
 }
