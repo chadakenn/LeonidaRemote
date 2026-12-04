@@ -139,6 +139,7 @@ data class AppUi(
     val payloads: List<ManagedPayload> = emptyList(),
     val selectedIdentity: String? = null,
     val phoneLeonida: PhoneFile? = null,
+    val studioResourceMessage: String = "Import the original ZIP or ELF once. Nothing is sent to PS5.",
     val phoneDebugger: PhoneFile? = null,
     val progress: String? = null,
     val ps5debugAck: Boolean = false,
@@ -1225,6 +1226,59 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Exception) {
             temp.delete()
             throw e
+        }
+    }
+
+    /** Local-only resource import shared by every studio. Never installs or launches a payload. */
+    fun importStudioResources(uri: Uri) {
+        if (_ui.value.busy || _ui.value.discovering || research.ui.value.busy) return
+        edit { it.copy(busy = true, configTransferBusy = true, studioResourceMessage = "Verifying original resources…") }
+        viewModelScope.launch {
+            try {
+                val phone = withContext(Dispatchers.IO) {
+                    val app = getApplication<Application>()
+                    val dir = File(app.filesDir, "imports").apply { mkdirs() }
+                    val target = File(dir, SupportedRelease.filename)
+                    val staged = File.createTempFile("studio-resource-", ".elf", dir)
+                    try {
+                        val input = app.contentResolver.openInputStream(uri)?.buffered()
+                            ?: error("Cannot open selected resource")
+                        input.use { src ->
+                            src.mark(8)
+                            val first = src.read()
+                            val second = src.read()
+                            src.reset()
+                            if (first == 0x50 && second == 0x4b) {
+                                val pkg = dev.leonidaremote.research.ReleaseZip.read(src)
+                                staged.writeBytes(pkg.loader)
+                            } else {
+                                staged.outputStream().use { dest ->
+                                    val buffer = ByteArray(64 * 1024)
+                                    var total = 0L
+                                    while (true) {
+                                        val n = src.read(buffer)
+                                        if (n < 0) break
+                                        total += n
+                                        require(total <= 128L * 1024 * 1024) { "Resource exceeds 128 MB limit" }
+                                        dest.write(buffer, 0, n)
+                                    }
+                                }
+                            }
+                        }
+                        val hash = sha256Hex(ByteSource(staged.length()) { staged.inputStream() })
+                        require(SupportedRelease.acceptsHash(hash)) { "Choose the original Leonida v0.4b1 ZIP or loader ELF" }
+                        require(staged.renameTo(target)) { "Could not save verified resources on phone" }
+                        PhoneFile(SupportedRelease.filename, target.length(), hash, target)
+                    } finally { staged.delete() }
+                }
+                prefs.edit().putString("phoneLeonida", phone.name).apply()
+                edit { it.copy(phoneLeonida = phone, planConfirmed = false,
+                    studioResourceMessage = "Resources verified and saved. All studios share this file.") }
+                rebuildPlan()
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                edit { it.copy(studioResourceMessage = e.message ?: "Resource import failed") }
+            } finally { endConfigTransfer() }
         }
     }
 
