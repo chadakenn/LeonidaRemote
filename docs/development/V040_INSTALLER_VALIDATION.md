@@ -38,7 +38,7 @@ The rebuilt `dev.leonidaremote.ps5test` APK was installed over the previous priv
 - An unsupported ELF ZIP fixture was rejected and no install controls were offered; both earlier verified copies and caches remained intact.
 - A cold app restart restored the v0.5b phone loader and the saved installer package as v0.5b / Loader 1.8 without reimporting.
 
-Physical Payload Manager transfer, remote file preservation and resulting PS5 startup still require the [physical testing checklist](PS5_TESTING.md). Manager acceptance or a matching filename does not prove remote bytes or a loaded game menu. No physical results are claimed here.
+Physical Payload Manager transfer, remote file preservation and resulting PS5 startup still require the [physical testing checklist](../PS5_TESTING.md). Manager acceptance or a matching filename does not prove remote bytes or a loaded game menu. No physical results are claimed here.
 
 ## Private artifact
 

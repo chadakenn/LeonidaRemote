@@ -22,7 +22,7 @@ Full original fingerprint validation, archive checks, configuration preservation
 - Additional tests refuse unconfirmed replacement, replacement aimed at v0.4b1, changed manager targets, incorrect newly stored filenames, loss of older entries and invalid original bytes. No failure causes an automatic upload retry.
 - On the API 37 emulator, both Setup and ZIP installer views showed Keep both selected by default, an explicit same-version replacement warning and an initially unchecked confirmation. The saved v0.5b package restored, and disconnected installation remained disabled. The delivered APK's SHA-256 matches the installed APK.
 
-The collision is reproduced against a synthetic manager implementing the reported behavior. The fixed upload path still needs physical PS5 retesting using the [updated checklist](PS5_TESTING.md); no new physical success is claimed.
+The collision is reproduced against a synthetic manager implementing the reported behavior. The fixed upload path still needs physical PS5 retesting using the [updated checklist](../PS5_TESTING.md); no new physical success is claimed.
 
 ## Private test APK
 
