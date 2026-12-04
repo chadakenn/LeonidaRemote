@@ -284,12 +284,8 @@ internal fun WeaponsStudioPage(
     var category by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<dev.leonidaremote.research.B1StudioTarget?>(null) }
-    val target = selected
-    if (target != null && ui != null) {
-        DirectCommandPage(ui, studio = target, guard=guard) { selected = null }
-        return
-    }
+    val commands = rememberStudioCommand(ui, guard=guard)
+    val canSend = ui?.hostConfirmed == true && !ui.busy && !ui.discovering && !ui.simulator && !commands.busy
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -327,9 +323,10 @@ internal fun WeaponsStudioPage(
     ) {
         item {
             PageHeading(Icons.Outlined.Star, if(guard) "Bodyguard Weapons" else "Weapons Studio")
-            GhostButton("Back to mods", onBack)
+            GhostButton("Back to mods", onBack, enabled = !commands.busy)
             Text(message, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            Text(if(guard) "Give the selected original weapon to existing guards." else "Choose an original weapon to give directly. Experimental; no PBS required.", color = Warn, fontSize = 12.sp)
+            Text(if(guard) "Tap Give to equip your guards." else "Tap Give to add a weapon in game.", color = Muted, fontSize = 12.sp)
+            if(commands.message.isNotBlank()) Text(commands.message,color=Cyan,fontSize=12.sp)
             if (weapons == null) NeonButton(if (busy) "Reading" else "Import extracted ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(top = 8.dp))
         }
         if (weapons != null) {
@@ -360,7 +357,10 @@ internal fun WeaponsStudioPage(
                 ) {
                     Text(weapon.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text(weapon.category, color = Muted, fontSize = 12.sp)
-                    weapon.target?.let { target -> if (ui != null) GhostButton("Select on PS5", { selected = target }) }
+                    weapon.target?.let { target -> if (ui != null) {
+                        GhostButton(if(commands.activeOrdinal==target.ordinal) "Sending…" else if(guard) "Give to guards" else "Give weapon", { commands.submit(target) }, enabled=canSend)
+                        if(commands.lastOrdinal==target.ordinal && commands.message.isNotBlank()) Text(commands.message,color=Muted,fontSize=12.sp)
+                    } }
                 }
             }
         }
