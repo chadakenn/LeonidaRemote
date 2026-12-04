@@ -60,7 +60,7 @@ internal fun DirectObjectPage(ui:AppUi,file:File?,onBack:()->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView,"Object Studio")
-            GhostButton("Back",onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back",onBack)
             Text(message,color=Cyan)
             Text("Choose any original catalog object. The game-side loader must return the same record before spawning. Experimental.",color=Muted)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {

@@ -52,7 +52,7 @@ internal fun DirectWardrobePage(ui: AppUi,file: File?,onBack: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.Person,"Direct Outfit Studio")
-            GhostButton("Back to mods",onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back to mods",onBack)
             Text(message,color=Cyan)
             GhostButton("Body adjustments",{adjustment=true})
             GhostButton("Worn clothing variants",{adjustment=false})

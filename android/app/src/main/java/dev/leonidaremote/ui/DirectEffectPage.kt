@@ -49,7 +49,7 @@ internal fun DirectEffectPage(ui:AppUi,file:File?,onBack:()->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.Movie,"Post-processing effects")
-            GhostButton("Back",onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back",onBack)
             Text(message,color=Cyan)
             Text("Original effects applied directly by the game. No PBS or TV overlay required.",color=Muted)
             GhostButton("Clear effect",{clear=true})
