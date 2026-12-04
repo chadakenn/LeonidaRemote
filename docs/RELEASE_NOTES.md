@@ -8,7 +8,7 @@
 - Verified v0.5b vehicle-part records, retained garment/outfit identities, and original weapon/paired-animation/patch options.
 - Player MP3 library management with bounded audio validation, unique staged files and integrity checks. Playback remains in the original PS5 menu.
 
-v0.5b direct gameplay commands and remote playback remain unsupported. Static resource validation does not establish gameplay behavior. The existing v0.4b1 command adapter and permanent Android signing configuration are retained. Physical PS5 validation is pending; no v0.4.0 signed APK has been published.
+Seven experimental v0.5b player and vehicle settings have compiled static mappings. Their physical effects are untested, and no other v0.5b gameplay command is enabled. Remote playback remains in the original PS5 menu. Static resource validation does not establish gameplay behavior. The existing v0.4b1 command adapter and permanent Android signing configuration are retained. Physical PS5 validation is pending; no v0.4.0 signed APK has been published.
 
 # LeonidaRemote v0.3.0 Beta
 

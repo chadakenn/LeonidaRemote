@@ -26,6 +26,7 @@ import dev.leonidaremote.loader.ComponentStatus
 import dev.leonidaremote.loader.DebuggerSnapshot
 import dev.leonidaremote.loader.DownloadResult
 import dev.leonidaremote.loader.ElfResidence
+import dev.leonidaremote.loader.InstallationReport
 import dev.leonidaremote.loader.InstallPlan
 import dev.leonidaremote.loader.LaunchGate
 import dev.leonidaremote.loader.LoaderCoordinator
@@ -44,6 +45,7 @@ import dev.leonidaremote.loader.approveHttpsUrl
 import dev.leonidaremote.loader.buildInstallPlan
 import dev.leonidaremote.loader.checkUpdates
 import dev.leonidaremote.loader.evaluateChecklist
+import dev.leonidaremote.loader.installationReport
 import dev.leonidaremote.loader.sha256Hex
 import dev.leonidaremote.ui.LeonidaRoot
 import android.content.SharedPreferences
@@ -584,17 +586,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     edit { it.copy(releaseMessage = "Uploading ${pkg.filename}: ${if (total > 0) sent * 100 / total else 0}%") }
                 }
                 loaderNote = result.detail
+                val status = installationReport(listOf(loaderNote))
+                if (status == InstallationReport.INCOMPLETE) {
+                    edit { it.copy(releaseMessage = "Installation incomplete. $loaderNote") }
+                    return@launch
+                }
+                val prefix = if (status == InstallationReport.UNVERIFIED) {
+                    "Installation finished without content verification. "
+                } else {
+                    ""
+                }
                 if (_ui.value.host != current.host || !_ui.value.hostConfirmed) error("Console connection changed")
                 selectStoredLeonida(current, result)
-                edit { it.copy(releaseMessage = loaderNote) }
+                edit { it.copy(releaseMessage = prefix + loaderNote) }
                 if (language) {
-                    edit { it.copy(releaseMessage = "$loaderNote Installing optional language template…") }
+                    edit { it.copy(releaseMessage = "$prefix$loaderNote Installing optional language template…") }
                     val note = withContext(Dispatchers.IO) {
                         ConsoleConfigFtp.installLanguageIfMissing(getApplication<Application>(), current.host, ftpPort, pkg.language!!)
                     }
-                    edit { it.copy(releaseMessage = "$loaderNote $note Config untouched. Nothing launched.") }
+                    edit { it.copy(releaseMessage = "$prefix$loaderNote $note Config untouched. Nothing launched.") }
                 } else {
-                    edit { it.copy(releaseMessage = "$loaderNote Language skipped; config untouched. Nothing launched.") }
+                    edit { it.copy(releaseMessage = "$prefix$loaderNote Language skipped; config untouched. Nothing launched.") }
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -1488,20 +1500,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     PlanAction.KEEP, PlanAction.BLOCKED -> Unit
                 }
             }
-            val failed = installFailed || notes.any { note ->
-                note.contains("Nothing was") || note.contains("Refused") || note.contains("Could not") ||
-                    note.contains("did not") || note.contains("not assume")
+            val status = if (installFailed) InstallationReport.INCOMPLETE else installationReport(notes)
+            val prefix = when (status) {
+                InstallationReport.INCOMPLETE -> "Installation incomplete. "
+                InstallationReport.UNVERIFIED -> "Installation finished without content verification. "
+                InstallationReport.COMPLETE -> "Installation complete. "
             }
             edit {
                 it.copy(
                     busy = false,
                     progress = null,
-                    installMessage = (if (failed) "Installation incomplete. " else "Installation complete. ") + notes.joinToString(" "),
+                    installMessage = prefix + notes.joinToString(" "),
                     banner = if (notes.isEmpty()) "Plan finished. Existing files were kept. Nothing was launched." else notes.joinToString(" "),
-                    tab = if (failed) Tab.SETUP else it.tab,
+                    tab = if (status == InstallationReport.INCOMPLETE) Tab.SETUP else it.tab,
                 )
             }
-            if (!failed) prefs.edit().putBoolean("wizardDone", true).apply()
+            if (status != InstallationReport.INCOMPLETE) prefs.edit().putBoolean("wizardDone", true).apply()
             confirmAndProbe()
         }
     }
@@ -1510,7 +1524,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val approved = approveHttpsUrl(asset.httpsUrl)
             ?: return@withContext "Refused ${asset.filename}: the URL is not a pinned GitHub release."
         val fetched = try {
-            val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).callTimeout(60, TimeUnit.SECONDS).build()
+            val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .retryOnConnectionFailure(false).callTimeout(60, TimeUnit.SECONDS).build()
             client.newCall(Request.Builder().url(approved.url).build()).execute().use { response ->
                 val body = response.body?.bytes() ?: ByteArray(0)
                 dev.leonidaremote.loader.FetchedBody(response.code, approved.url, body)

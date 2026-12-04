@@ -63,28 +63,52 @@ object UniversalReleaseImporter {
     }
 }
 
-data class UniversalCatalogEntry(val id: String, val label: String, val category: String, val detail: String = "")
+data class UniversalCatalogEntry(val id: String, val label: String, val category: String, val detail: String = "") {
+    private val searchText = "$label $category $detail"
+    fun matchesQuery(query: String): Boolean {
+        val needle = query.trim()
+        return needle.isEmpty() || searchText.contains(needle, ignoreCase = true)
+    }
+}
 
 /** Versioned, bounded format readers. Offsets and integrity come from reviewed data profiles. */
 object UniversalCatalog {
+    private val parsedCatalogs = object : java.util.LinkedHashMap<String, List<UniversalCatalogEntry>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<UniversalCatalogEntry>>?) = size > 8
+    }
     fun read(release: VerifiedRelease, resourceId: String): List<UniversalCatalogEntry> {
         require(CapabilityRegistry(release.profile).canBrowse("catalog.$resourceId")) { "Resource format needs review" }
-        return parse(release.profile.resources.single { it.id == resourceId }.format, release.resource(resourceId),
-            includeVehicleParts = CapabilityRegistry(release.profile).canBrowse("catalog.vehicle_parts"))
+        val spec = release.profile.resources.single { it.id == resourceId }
+        val includeVehicleParts = CapabilityRegistry(release.profile).canBrowse("catalog.vehicle_parts")
+        val bytes = release.resource(resourceId)
+        val key = "${release.profile.loaderSha256}:${spec.sha256}:$resourceId:$includeVehicleParts"
+        synchronized(parsedCatalogs) { parsedCatalogs[key]?.let { return it } }
+        val rows = parse(spec.format, bytes, includeVehicleParts)
+        synchronized(parsedCatalogs) { parsedCatalogs[key] = rows }
+        return rows
     }
     internal fun parse(format: String, bytes: ByteArray, includeVehicleParts: Boolean = false): List<UniversalCatalogEntry> {
         require(bytes.size >= 32 && bytes.take(4).toByteArray().toString(Charsets.US_ASCII) == format)
         return when (format) { "LAN1" -> animations(bytes); "LSP1" -> objects(bytes); "LDT1" -> data(bytes, includeVehicleParts); else -> error("Unsupported resource format") }
     }
     private fun buffer(bytes: ByteArray) = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-    private fun label(bytes: ByteArray, start: Int, end: Int, terminated: Boolean = false): String {
+    private class LabelSpan(val text: String, val bytes: Int)
+    private fun label(bytes: ByteArray, start: Int, end: Int, terminated: Boolean = false) =
+        labelSpan(bytes, start, end, terminated).text
+    private fun labelSpan(bytes: ByteArray, start: Int, end: Int, terminated: Boolean): LabelSpan {
         require(start >= 0 && end <= bytes.size && start < end)
         val stop = (start until end).firstOrNull { bytes[it] == 0.toByte() }
         require(!terminated || stop != null) { "Unterminated resource label" }
-        return Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(ByteBuffer.wrap(bytes, start, (stop ?: end) - start)).toString().also { text ->
-                require(text.none { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() })
-            }
+        val length = (stop ?: end) - start
+        val text = if ((start until start + length).all { ((bytes[it].toInt() and 255) in 0x20..0x7e) }) {
+            String(bytes, start, length, Charsets.US_ASCII)
+        } else {
+            Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes, start, length)).toString().also { decoded ->
+                    require(decoded.none { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() })
+                }
+        }
+        return LabelSpan(text, length)
     }
     private fun animations(bytes: ByteArray): List<UniversalCatalogEntry> {
         val b = buffer(bytes)
@@ -98,9 +122,9 @@ object UniversalCatalog {
             val key = b.getInt(indexOffset+i*8).toLong() and 0xffffffffL
             val p = b.getInt(indexOffset+i*8+4)
             require(key > prior && p == position && p >= 0 && poolOffset.toLong()+p < bytes.size)
-            val text = label(bytes, poolOffset+p, bytes.size, true)
-            require(text.isNotEmpty())
-            position += text.toByteArray(Charsets.UTF_8).size+1
+            val span = labelSpan(bytes, poolOffset+p, bytes.size, true)
+            require(span.text.isNotEmpty())
+            position += span.bytes + 1
             prior = key
         }
         require(poolOffset.toLong()+position == bytes.size.toLong())
@@ -177,10 +201,11 @@ object UniversalCatalog {
                         val wardrobeHash = if (table <= 1) b.getInt(pos) else null
                         if (wardrobeHash != null) require(wardrobeHash != 0 && wardrobeIds.add(wardrobeHash)) { "Duplicate wardrobe identity" }
                         pos += prefixes[table]
-                        val values = List(fields[table]) {
-                            val text = label(bytes, pos, end, true)
-                            pos += text.toByteArray(Charsets.UTF_8).size+1
-                            text
+                        val values = ArrayList<String>(fields[table])
+                        repeat(fields[table]) {
+                            val span = labelSpan(bytes, pos, end, true)
+                            values.add(span.text)
+                            pos += span.bytes + 1
                         }
                         val id = if (wardrobeHash != null) "${if (table == 0) "GARMENT" else "OUTFIT"}:$wardrobeHash" else "table:$table:$ordinal"
                         ordinal++
@@ -217,10 +242,10 @@ object UniversalCatalog {
                 require(hash > previous && hash != 0L) { "Duplicate or unsorted vehicle-part identity" }
                 previous = hash
                 pos += 4
-                val name = label(bytes, pos, end, true)
-                require(name.isNotBlank()) { "Empty vehicle-part name" }
-                pos += name.toByteArray(Charsets.UTF_8).size + 1
-                rows.add(UniversalCatalogEntry("part:${hash.toString(16).padStart(8, '0')}", name, "Vehicle parts"))
+                val span = labelSpan(bytes, pos, end, true)
+                require(span.text.isNotBlank()) { "Empty vehicle-part name" }
+                pos += span.bytes + 1
+                rows.add(UniversalCatalogEntry("part:${hash.toString(16).padStart(8, '0')}", span.text, "Vehicle parts"))
                 require(rows.size <= 100_000) { "Too many vehicle-part records" }
             }
             require((pos until end).all { bytes[it] == 0.toByte() }) { "Unexpected vehicle-part trailing data" }

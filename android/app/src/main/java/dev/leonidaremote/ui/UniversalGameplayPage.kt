@@ -132,7 +132,7 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
     val visible = remember(rows, query, onlyFavorites, focus, favorites.entries) {
         val saved = favorites.availableEntries(release.profile.release, identities).filter { it.group == catalog.group }.map { it.id }.toHashSet()
         rows.filter { row -> (focus == null || focus.id == row.id) && (!onlyFavorites || row.id in saved) &&
-            (query.isBlank() || (row.label+" "+row.category+" "+row.detail).contains(query.trim(), true)) }
+            row.matchesQuery(query) }
     }
     BackHandler(onBack = onBack)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

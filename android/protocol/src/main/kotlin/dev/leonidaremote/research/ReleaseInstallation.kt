@@ -19,9 +19,9 @@ object ReleaseInstallation {
     }
     fun choices(profile: CompatibilityProfile?, items: List<ManagedPayload>): List<ManagedPayload> =
         if (profile == null) emptyList() else items.filter { it.launchIdentity != null && it.filename.equals(filename(profile), true) }
-    fun select(profile: CompatibilityProfile?, items: List<ManagedPayload>, previous: String?): ManagedPayload? {
-        val matching = choices(profile, items)
-        return matching.singleOrNull() ?: matching.singleOrNull { it.launchIdentity == previous }
+    fun select(profile: CompatibilityProfile?, items: List<ManagedPayload>, @Suppress("UNUSED_PARAMETER") previous: String?): ManagedPayload? {
+        // A remembered slot must not choose among duplicate filenames. Payload Manager does not return content hashes.
+        return choices(profile, items).singleOrNull()
     }
     fun launchRefusal(hash: String?, runningVersion: String?): String? {
         if (runningVersion != null) return "Leonida $runningVersion is already identified. Nothing was launched again."
@@ -38,8 +38,14 @@ object ReleaseInstallation {
         }
         val old = list()
         val existing = old.items.filter { it.filename.equals(pkg.filename, true) }
-        if (mode == UploadMode.KEEP_BOTH && existing.isNotEmpty()) return Result(old, select(pkg.profile, old.items, previous), false,
-            "Existing ${pkg.profile.release} loader preserved. Stored content hash is not available from Payload Manager; filename match only.")
+        if (mode == UploadMode.KEEP_BOTH && existing.isNotEmpty()) {
+            val chosen = select(pkg.profile, old.items, previous)
+            require(existing.size == 1 && chosen != null) {
+                "More than one stored ${pkg.filename} was found. Nothing was selected or uploaded."
+            }
+            return Result(old, chosen, false,
+                "Existing ${pkg.profile.release} loader preserved. Stored content hash is not available from Payload Manager; filename match only.")
+        }
         val target = if (mode == UploadMode.REPLACE) existing.singleOrNull()?.takeIf { it.slot != null }
             ?: error("No unique stored ${pkg.filename} can be replaced. Choose Keep both; other versions will be preserved.") else null
         val slots = old.items.mapNotNull { it.slot }.toSet()

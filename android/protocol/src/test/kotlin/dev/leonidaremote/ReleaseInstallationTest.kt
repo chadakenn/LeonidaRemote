@@ -62,6 +62,7 @@ class ReleaseInstallationTest {
         assertNull(ReleaseInstallation.select(null, items, "new"))
         assertNull(ReleaseInstallation.select(v05, listOf(old), "old"))
         assertNull(ReleaseInstallation.select(v05, listOf(new, new.copy(slot="second")), "old"))
+        assertNull(ReleaseInstallation.select(v05, listOf(new, new.copy(slot="second")), new.launchIdentity))
         assertNull(ReleaseInstallation.select(v05, listOf(new.copy(slot=null)), null))
         rejected { ReleaseInstallation.filename(v05.copy(loaderSha256="a".repeat(64))) }
         assertEquals(3, items.size)
@@ -143,6 +144,12 @@ class ReleaseInstallationTest {
             val kept = ReleaseInstallation.install(pkg, "old", { result.inventory }) { _, _, _, _ -> error("Must not replace") }
             assertFalse(kept.uploaded); assertEquals(added, kept.selected)
             assertTrue(kept.detail.contains("filename match only"))
+            val duplicate = result.inventory.copy(items = result.inventory.items + added.copy(slot = "second"))
+            val blocked = runCatching {
+                ReleaseInstallation.install(pkg, added.launchIdentity, { duplicate }) { _, _, _, _ -> error("Must not upload a duplicate") }
+            }
+            assertTrue(blocked.exceptionOrNull()?.message.orEmpty().contains("More than one stored"))
+            assertTrue(blocked.exceptionOrNull()?.message.orEmpty().contains("Nothing was selected"))
             val failure = runCatching { ReleaseInstallation.install(pkg, null, { old }) { _, _, _, _ ->
                 uploads++; LoaderOutcome.Uploaded(null, "accepted without confirmed slot") to old
             } }

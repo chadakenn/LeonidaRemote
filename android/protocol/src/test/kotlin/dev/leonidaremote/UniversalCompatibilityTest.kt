@@ -72,11 +72,43 @@ class UniversalCompatibilityTest {
     }
     @Test fun objectReaderChecksAllRangesAndUtf8() {
         val bytes=objects()
-        assertEquals("catalog:0:0",UniversalCatalog.parse("LSP1",bytes).single().id)
+        val row = UniversalCatalog.parse("LSP1", bytes).single()
+        assertEquals("catalog:0:0", row.id)
+        assertTrue(row.matchesQuery("ITEM"))
+        assertFalse(row.matchesQuery("missing"))
+        val catalog = List(20000) { UniversalCatalogEntry("id:$it", "Clip_$it", "Dance", "detail") }
+        val started = System.nanoTime()
+        val found = catalog.filter { it.matchesQuery("clip_12345") }
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertEquals(listOf("id:12345"), found.map { it.id })
+        assertTrue("Indexed search took ${elapsedMs}ms", elapsedMs < 500)
         rejected { UniversalCatalog.parse("LSP1",bytes.copyOf(143)) }
         rejected { UniversalCatalog.parse("LSP1",bytes.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(68,Int.MAX_VALUE) }) }
         rejected { UniversalCatalog.parse("LSP1",bytes.copyOf().also { it[104]=0xff.toByte() }) }
         rejected { UniversalCatalog.parse("EXEC",bytes) }
+    }
+
+    @Test fun repeatedCatalogReadReusesParsedRows() {
+        val resource = objects()
+        val elf = ByteArray(64 + resource.size)
+        elf[0] = 0x7f; elf[1] = 0x45; elf[2] = 0x4c; elf[3] = 0x46
+        resource.copyInto(elf, 64)
+        val profile = synthetic().copy(
+            id = "leonida-cache-test",
+            release = "v9.9",
+            loaderSha256 = sha256Hex(elf),
+            loaderSize = elf.size,
+            resources = listOf(ResourceSpec("objects", "LSP1", 64, resource.size, sha256Hex(resource))),
+            capabilities = listOf(Capability("catalog.objects", "verified", "cache test")),
+        )
+        try {
+            CompatibilityProfiles.useVerifiedPack(listOf(profile))
+            val release = VerifiedRelease.read(elf.inputStream())
+            val first = UniversalCatalog.read(release, "objects")
+            val second = UniversalCatalog.read(release, "objects")
+            assertSame(first, second)
+            assertEquals("item", first.single().label)
+        } finally { CompatibilityProfiles.useVerifiedPack(emptyList()) }
     }
 
     @Test fun dataReaderDoesNotInterpretUnreviewedTablesAndRejectsBrokenPages() {

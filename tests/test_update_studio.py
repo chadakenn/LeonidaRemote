@@ -295,6 +295,29 @@ class UpdateStudioTests(unittest.TestCase):
         table = next(row for row in profile["capabilities"] if row["id"] == "catalog.data.table9")
         self.assertEqual("review_required", table["status"])
         self.assertIn("4-byte prefix", table["reason"])
+        self.assertIn("not the verified table", table["reason"])
+        tenth = next(item for item in data["validation"]["tables"] if item["index"] == 9)
+        self.assertEqual("vehicle_part_names_unverified", tenth["grammar_family"])
+        self.assertFalse(tenth["fully_decoded"])
+        published = next(item for item in next(
+            row for row in report["loader"]["resources"] if row["id"] == "data")["validation"]["tables"]
+            if item["index"] == 9)
+        self.assertEqual("vehicle_part_names_unverified", published["grammar_family"])
+        self.assertNotIn("kind", published)
+        before = studio.analyze(self.archive({"loader.elf": elf(), "language.json": b"{}"}), _private=True)
+        after = studio.analyze(self.archive({
+            "loader.elf": elf(resources=False) + animation() + self._candidate_tables() + objects(),
+            "language.json": b"{}",
+        }, name="future.zip"), _private=True)
+        compared = studio.compare(before, after)
+        compared_tenth = next(item for item in next(
+            row for row in compared["resources"] if row["id"] == "data")["tables"] if item["index"] == 9)
+        self.assertEqual("added", compared_tenth["status"])
+        self.assertEqual("vehicle_part_names_unverified", compared_tenth["grammar_family"])
+        self.assertEqual("unsupported", compared_tenth["support"])
+        self.assertFalse(compared["commands_verified"])
+        self.assertNotIn("alpha-secret-label", json.dumps(compared))
+        self.assertNotIn("future-part", json.dumps(compared))
 
     def test_file_drop_and_audio_receiver_are_not_command_replacements(self):
         changelog = b"\n".join([
