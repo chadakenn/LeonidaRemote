@@ -31,11 +31,11 @@ The layers are:
 | PR #3 favorites scoped preference and animation bookmarks | Existing preference retained. Full animation/object resource digests and locally computed wardrobe record digests establish shared identities. Scoped legacy records are promoted only from their verified owning original. Other uncertain IDs remain release-specific. |
 | Historical v0.3/v0.4 profiles, resource tools, tests and preview assets | Remain historical/fixture data; they do not grant command availability to new originals. |
 
-`commandAdapter` is an allowlist of compiled implementations. Schema version 1 accepts `none` and `v04b1`; the latter requires the exact pinned original loader fingerprint. Signed profiles can describe new resource locations, but cannot introduce addresses, scripts, plugins or executable command behavior. New transport behavior requires independently reviewed application code.
+`commandAdapter` is an allowlist of compiled implementations. Schema version 1 accepts `none`, `v04b1` and `v05-basic`; executable adapters require their exact pinned original loader fingerprints. Signed profiles can describe new resource locations, but cannot introduce addresses, scripts, plugins or executable command behavior. New transport behavior requires independently reviewed application code.
 
 Profiles also carry a positive `revision`, independent of pack version. For an exact loader fingerprint, the highest reviewed revision wins, with a signed downloaded declaration winning ties. This preserves newer bundled support when an older signed pack is still cached.
 
-The static command comparison is reproducible with `tools/compare_commands.py`; its metadata-only report is [v05-command-review.json](v05-command-review.json). A normalized match remains a review candidate. The v0.5b gameplay adapter stays disabled because descriptors, consumers, guard conditions and side effects must be validated together.
+The static command comparison is reproducible with `tools/compare_commands.py`; its metadata-only report is [v05-command-review.json](v05-command-review.json). A normalized match remains a review candidate. The separate `v05-basic` adapter permits only seven statically reviewed boolean settings. Its [mapping evidence](v05-basic-settings-review.json) and `tools/verify_v05_settings.py` check the exact originals, descriptors, four-byte consumers, native operation literals, guard references and unrelocated runtime windows. Physical effects remain experimental. No other v0.5b command is enabled.
 
 ## Verification
 

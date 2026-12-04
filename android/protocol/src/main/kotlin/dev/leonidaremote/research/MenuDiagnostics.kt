@@ -423,6 +423,16 @@ class MenuDiagnostics(
         throw DiagnosticException("Write sent; tracked state did not confirm. Check original menu.")
     }
 
+    fun v05SettingsIO(): V05SettingsIO = object : V05SettingsIO {
+        override fun version() = this@MenuDiagnostics.version()
+        override fun foreground() = this@MenuDiagnostics.foreground()
+        override fun maps(pid: Int) = this@MenuDiagnostics.maps(pid)
+        override fun read(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int) =
+            b1SettingBytes(identity, ranges, offset, size, protection)
+        override fun write(identity: ForegroundIdentity, setting: V05Setting, value: Int, allowed: () -> Boolean) =
+            sendV05Setting(pipe, identity, setting, value, allowed)
+    }
+
     private fun b1SettingBytes(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int): ByteArray {
         val address = LeonidaBuild.imageBase + offset.toULong()
         if (ranges.none { it.start <= address && address + size.toULong() <= it.end && it.prot and protection == protection })

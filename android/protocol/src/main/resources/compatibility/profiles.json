@@ -74,7 +74,7 @@
     "loaderSize": 9913616,
     "loaderVersion": "1.8",
     "reviewed": true,
-    "commandAdapter": "none",
+    "commandAdapter": "v05-basic",
     "resources": [
       {
         "id": "animations",
@@ -117,17 +117,17 @@
       {
         "id": "command.direct",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
       },
       {
         "id": "command.live_settings",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
       },
       {
         "id": "command.god",
         "status": "unsupported",
-        "reason": "v0.5b removes the phone remote; no independently reviewed command adapter"
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
       },
       {
         "id": "radio.player",
@@ -183,10 +183,45 @@
         "id": "player.library",
         "status": "verified",
         "reason": "Native MP3 scanner directory and file bounds verified; file management only, physical PS5 audio QA pending"
+      },
+      {
+        "id": "command.player.infinite_health",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.no_ragdoll",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.infinite_breath",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.never_wanted",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.god_mode",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.no_visual_damage",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.infinite_fuel",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
       }
     ],
     "archiveSha256": "b4376a833819cbf86d46fc231f4d1d57edd369364d8d547d2144ffbb4a71766b",
     "languageSha256": "f99f34e9145d1bd32bd42da1f3a62a19eac470cfcad835f5194cb6eee1f7d04c",
-    "revision": 2
+    "revision": 3
   }
 ]

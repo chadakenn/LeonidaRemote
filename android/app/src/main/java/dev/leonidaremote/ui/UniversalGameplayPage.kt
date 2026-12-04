@@ -40,6 +40,7 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
     var catalog by remember(release.profile.loaderSha256) { mutableStateOf<GameplayCatalog?>(null) }
     var focus by remember(release.profile.loaderSha256) { mutableStateOf<ModFavorite?>(null) }
     var showFavorites by remember { mutableStateOf(false) }
+    var settingsCategory by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var menuFeatures by remember(release) { mutableStateOf<Map<Int,String>>(emptyMap()) }
@@ -57,6 +58,7 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
         if (uri != null) model.importStudioResources(uri)
     }
     val selected = catalog
+    if (settingsCategory != null) { V05SettingsPage(ui, requireNotNull(settingsCategory)) { settingsCategory = null }; return }
     if (player) { LeonidaPlayerPage(ui) { player = false }; return }
     if (feature != null) {
         V05FeaturePage(release, requireNotNull(feature), focus) { feature = null;focus = null }
@@ -91,6 +93,8 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
             ConnectionCard(ui) { model.setTab(Tab.SETUP) }
             Text("Leonida ${release.profile.release}", color = Cyan)
             NeonButton("Favorites · ${favorites.availableEntries(release.profile.release, LocalFavoriteCatalogs.current).size}", { showFavorites = true }, Modifier.fillMaxWidth())
+            NeonButton("Player settings", { settingsCategory = "Player" }, Modifier.fillMaxWidth())
+            NeonButton("Vehicle settings", { settingsCategory = "Vehicle" }, Modifier.fillMaxWidth())
             NeonButton("Leonida Player", { player = true }, Modifier.fillMaxWidth())
             Text("Your wardrobe, animation and object favorites stay with verified items across compatible releases.", color = Muted)
         }

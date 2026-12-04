@@ -16,7 +16,7 @@
     "archiveSha256": {"$ref": "#/$defs/hash"},
     "languageSha256": {"$ref": "#/$defs/hash"},
     "reviewed": {"type": "boolean", "default": false},
-    "commandAdapter": {"enum": ["none", "v04b1"], "default": "none"},
+    "commandAdapter": {"enum": ["none", "v04b1", "v05-basic"], "default": "none"},
     "resources": {
       "type": "array", "maxItems": 16, "default": [],
       "items": {
@@ -53,6 +53,16 @@
     {
       "if": {"properties": {"commandAdapter": {"const": "v04b1"}}, "required": ["commandAdapter"]},
       "then": {"properties": {"loaderSha256": {"const": "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"}}}
+    },
+    {
+      "if": {"properties": {"commandAdapter": {"const": "v05-basic"}}, "required": ["commandAdapter"]},
+      "then": {"properties": {
+        "loaderSha256": {"const": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"},
+        "capabilities": {"items": {
+          "if": {"properties": {"id": {"pattern": "^command\\."}, "status": {"enum": ["verified", "experimental"]}}},
+          "then": {"properties": {"id": {"enum": ["command.player.infinite_health", "command.player.no_ragdoll", "command.player.infinite_breath", "command.player.never_wanted", "command.vehicle.god_mode", "command.vehicle.no_visual_damage", "command.vehicle.infinite_fuel"]}}}
+        }}
+      }}
     },
     {
       "if": {"anyOf": [{"properties": {"commandAdapter": {"const": "none"}}}, {"not": {"required": ["commandAdapter"]}}]},

@@ -22,7 +22,7 @@ An extracted original ELF can also be analyzed, but candidate generation require
 - Tables without a compiled grammar get a page-grammar search. A longer prefix that only borrows bytes from the same records is discarded. One remaining fit is reported as a structural candidate with its prefix width, string-field count and record count. Several remaining fits stay ambiguous. Neither result is marked fully decoded, and neither result creates a command.
 - Nested ELF images are measured with section bytes only. `.bss` and other NOBITS sections are not hashed as file content. Comparison reports include the section names, the adjacent resource magic, and the byte gap before that magic. Descriptor offsets are not copied from another release.
 - Language files contribute key counts and keyword counts. Changelogs contribute section names, bullet counts and keyword counts. A bullet that contains both a feature keyword and the record count of a structural candidate is recorded as a count correspondence. The sentence itself is not stored.
-- Candidate profiles always have `reviewed: false` and `commandAdapter: "none"`. Catalog and structural-candidate capabilities require review. Keyword features are `unsupported`. The Android app must reject unreviewed candidates. A verified display capability is still not a command: commands require the compiled v0.4b1 adapter and its pinned loader fingerprint.
+- Candidate profiles always have `reviewed: false` and `commandAdapter: "none"`. Catalog and structural-candidate capabilities require review. Keyword features are `unsupported`. The Android app must reject unreviewed candidates. A verified display capability is still not a command: commands require an applicable compiled adapter, its pinned loader fingerprint and a permitted feature identifier.
 
 ZIP path traversal, duplicate member names, symlinks, encryption, unsupported compression, corrupt CRCs and excessive input sizes are rejected. Bounds checks also reject malformed resource trees, invalid page ranges and inconsistent object tables. An unsupported resource can be reported without receiving a parser or command mapping.
 
@@ -43,3 +43,11 @@ python tools/compare_commands.py "$HOME/Documents/Leonida-Resources/LeonidaMenu_
 ```
 
 An isolated module folder can be supplied with `--analysis-python`. The tool verifies the original fingerprints and embedded ELF architecture, checks existing source window hashes, and compares complete instruction tokens. It normalizes relative code references for candidate discovery while preserving other instruction data. Output contains hashes, ranges, source references, ambiguity counts and review status; it omits original code bytes, disassembly and proprietary labels. It never generates or enables an executable mapping. Unaligned windows, ambiguous matches and changed code require independent investigation.
+
+The seven reviewed v0.5b player and vehicle settings can be rechecked separately:
+
+```powershell
+python tools/verify_v05_settings.py "$HOME/Documents/Leonida-Resources/LeonidaMenu_v0.4b1.zip" "$HOME/Documents/Leonida-Resources/LeonidaMenu_v0.5b.zip" --analysis-python <isolated-module-folder>
+```
+
+This verifies static mapping evidence without sending commands. It does not establish physical PS5 effects or authorize additional mappings.

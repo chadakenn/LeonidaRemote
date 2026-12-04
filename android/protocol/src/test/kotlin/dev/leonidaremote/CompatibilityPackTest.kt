@@ -158,11 +158,29 @@ class CompatibilityPackTest {
         assertEquals(2,current.version)
         val profile=current.profiles.single {it.release=="v0.5b"}
         assertEquals(2,profile.revision)
-        assertEquals(dev.leonidaremote.compatibility.CompatibilityProfiles.builtIn.single {it.release=="v0.5b"},profile)
+        assertTrue(dev.leonidaremote.compatibility.CompatibilityProfiles.builtIn.single {it.release=="v0.5b"}.revision > profile.revision)
         assertTrue(dev.leonidaremote.compatibility.CapabilityRegistry(profile).canBrowse("catalog.vehicle_parts"))
         assertTrue(dev.leonidaremote.compatibility.CapabilityRegistry(profile).canBrowse("player.library"))
         val old=trusted.verify(File(root,"compatibility/packs/compatibility-pack.json").readBytes())
         val selected=dev.leonidaremote.compatibility.CompatibilityProfiles.merge(old.profiles,current.profiles).single {it.release=="v0.5b"}
         assertEquals(profile,selected)
+    }
+
+    @Test fun preparedV3PackMatchesCompiledAdapterAndPreservesNewBundledSupportAfterRollback() {
+        val root=generateSequence(File(System.getProperty("user.dir")).absoluteFile) {it.parentFile}
+            .first {File(it,"compatibility/packs/v3/compatibility-pack.json").isFile}
+        val trusted=CompatibilityPackVerifier(dev.leonidaremote.compatibility.CompatibilityPackKeys.trusted())
+        val current=trusted.verify(File(root,"compatibility/packs/v3/compatibility-pack.json").readBytes())
+        assertEquals(3,current.version)
+        val profile=current.profiles.single {it.release=="v0.5b"}
+        assertEquals(3,profile.revision)
+        assertEquals("v05-basic",profile.commandAdapter)
+        assertEquals(dev.leonidaremote.compatibility.CompatibilityProfiles.builtIn.single {it.release=="v0.5b"},profile)
+        dev.leonidaremote.research.V05Setting.entries.forEach {
+            dev.leonidaremote.compatibility.CapabilityRegistry(profile).requireCommand(it.feature,profile.loaderSha256)
+        }
+        val old=trusted.verify(File(root,"compatibility/packs/v2/compatibility-pack.json").readBytes())
+        assertEquals(profile,dev.leonidaremote.compatibility.CompatibilityProfiles.merge(old.profiles,current.profiles)
+            .single {it.release=="v0.5b"})
     }
 }
