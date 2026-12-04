@@ -140,9 +140,19 @@ sealed class LoaderOutcome {
     data class Rejected(override val detail: String) : LoaderOutcome()
 }
 
+private fun digestHex(bytes: ByteArray): String {
+    val digits = "0123456789abcdef"
+    return CharArray(bytes.size * 2).also { chars ->
+        bytes.forEachIndexed { i, value ->
+            val n = value.toInt() and 255
+            chars[i * 2] = digits[n ushr 4]; chars[i * 2 + 1] = digits[n and 15]
+        }
+    }.concatToString()
+}
+
 fun sha256Hex(bytes: ByteArray): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-    return digest.joinToString("") { "%02x".format(it) }
+    return digestHex(digest)
 }
 
 fun sha256Hex(source: ByteSource): String {
@@ -155,7 +165,7 @@ fun sha256Hex(source: ByteSource): String {
             digest.update(buf, 0, n)
         }
     }
-    return digest.digest().joinToString("") { "%02x".format(it) }
+    return digestHex(digest.digest())
 }
 
 private val parser = Json { ignoreUnknownKeys = true; isLenient = false }

@@ -296,8 +296,9 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(startupLabel(ui), color = Color.White)
             ui.progress?.let { Text(it, color = Cyan, fontSize = 12.sp) }
             if (ui.hostConfirmed) Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Game not confirmed", color = Muted)
-            if (ui.startupAction == StartupAction.READY) {
-                Text("Leonida was verified. Remote controls still require validation.", color = Muted, fontSize = 12.sp)
+            ui.originalRelease?.profile?.let { Text("Selected original: Leonida ${it.release}", color = Muted) }
+            if (ui.startupAction == StartupAction.READY || ui.originalRelease?.profile?.release == ui.runningMenuVersion && ui.runningMenuVersion != null) {
+                Text("Leonida ${ui.runningMenuVersion.orEmpty()} identified. Each control still requires runtime validation.", color = Muted, fontSize = 12.sp)
                 NeonButton("Open mods", { model.setTab(Tab.MODS) })
             }
             if (ui.storyPrompt) Text("Enter story mode and disable other game patches before continuing.", color = Warn, fontSize = 12.sp)
@@ -334,7 +335,8 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      item { Column(Modifier.fillMaxWidth()) {
         PageHeading(Icons.Outlined.Code, "Payloads")
         NeonButton("Install Leonida ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
         if (ui.sharedPayload != null) {
@@ -380,7 +382,8 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             CheckRow("Allow another transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
         }
         ui.progress?.let { Text(it, color = Cyan, modifier = Modifier.padding(top = 6.dp)) }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      } }
+
             if (ui.recentUploads.isNotEmpty()) item {
                 Text("Recent confirmed uploads", color = Purple, fontWeight = FontWeight.Bold)
                 ui.recentUploads.forEach { Text(it, color = Muted, fontSize = 12.sp) }
@@ -396,7 +399,6 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
                     if (selected) Text("Selected", color = Cyan, fontSize = 12.sp)
                 }
             }
-        }
     }
 }
 
@@ -727,7 +729,7 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         var advanced by remember { mutableStateOf(false) }
         GhostButton(if (advanced) "Hide advanced settings" else "Advanced settings", { advanced = !advanced })
         if (advanced) {
-        OutlinedTextField(ui.bridgeToken, model::setToken, label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        OutlinedTextField(ui.bridgeToken, model::setToken, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
         OutlinedTextField(managerPort, { managerPort = it }, label = { Text("Payload Manager port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         OutlinedTextField(loaderPort, { loaderPort = it }, label = { Text("ELF loader port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         NeonButton("Save ports", {
@@ -737,7 +739,7 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Bridge port stays 8765. Cleartext HTTP is for a trusted isolated LAN. Do not port-forward these services. Payload Manager's browser header is not a password. The pairing token is stored with encrypted preferences when the device keystore allows it.", color = Muted, fontSize = 12.sp)
         }
         Text("Leonida starts automatically when your PS5 and compatible game are ready.", color = Muted, fontSize = 12.sp)
-        Text("Favorites: ${ui.favorites.size}", color = Muted, fontSize = 12.sp)
+        Text("Saved mod favorites: ${rememberModFavorites().entries.size}", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
     }
 }

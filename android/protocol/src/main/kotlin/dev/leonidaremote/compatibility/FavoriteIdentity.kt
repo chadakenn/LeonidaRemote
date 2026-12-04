@@ -41,6 +41,7 @@ object FavoriteIdentities {
         "WEAPON" -> "catalog.weapons"
         "GUARD_WEAPON" -> "catalog.bodyguard_weapons"
         "WARDROBE" -> "catalog.wardrobe"
+        "WARDROBE_VARIANT" -> "catalog.wardrobe_variants"
         "ANIMATION" -> "catalog.animations"
         "OBJECT" -> "catalog.objects"
         "EFFECT" -> "catalog.effects"

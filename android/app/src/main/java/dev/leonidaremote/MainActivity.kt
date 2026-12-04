@@ -1049,7 +1049,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } else if (decision.action == StartupAction.WAIT_GAME && debuggerUp && pid == null) {
             decision.copy(detail = "Debugger protocol confirmed, but the foreground game query did not complete. Retrying. Nothing was launched.")
         } else if (decision.action == StartupAction.WAIT_MENU && (SupportedRelease.acceptsMenu(menuVersion) || menuVersion == "v0.5b")) {
-            decision.copy(detail = "Leonida $menuVersion identified. Hook validation is not available for this version yet. No new launch.")
+            decision.copy(detail = "Leonida $menuVersion identified. No new launch. Available controls validate their own runtime state.")
         } else if (decision.action == StartupAction.WAIT_MENU && menuFailed) {
             decision.copy(detail = "Menu check failed: ${menuError ?: "unknown error"}. Retrying; no new launch.")
         } else decision

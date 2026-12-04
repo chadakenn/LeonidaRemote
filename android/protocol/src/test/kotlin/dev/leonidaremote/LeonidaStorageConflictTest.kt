@@ -24,6 +24,7 @@ class LeonidaStorageConflictTest {
         var conflict = UploadCheck(true, true, older.slot, older.filename, null)
         var omitOlder = false
         var wrongName = false
+        var interrupt = false
         override suspend fun info(baseUrl: String) = error("unused")
         override suspend fun versionText(baseUrl: String) = error("unused")
         override suspend fun list(baseUrl: String) = ManagerCall.Ok(inventory, 200)
@@ -38,6 +39,7 @@ class LeonidaStorageConflictTest {
             val stored = if (wrongName) newer.copy(filename="wrong.elf") else newer
             inventory = PayloadInventory(null, (if (omitOlder) emptyList() else listOf(older)) + stored)
             onProgress(source.size, source.size)
+            if (interrupt) return ManagerCall.Transport("Connection interrupted after bytes were sent")
             return ManagerCall.Ok("stored", 200)
         }
         override suspend fun launchV1(baseUrl: String, slot: String) = error("Installer must not launch")
@@ -107,6 +109,22 @@ class LeonidaStorageConflictTest {
             assertEquals(listOf(UploadMode.KEEP_BOTH), api.modes)
         }
     }
+    @Test fun privateInterruptedAcknowledgementDoesNotRetryAndRestartCanRecognizeStoredOriginal() = runBlocking {
+        val pkg = original(); val api = Manager().also { it.interrupt = true }; val first = coordinator(api)
+        val result = runCatching { ReleaseInstallation.install(pkg, null, { api.inventory }) { name, bytes, slots, target ->
+            first.uploadLeonida("10.0.0.8", 8084, name, bytes, slots, target) { _, _ -> }
+        } }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(UploadMode.KEEP_BOTH), api.modes)
+        // A new session may inspect what was stored, but cannot silently resend the interrupted request.
+        val restart = coordinator(api)
+        val kept = ReleaseInstallation.install(pkg, null, {
+            (restart.listStored("10.0.0.8", 8084) as LoaderCoordinator.Listed).inventory
+        }) { _, _, _, _ -> error("Stored original must not be uploaded again") }
+        assertFalse(kept.uploaded); assertEquals(newer, kept.selected)
+        assertEquals(listOf(UploadMode.KEEP_BOTH), api.modes)
+    }
+
     @Test fun invalidLoaderCannotReachManagerEvenWithKeepBothOrReplacement() = runBlocking {
         val api = Manager(); val coordinator = coordinator(api)
         for (target in listOf(null, newer)) {

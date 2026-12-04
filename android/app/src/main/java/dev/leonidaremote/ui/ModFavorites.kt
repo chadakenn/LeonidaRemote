@@ -37,7 +37,8 @@ internal enum class FavoriteGroup(val title: String, val studio: StudioPage? = n
     MENU("Original menu", StudioPage.MENU),
     VEHICLE_PART("Vehicle customization"),
     PAIRED_ANIMATION("Paired animations"),
-    PATCH("Patches")
+    PATCH("Patches"),
+    WARDROBE_VARIANT("Wardrobe variants")
 }
 internal data class ModFavorite(
     val group: FavoriteGroup,
@@ -52,6 +53,8 @@ internal data class ModFavorite(
 
 internal class ModFavoriteStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("mod-favorites-v04b1", Context.MODE_PRIVATE)
+    var message by mutableStateOf<String?>(null)
+        private set
     var entries by mutableStateOf(load())
         private set
     private fun load(): List<ModFavorite> = runCatching {
@@ -72,15 +75,20 @@ internal class ModFavoriteStore(context: Context) {
             }.getOrNull()
         }.distinctBy { it.identity.stableKey }
     }.getOrDefault(emptyList())
-    private fun save(next: List<ModFavorite>) {
+    private fun save(next: List<ModFavorite>): Boolean {
+        if (next.size > 10_000) { message = "Favorite limit reached. Remove an item before adding another."; return false }
         val array = JSONArray()
         next.forEach {
             array.put(JSONObject().put("group", it.group.name).put("id", it.id).put("label", it.label)
                 .put("release", it.release).put("featureId", it.identity.featureId)
                 .put("catalogSha256", it.catalogSha256 ?: ""))
         }
-        prefs.edit().putString("entries", array.toString()).apply()
+        val encoded = array.toString()
+        if (encoded.length > 4_000_000) { message = "Favorite storage is full. Existing favorites were kept."; return false }
+        prefs.edit().putString("entries", encoded).apply()
         entries = next
+        message = null
+        return true
     }
     fun contains(group: FavoriteGroup, id: String, release: String = FavoriteIdentities.LEGACY_RELEASE,
                  catalogs: Map<String, String> = FavoriteIdentities.legacyResources): Boolean {
@@ -95,8 +103,8 @@ internal class ModFavoriteStore(context: Context) {
     }
     fun migrateAnimations(items: List<ModFavorite>) {
         if (prefs.getBoolean("animation-migrated", false)) return
-        save((entries + items).distinctBy { it.identity.stableKey })
-        prefs.edit().putBoolean("animation-migrated", true).apply()
+        if (save((entries + items).distinctBy { it.identity.stableKey }))
+            prefs.edit().putBoolean("animation-migrated", true).apply()
     }
     fun needsAnimationMigration() = !prefs.getBoolean("animation-migrated", false)
     /** Upgrade a scoped identity only from a locally verified copy of its owning original. */
@@ -152,6 +160,7 @@ internal fun FavoritesPage(store: ModFavoriteStore, onOpen: (ModFavorite) -> Uni
             PageHeading(Icons.Outlined.StarBorder, "Favorites")
             GhostButton("Back to mods", onBack)
             Text("Saved on this phone. Tap an item to open its original control.", color = Muted)
+            store.message?.let { Text(it, color = Warn) }
             OutlinedTextField(query, { query = it.take(160) }, label = { Text("Search favorites") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
             if (store.entries.isEmpty()) Text("Tap a star beside any supported item to save it here.", color = Cyan)

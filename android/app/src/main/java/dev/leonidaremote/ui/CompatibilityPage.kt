@@ -33,7 +33,7 @@ private fun capabilityTitle(id: String): String = when (id) {
     "fun.ufo" -> "UFO tools"
     "patches.vi" -> "VI-Patches"
     "catalog.vehicle_parts" -> "Vehicle customization catalog"
-    else -> "Additional feature"
+    else -> dev.leonidaremote.research.V05Setting.entries.firstOrNull { it.feature == id }?.label ?: "Additional feature"
 }
 
 /** Data-only maintenance lives in Updates; original imports and gameplay remain in Mods. */

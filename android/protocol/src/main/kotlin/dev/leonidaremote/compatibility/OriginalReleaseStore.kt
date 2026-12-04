@@ -10,6 +10,7 @@ data class OriginalReleaseSelection(val release: VerifiedRelease, val source: Fi
 
 /** Automatic identity selection. No user-entered version and no filename-based identity. */
 class OriginalReleaseStore(private val root: File) {
+    private val validatedProfiles = mutableSetOf<CompatibilityProfile>()
     private val selection get() = File(root, "selected.sha256")
 
     @Synchronized fun current(): OriginalReleaseSelection? {
@@ -56,9 +57,14 @@ class OriginalReleaseStore(private val root: File) {
     }
 
     private fun validate(release: VerifiedRelease) {
-        release.profile.resources.forEach { resource ->
-            if (CapabilityRegistry(release.profile).canBrowse("catalog.${resource.id}")) UniversalCatalog.read(release, resource.id)
-            else release.resource(resource.id) // Integrity still applies to an unavailable resource.
+        // Every read still verifies the complete original and each resource hash. For the same
+        // immutable bytes and profile, semantic parsing is needed once per store instance.
+        release.profile.resources.forEach { release.resource(it.id) }
+        if (release.profile !in validatedProfiles) {
+            release.profile.resources.forEach { resource ->
+                if (CapabilityRegistry(release.profile).canBrowse("catalog.${resource.id}")) UniversalCatalog.read(release, resource.id)
+            }
+            validatedProfiles.add(release.profile)
         }
     }
 

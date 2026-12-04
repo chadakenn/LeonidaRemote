@@ -52,6 +52,16 @@ class FavoriteIdentityTest {
         assertNull(FavoriteIdentities.create("ANIMATION", "dict:not-a-node", "v0.4b1", FavoriteIdentities.legacyResources).resourceSha256)
     }
 
+    @Test fun everyFavoriteGroupHasDistinctStableIdentityAndNoAccidentalCrossReleaseSharing() {
+        val groups = listOf("LIVE", "VEHICLE", "CHARACTER", "PED", "GUARD_MODEL", "WEAPON", "GUARD_WEAPON",
+            "WARDROBE", "ANIMATION", "OBJECT", "EFFECT", "LOCATION", "MENU", "VEHICLE_PART", "PAIRED_ANIMATION", "PATCH", "WARDROBE_VARIANT")
+        val identities = groups.map { FavoriteIdentities.create(it, "uncertain:1", "v0.4b1", FavoriteIdentities.legacyResources) }
+        assertEquals(groups.size, identities.map { it.stableKey }.toSet().size)
+        identities.forEach { assertTrue(it.availableIn("v0.4b1", emptyMap())); assertFalse(it.availableIn("v0.5b", FavoriteIdentities.legacyResources)) }
+        val saved = identities + identities
+        assertEquals(groups.size, saved.distinctBy { it.stableKey }.size)
+    }
+
     @Test fun malformedPersistedIdentityIsRejected() {
         assertThrows(IllegalArgumentException::class.java) { FavoriteIdentities.create("UNKNOWN", "1", "v0.4b1", emptyMap()) }
         assertThrows(IllegalArgumentException::class.java) { FavoriteIdentity("catalog.objects", "", "v0.4b1") }

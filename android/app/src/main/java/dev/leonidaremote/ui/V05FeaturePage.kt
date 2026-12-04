@@ -30,7 +30,7 @@ internal fun V05FeaturePage(release:VerifiedRelease,feature:String,focus:ModFavo
     BackHandler(onBack=onBack)
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item {PageHeading(Icons.Outlined.GridView,title);GhostButton("Back to mods",onBack);Text(note,color=Muted)}
-        pages.forEach { page ->
+        pages.filter { focus == null || it.id == focus.id.substringBefore(':').toIntOrNull() }.forEach { page ->
             item(key="page-${page.id}") {
                 Section(page.title) {
                     page.controls.forEach { row ->

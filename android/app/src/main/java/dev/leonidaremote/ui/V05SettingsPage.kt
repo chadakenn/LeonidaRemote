@@ -93,6 +93,7 @@ internal fun V05SettingsPage(ui: AppUi, category: String, onBack: () -> Unit) {
         items(settings, key = { it.feature }) { setting ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(setting.label, color = Cyan, modifier = Modifier.weight(1f))
+                FavoriteStar(FavoriteGroup.LIVE, setting.feature, setting.label)
                 Switch(sample?.values?.get(setting) == 1, { run(setting, if (it) 1 else 0) },
                     enabled = consent && !busy && sample?.values?.containsKey(setting) == true && ui.hostConfirmed && !ui.simulator)
             }

@@ -38,7 +38,8 @@ internal object AppReleaseChecker {
                 val releases = JSONArray(raw.toString(Charsets.UTF_8))
                 val installed = installedVersion(context)
                 val format = Regex("""[vV]?\d+\.\d+\.\d+""")
-                if (!format.matches(installed)) return AppReleaseStatus(message = "Installed version is not comparable.")
+                val comparableInstalled = installed.removeSuffix("-ps5test")
+                if (!format.matches(comparableInstalled)) return AppReleaseStatus(message = "Installed version is not comparable.")
                 var tag: String? = null
                 for (index in 0 until releases.length()) {
                     val release = releases.optJSONObject(index) ?: continue
@@ -51,7 +52,7 @@ internal object AppReleaseChecker {
                     if (previous == null || compareVersions(candidate, previous) > 0) tag = candidate
                 }
                 val latest = tag ?: return AppReleaseStatus(message = "No published Android release found.")
-                val newer = compareVersions(latest, installed) > 0
+                val newer = compareVersions(latest, comparableInstalled) > 0
                 AppReleaseStatus(
                     message = if (newer) "App update available: $latest (installed $installed)." else "Installed $installed; latest Android release $latest.",
                     updateAvailable = newer,

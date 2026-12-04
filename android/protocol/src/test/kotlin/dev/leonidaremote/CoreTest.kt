@@ -57,6 +57,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CatalogSyncTest {
+    @Test fun sha256EncodingPreservesEveryDigestByte() {
+        assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", sha256Hex(byteArrayOf()))
+        val bytes = ByteArray(256) { it.toByte() }
+        val expected = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        assertEquals(expected, sha256Hex(bytes))
+        assertEquals(expected, sha256Hex(ByteSource.of(bytes)))
+    }
+
     @Test fun wireIdsMatchBridgePy() {
         val file = listOf(File("../../bridge.py"), File("../bridge.py"), File("bridge.py")).first { it.isFile }
         val body = Regex("""CATALOG = \{([^}]*)}""").find(file.readText())!!.groupValues[1]

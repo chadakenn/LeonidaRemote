@@ -30,7 +30,7 @@ private enum class GameplayCatalog(val title: String, val resource: String, val 
     EFFECTS("Effects", "data", FavoriteGroup.EFFECT, "Effects"),
     PLACES("Places", "data", FavoriteGroup.LOCATION, "Places"),
     SECRETS("Secrets", "data", FavoriteGroup.LOCATION, "Secrets"),
-    VARIANTS("Wardrobe variants", "data", null, "Wardrobe variants"),
+    VARIANTS("Wardrobe variants", "data", FavoriteGroup.WARDROBE_VARIANT, "Wardrobe variants"),
 }
 
 /** Gameplay-first browsing. Each selection belongs to the automatically verified original. */
@@ -70,12 +70,18 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
     }
     if (showFavorites) {
         FavoritesPage(favorites, { favorite ->
+            if (favorite.group == FavoriteGroup.LIVE) {
+                dev.leonidaremote.research.V05Setting.entries.singleOrNull { it.feature == favorite.id }?.let {
+                    settingsCategory = it.category
+                }
+            }
             if(favorite.group==FavoriteGroup.MENU) {
                 menuFeatures[favorite.id.substringBefore(':').toIntOrNull()]?.let { name -> focus=favorite;feature=name }
             }
             val destination = when (favorite.group) {
                 FavoriteGroup.WARDROBE -> if (favorite.id.startsWith("GARMENT:")) GameplayCatalog.GARMENTS else GameplayCatalog.OUTFITS
                 FavoriteGroup.VEHICLE_PART -> GameplayCatalog.PARTS
+                FavoriteGroup.WARDROBE_VARIANT -> GameplayCatalog.VARIANTS
                 FavoriteGroup.ANIMATION -> GameplayCatalog.ANIMATIONS
                 FavoriteGroup.OBJECT -> GameplayCatalog.OBJECTS
                 FavoriteGroup.CHARACTER -> GameplayCatalog.CHARACTERS
@@ -131,9 +137,11 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
     }
     val visible = remember(rows, query, onlyFavorites, focus, favorites.entries) {
         val saved = favorites.availableEntries(release.profile.release, identities).filter { it.group == catalog.group }.map { it.id }.toHashSet()
+        val needle = query.trim()
         rows.filter { row -> (focus == null || focus.id == row.id) && (!onlyFavorites || row.id in saved) &&
-            (query.isBlank() || (row.label+" "+row.category+" "+row.detail).contains(query.trim(), true)) }
+            (needle.isBlank() || row.label.contains(needle, true) || row.category.contains(needle, true) || row.detail.contains(needle, true)) }
     }
+    LaunchedEffect(visible.size) { offset = minOf(offset, maxOf(0, ((visible.size - 1) / 50) * 50)) }
     BackHandler(onBack = onBack)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
