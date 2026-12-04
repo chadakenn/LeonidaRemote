@@ -1,56 +1,56 @@
-![LeonidaRemote header](android/app/src/main/res/drawable-nodpi/header_city.jpg)
+![LeonidaRemote](android/app/src/main/res/drawable-nodpi/header_city.jpg)
 
 # LeonidaRemote
 
-**Control the original Leonida story-mode menu from your Android phone.**
+**Your Leonida story-mode controls, right on your Android phone.**
 
-LeonidaRemote is an independent Android companion for a compatible, already jailbroken PS5. Browse original resource libraries, change live settings and send mapped game commands over your trusted local network. Direct controls do not require PBS or simulated controller input.
+An independent companion app for the original Leonida menu on a compatible PS5. Browse models, spawn vehicles, change live settings and control supported game features over your local network. Direct mapped controls do not require PBS or a virtual controller.
 
-[Releases](https://github.com/chadakenn/LeonidaRemote/releases) · [Quick start](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
-
-> Beta 0.3.0 is being prepared for permanent signing. Compatible profile: original Leonida v0.4b1 (loader 1.7), game PPSA38500 / 01.002.001, offline story mode only. Not a jailbreak or game installer. Not all gameplay paths have been tested on physical hardware.
+[Download APK](https://github.com/chadakenn/LeonidaRemote/releases) · [Setup guide](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
 ## Features
 
-| Feature | Current scope |
+| Studio | What you can do |
 | --- | --- |
-| Live controls | 152 typed settings plus God Mode, automatically read by category |
-| Vehicle Studio | 327 searchable entries in 24 classes; one-tap spawn |
-| Character and ped selection | 1,664 model records; direct model, ped and guard selection |
-| Weapons | 111 records in 14 categories; direct giving to player or guards |
-| Animation | 70,119 dictionary entries; experimental original clip loading and playback |
-| Outfit Studio | Original garments, outfit presets, variants and body adjustments |
-| Objects and effects | 13,412 catalog objects, 49 favorites and 377 effect presets |
-| Teleport | 1,563 places and 566 secrets |
-| Entity tools | Tracked entity operations, experimental positioning/rotation and temporary prop scale previews |
-| Radio | Local audio and Android playback capture sent to the original AirPlay-compatible receiver |
-| Setup | Local discovery, verified original ZIP/ELF import, payload manager and optional config tools |
+| Live Controls | 152 settings plus God Mode; automatic category loading |
+| Vehicles | 327 searchable entries across 24 classes |
+| Characters | 1,664 model records, player models, peds and bodyguards |
+| Weapons | 111 entries across 14 categories |
+| Animations | 70,119 dictionary entries and experimental playback |
+| Wardrobe | Garments, outfits, variants and body adjustments |
+| Objects | 13,412 catalog objects and 49 favorite props |
+| Effects | 377 presets |
+| Teleport | 2,129 places and secrets |
+| Entity tools | Move, rotate, duplicate, delete and preview prop scaling |
+| Radio | Stream supported Android audio through the original AirPlay-compatible receiver |
 
-**Validation:** Real-console discovery, menu identification, live setting readbacks and some gameplay settings have been reported working. Resource import and weapon lists were observed on Android. Build #335 passed compilation and automated tests. Catalog counts and command mappings are not evidence that every in-game action works. Newly changed screens and other experimental game commands still require testing.
+Vehicle, weapon and model actions are available directly from their lists. Import the original Leonida resources once to access every studio.
 
-## Get started
+## Getting started
 
-1. Download the signed APK from [Releases](https://github.com/chadakenn/LeonidaRemote/releases) once published. Debug Actions artifacts are developer builds and may have different signatures.
-2. Obtain the original v0.4b1 ZIP or loader ELF from the mod author. Import it once in Mods. The file stays on your phone; the existing PS5 installation is untouched.
-3. Connect the phone and PS5 to the same trusted network. Use Setup to find your console.
-4. With the compatible game and original menu already running, close the TV overlay. Open Mods, choose a category or studio, and use the controls.
+1. Download the signed Android APK from [Releases](https://github.com/chadakenn/LeonidaRemote/releases).
+2. Connect your phone and PS5 to the same trusted local network. Find your console in Setup.
+3. Import the original Leonida v0.4b1 ZIP or loader ELF in Mods. This local import does not install anything on your PS5.
+4. With the original mod running in offline story mode, close the TV overlay and choose a control or studio.
 
-If Leonida is not installed, follow the separate [ZIP installer](docs/RELEASE_ZIP.md) and [beginner setup](docs/QUICK_START.md). Do not launch the same payload twice or expose debugger/loader services to the internet.
+If you haven't installed Leonida yet, follow the [setup guide](docs/QUICK_START.md).
 
-## Known limitations
+## Compatibility
 
-- Original prop scaling is temporary, not persistent.
-- Google Cast is not supported by the original receiver. Android 10+ playback capture requires OS permission and a source app that permits capture.
-- Unsupported dynamic controls and objects outside the original catalog are not guaranteed available.
-- A consumed request or matching state readback is not proof of the gameplay effect.
-- The first permanent-signed build may require uninstalling earlier debug builds once. That clears app-local data; it does not remove the PS5 mod.
+- Android 8.0 or newer.
+- Original Leonida v0.4b1 (loader 1.7).
+- Supported game profile: PPSA38500 / 01.002.001.
+- Compatible existing jailbreak and local debugger. [elfldr](https://github.com/ps5-payload-dev/elfldr), [PLDManager](https://github.com/itsPLK/ps5-payload-manager) and [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG) are reference components.
+- Offline story mode only.
 
-## Documentation
+## Beta limitations
 
-[App guide](docs/APP_GUIDE.md) · [Live controls](docs/LIVE_SETTINGS.md) · [Radio](docs/RADIO.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Beta release scope](docs/BETA_RELEASE.md) · [Release notes](docs/RELEASE_NOTES.md) · [Developer build](android/README.md) · [Maintainer signing](docs/SIGNING.md) · [Technical migration notes](docs/DIRECT_COMMAND_MIGRATION.md)
+Some live controls have been verified on physical hardware; other gameplay actions remain experimental. Resource counts and successful command readbacks do not guarantee every game effect works. Prop scaling is temporary. Radio uses AirPlay-compatible streaming, not Google Cast, and Android playback capture depends on the source app's permission. Back up your saves and do not expose console services to the internet.
 
-## Requirements and credits
+## Help
 
-Android 8+ (API 26), an authorized compatible console, the original user-provided Leonida loader and compatible local services. Reference components: [elfldr](https://github.com/ps5-payload-dev/elfldr), [PLDManager](https://github.com/itsPLK/ps5-payload-manager), [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG). FTP is optional.
+[App guide](docs/APP_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Phone music](docs/RADIO.md) · [Release notes](docs/RELEASE_NOTES.md)
 
-Original Leonida mod belongs to its author; [support the author](https://ko-fi.com/alex0sh). Independent project; not affiliated with Sony or Rockstar. No third-party ELF, game dump or game asset is intentionally bundled. Respect distribution rights, back up saves, and use only offline story mode. No project license has been selected yet; public visibility does not itself grant permission to redistribute source or assets.
+## Credits
+
+Original Leonida mod by its author ([support the author](https://ko-fi.com/alex0sh)). This is an independent companion, not affiliated with Sony or Rockstar. The original loader and game files are not included; obtain them from their authorized sources. No project license has been selected; public source visibility does not grant redistribution rights.

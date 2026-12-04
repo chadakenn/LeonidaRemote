@@ -1,26 +1,28 @@
 ---
-name: Beta bug report
-about: Report a reproducible LeonidaRemote problem
-title: "[Beta] "
+name: Bug report
+about: Report a reproducible LeonidaRemote issue
+title: "[Bug] "
 ---
 
-**APK build / commit:**
+**App version:**
 
-**PS5 firmware / original Leonida version:**
+**Android version:**
 
-**Feature or menu:**
+**PS5 firmware / Leonida version / game version:**
+
+**Feature:**
 
 **Steps to reproduce:**
 1.
 2.
 3.
 
-**Expected:**
+**Expected behavior:**
 
-**Actual:**
+**Actual behavior:**
 
-**Did the original TV menu work?**
+**Does the original TV menu work?**
 
-**Screenshot or log (optional):**
+**Screenshot or error message (optional):**
 
-Remove private addresses, tokens, user names and other personal details. Do not attach game files or third-party payloads.
+Remove private information, IP addresses and credentials. Do not attach game files or third-party payloads.
