@@ -10,6 +10,8 @@ from pathlib import Path
 
 from tools import update_studio as studio
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def animation():
     pool = b"clip\0"
@@ -505,6 +507,119 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertEqual("none", profile["commandAdapter"])
         self.assertFalse(profile["reviewed"])
         self.assertTrue(all(row["status"] in {"review_required", "unsupported"} for row in profile["capabilities"]))
+
+    def _ipl(self, label=b"Group", place=b"Place"):
+        groups, rows, links = 1, 1, 0
+        group_offset, row_offset, link_offset = 64, 96, 160
+        size = link_offset
+        header = b"LHM1" + struct.pack("<12I", 1, size, 0, groups, group_offset, rows, row_offset, 64, links, link_offset, 0, 0)
+        header = header.ljust(64, b"\0")
+        group = struct.pack("<II24s", 0, 1, label)
+        row = b"\0" * 32 + place + b"\0"
+        row = row.ljust(64, b"\0")
+        return header + group + row
+
+    def test_ipl_extension_is_structural_and_omits_labels(self):
+        payload = elf()
+        payload += b"\0" * ((16 - len(payload) % 16) % 16) + self._ipl()
+        report = studio._loader_report(payload)
+        extension = report["extensions"]
+        self.assertEqual(["ipl"], [row["id"] for row in extension])
+        self.assertEqual("structural", extension[0]["status"])
+        self.assertEqual("unsupported", extension[0]["command_mapping"])
+        self.assertEqual(dict(groups=1, rows=1, links=0),
+                         {key: extension[0]["validation"][key] for key in ("groups", "rows", "links")})
+        self.assertNotIn("Place", json.dumps(report))
+        self.assertFalse(extension[0]["validation"]["fully_decoded"])
+        profile = studio.candidate_profile(dict(kind="zip", language_sha256="ab" * 32, input_sha256="cd" * 32,
+                                                language_feature_counts={}, changelog={}, loader=report))
+        self.assertNotIn("ipl", {row["id"] for row in profile["resources"]})
+        self.assertEqual("review_required", next(row["status"] for row in profile["capabilities"] if row["id"] == "catalog.ipl"))
+        self.assertEqual("none", profile["commandAdapter"])
+
+    def test_malformed_ipl_and_unknown_family_do_not_become_commands(self):
+        broken = bytearray(self._ipl())
+        struct.pack_into("<I", broken, 64, 9)
+        padded = elf()
+        padded += b"\0" * ((16 - len(padded) % 16) % 16)
+        rejected = studio.discover_extensions(padded + bytes(broken), studio.discover_resources(padded)[0])
+        self.assertEqual("rejected", rejected[0]["status"])
+        self.assertNotIn("Place", json.dumps(rejected))
+        unknown = padded + b"LNX1" + struct.pack("<2I", 1, 64) + b"\0" * 52
+        found = studio.discover_extensions(unknown, studio.discover_resources(padded)[0])
+        self.assertEqual([("LNX1", "unparsed", "unsupported")],
+                         [(row["format"], row["status"], row["command_mapping"]) for row in found])
+
+    def test_committed_v06_candidate_is_inactive_and_reuses_v05_bytes(self):
+        profile = json.loads((ROOT / "compatibility/candidates/leonida-v0.6.unreviewed.json").read_text(encoding="utf-8"))
+        bundled = json.loads((ROOT / "android/protocol/src/main/resources/compatibility/profiles.json").read_text(encoding="utf-8"))
+        previous = next(row for row in bundled if row["release"] == "v0.5b")
+        self.assertFalse(profile["reviewed"])
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertEqual("v0.6", profile["release"])
+        self.assertEqual("1.9", profile["loaderVersion"])
+        self.assertEqual(15808504, profile["loaderSize"])
+        self.assertLess(profile["loaderSize"], 16 * 1024 * 1024)
+        self.assertNotEqual(previous["loaderSha256"], profile["loaderSha256"])
+        self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in profile["resources"]})
+        for resource in profile["resources"]:
+            known = next(row for row in previous["resources"] if row["id"] == resource["id"])
+            self.assertEqual(known["sha256"], resource["sha256"])
+            self.assertEqual(known["size"], resource["size"])
+            self.assertNotEqual(known["offset"], resource["offset"])
+        self.assertTrue(all(row["status"] in {"review_required", "unsupported"} for row in profile["capabilities"]))
+        self.assertTrue(all(row["status"] in {"unsupported", "review_required"}
+                            for row in profile["capabilities"] if row["id"].startswith("command.")))
+        self.assertNotIn(profile["loaderSha256"], {row["loaderSha256"] for row in bundled})
+        ipl = next(row for row in profile["capabilities"] if row["id"] == "catalog.ipl")
+        self.assertIn("1729", ipl["reason"])
+        self.assertNotIn("Street", json.dumps(profile))
+
+    def test_future_loader_over_schema_limit_has_no_candidate(self):
+        report = studio.analyze(self.archive())
+        report["loader"]["size"] = 16 * 1024 * 1024 + 1
+        with self.assertRaisesRegex(ValueError, "schema size"):
+            studio.candidate_profile(report)
+
+    def test_optional_v06_matches_v05_catalogs_without_commands(self):
+        import os
+        directory = os.environ.get("LEONIDA_RESOURCES")
+        if not directory:
+            self.skipTest("Set LEONIDA_RESOURCES for private original-file checks")
+        root = Path(directory)
+        fresh = studio.analyze(root / "LeonidaMenu_v0.6.zip")
+        compared = studio.compare(studio.analyze(root / "LeonidaMenu_v0.5b.zip", _private=True),
+                                  studio.analyze(root / "LeonidaMenu_v0.6.zip", _private=True))
+        text = json.dumps(compared) + json.dumps(fresh)
+        self.assertNotIn("Street Trash", text)
+        self.assertNotIn("Showcase", text)
+        self.assertFalse(fresh["validation"]["commands_verified"])
+        self.assertFalse(fresh["command_interface"]["replacement_documented"])
+        self.assertEqual(["v0.6"], fresh["loader"]["release_versions"])
+        self.assertEqual(["1.9"], fresh["loader"]["loader_versions"])
+        self.assertEqual(15808504, fresh["loader"]["size"])
+        self.assertLessEqual(fresh["loader"]["size"], 16 * 1024 * 1024)
+        profiles = json.loads((ROOT / "android/protocol/src/main/resources/compatibility/profiles.json").read_text())
+        older = next(row for row in profiles if row["release"] == "v0.5b")
+        for resource in fresh["loader"]["resources"]:
+            known = next(row for row in older["resources"] if row["id"] == resource["id"])
+            self.assertEqual(known["sha256"], resource["sha256"])
+            self.assertNotEqual(known["offset"], resource["offset"])
+        self.assertTrue(all(row["status"] == "unchanged" for row in compared["resources"]))
+        extension = fresh["loader"]["extensions"]
+        self.assertEqual([("LHM1", "structural", "unsupported")],
+                         [(row["format"], row["status"], row["command_mapping"]) for row in extension])
+        self.assertEqual(dict(groups=11, rows=1729, links=2526),
+                         {key: extension[0]["validation"][key] for key in ("groups", "rows", "links")})
+        profile = studio.candidate_profile(fresh)
+        self.assertFalse(profile["reviewed"])
+        self.assertEqual("none", profile["commandAdapter"])
+        self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in profile["resources"]})
+        self.assertTrue(all(not row["id"].startswith("command.") or row["status"] in {"unsupported", "review_required"}
+                            for row in profile["capabilities"]))
+        docs = {row["name"]: row["status"] for row in compared["documentation"]}
+        self.assertEqual("added", docs["xml_community.md"])
+        self.assertEqual("added", docs["webserver/readme.txt"])
 
 
 if __name__ == "__main__":

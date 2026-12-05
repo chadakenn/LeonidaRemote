@@ -6,7 +6,18 @@ LeonidaRemote checks the SHA-256 fingerprint of your original loader before sele
 | --- | --- | --- | --- |
 | v0.4b1 | 1.7 | Reviewed animation, object and first nine paged-data tables | Existing v0.4b1 controls retained with their current per-action experimental limits and runtime checks |
 | v0.5b | 1.8 | Reviewed animation, object, all ten paged-data tables and original menu descriptors | Seven experimental player/vehicle settings with verified static mappings; Player MP3 library management |
+| v0.6 | 1.9 | Same animation, object and paged-data bytes as v0.5b, at new offsets. One added LHM1 catalog is structural only | Blocked. The unreviewed candidate is not installed |
 | Unknown or modified release | Any | Requires a reviewed profile and supported resource format | Blocked |
+
+## What is known about v0.6
+
+Offline comparison of the supplied archives found loader `v0.6`, embedded loader version `1.9`, and SHA-256 `c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0`. The loader is 15,808,504 bytes. That fits the current 16 MiB profile limit, with 968,712 bytes of headroom. A larger future loader is rejected before a candidate is written.
+
+The animation, paged-data and object resources are byte-identical to v0.5b, including all ten tables. Their offsets changed. Identical bytes preserve catalog identity for favorites. They do not preserve command addresses, and v0.5b mappings are not reused. No changelog phrase documents a replacement command channel. The candidate profile stays `reviewed: false` with `commandAdapter: "none"`. It is stored at `compatibility/candidates/leonida-v0.6.unreviewed.json` and is not part of the built-in profile list, so Setup will not install or launch this loader until a reviewed profile is added deliberately.
+
+A new `LHM1` block follows the object resource. Its structure is 11 groups, 1,729 rows and 2,526 links. Update Studio reports counts and a fingerprint only. It does not copy row labels into the report and it does not create a load command. The supplied changelog's separate "1,692" and "9 categories" figures are not the same measurement.
+
+The original README documents startup as an ELF send to port 9021 with ps5debug already running, then story mode. That is a documented requirement, not a physical test result from this analysis. New configuration directories are described in [v0.6 resources](development/V06_RESOURCES.md). ViceOnline and community XML have their own interface notes and do not enable multiplayer or gameplay commands.
 
 ## What changed in v0.5b
 
