@@ -5,6 +5,7 @@ Only metadata is written. Original files are never extracted, executed or copied
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import io
 import json
@@ -56,11 +57,83 @@ TRANSPORT_PHRASES = (
     ("transport.local_settings", ("config.json",)),
 )
 DOC_NAMES = {"config.md", "translating.md", "changelog.txt", "language.json", "xml_community.md", "readme.txt"}
+PATH_DOCUMENTS = {"config.md", "translating.md", "changelog.txt", "xml_community.md", "readme.txt"}
 EXTENSION_FAMILY = re.compile(rb"L[A-Z][A-Z][0-9]")
+_CONFIG_PATH = re.compile(rb"(?:(?<=[^A-Za-z0-9_./-])|^)/data/leonida(?:/[A-Za-z0-9_][A-Za-z0-9_.-]{0,32}){0,8}")
+_DEFAULT_PROFILES = Path(__file__).resolve().parents[1] / "android/protocol/src/main/resources/compatibility/profiles.json"
+_ARCHIVE_CACHE: dict[str, dict] = {}
+_ARCHIVE_ORDER: list[str] = []
+_RESOURCE_CACHE: dict[tuple, dict] = {}
+_RESOURCE_ORDER: list[tuple] = []
+_TABLE_CACHE: dict[tuple, dict] = {}
+_TABLE_ORDER: list[tuple] = []
+_STATS = {"archive_parses": 0, "archive_hits": 0, "resource_parses": 0, "resource_hits": 0,
+          "table_parses": 0, "table_hits": 0}
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def analysis_cache_clear() -> None:
+    """Drop parsed archives, resources, and tables. Tests use this to measure one run."""
+    _ARCHIVE_CACHE.clear()
+    _ARCHIVE_ORDER.clear()
+    _RESOURCE_CACHE.clear()
+    _RESOURCE_ORDER.clear()
+    _TABLE_CACHE.clear()
+    _TABLE_ORDER.clear()
+    for key in _STATS:
+        _STATS[key] = 0
+
+
+def analysis_stats() -> dict:
+    return dict(_STATS)
+
+
+def _cache_put(store: dict, order: list, key, value, limit: int) -> None:
+    if key in store:
+        order.remove(key)
+    elif len(order) >= limit:
+        store.pop(order.pop(0), None)
+    store[key] = value
+    order.append(key)
+
+
+def _declared_size(magic: bytes, data: bytes, offset: int) -> int | None:
+    """Read the header size field. A failed read falls through to the normal parser."""
+    if offset < 0 or offset + 32 > len(data):
+        return None
+    if magic == b"LAN1":
+        size = struct.unpack_from("<I", data, offset + 28)[0]
+    elif magic == b"LDT1":
+        size = struct.unpack_from("<I", data, offset + 4)[0]
+    elif magic == b"LSP1":
+        size = struct.unpack_from("<I", data, offset + 8)[0]
+    else:
+        return None
+    if size < 64 or offset + size > len(data):
+        return None
+    return size
+
+
+def _parse_resource(magic: bytes, parser, data: bytes, offset: int) -> dict:
+    """Parse one resource, reusing a previous parse of the same bytes."""
+    declared = _declared_size(magic, data, offset)
+    digest = sha256(data[offset:offset + declared]) if declared is not None else None
+    key = (magic, digest)
+    cached = _RESOURCE_CACHE.get(key) if digest is not None else None
+    if cached is not None:
+        _STATS["resource_hits"] += 1
+        return copy.deepcopy(cached)
+    detail = parser(data[offset:])
+    size = detail["size"]
+    if digest is None or size != declared:
+        digest = sha256(data[offset:offset + size])
+        key = (magic, digest)
+    _cache_put(_RESOURCE_CACHE, _RESOURCE_ORDER, key, copy.deepcopy(detail), 16)
+    _STATS["resource_parses"] += 1
+    return detail
 
 
 def require(condition: bool, message: str) -> None:
@@ -407,7 +480,18 @@ def _data(data: bytes) -> dict:
         require(first == cursor and pages > 0 and (first + pages) * 512 <= size,
                 "Invalid data page range")
         raw = data[first * 512:(first + pages) * 512]
-        row = dict(index=index, first_page=first, pages=pages, sha256=sha256(raw),
+        table_key = (index, sha256(raw))
+        cached_table = _TABLE_CACHE.get(table_key)
+        if cached_table is not None:
+            row = copy.deepcopy(cached_table)
+            row["index"] = index
+            row["first_page"] = first
+            row["pages"] = pages
+            tables.append(row)
+            cursor += pages
+            _STATS["table_hits"] += 1
+            continue
+        row = dict(index=index, first_page=first, pages=pages, sha256=table_key[1],
                    fully_decoded=index < len(DATA_LAYOUTS))
         count_total = 0
         record_hashes = []
@@ -457,6 +541,8 @@ def _data(data: bytes) -> dict:
                 row["review"] = ("Unique minimal page grammar is not activated"
                                  if grammar["status"] == "unique_minimal"
                                  else "No unique page grammar; range and fingerprint only")
+        _cache_put(_TABLE_CACHE, _TABLE_ORDER, table_key, copy.deepcopy(row), 24)
+        _STATS["table_parses"] += 1
         tables.append(row)
         cursor += pages
     require(cursor * 512 == size, "Unconsumed data pages")
@@ -488,7 +574,13 @@ def _objects(data: bytes) -> dict:
 
 
 def _ipl_catalog(data: bytes) -> dict:
-    """Bounded LHM1 layout. Labels stay in the caller's buffer and are not returned."""
+    """Bounded LHM1 layout. Labels stay in the caller's buffer and are not returned.
+
+    Duplicate detection compares whole 64-byte rows. It reports counts only.
+    Link words are checked against row indexes and against the two identity
+    words at the start of each row. A partial overlap does not decode the link.
+    Prefix words stay undecoded and are never commands or coordinates.
+    """
     require(len(data) >= 64 and data[:4] == b"LHM1", "Unsupported catalog header")
     version, size, _opaque, groups, group_offset, rows, row_offset, stride, links, link_offset, zero_a, zero_b = _u32(data, 4, 12)
     require(version == 1 and size == len(data) and data[44:64] == b"\0" * 20, "Unsupported catalog header")
@@ -498,20 +590,88 @@ def _ipl_catalog(data: bytes) -> dict:
     require(0 <= links <= 100_000, "Unsupported catalog links")
     require(row_offset == group_offset + groups * 32 and link_offset == row_offset + rows * stride
             and link_offset + links * 8 == size, "Catalog ranges are inconsistent")
+    group_counts = []
     cursor = 0
     for index in range(groups):
         first, count, label = struct.unpack_from("<II24s", data, group_offset + index * 32)
         require(first == cursor and count > 0 and first + count <= rows, "Invalid catalog group range")
         _label(label)
+        group_counts.append(count)
         cursor += count
     require(cursor == rows, "Unconsumed catalog rows")
+    stored = []
+    zero_words_2_to_5 = 0
+    word_sets = [set() for _ in range(8)]
+    word_zeros = [0] * 8
+    label_min, label_max = 32, 0
     for index in range(rows):
         row = data[row_offset + index * stride:row_offset + (index + 1) * stride]
         end = row.find(b"\0", 32)
         require(32 < end < stride, "Invalid catalog row label")
+        length = end - 32
+        label_min = min(label_min, length)
+        label_max = max(label_max, length)
         row[32:end].decode("utf-8", errors="strict")
+        for word_index, word in enumerate(struct.unpack_from("<8I", row)):
+            word_sets[word_index].add(word)
+            word_zeros[word_index] += word == 0
+        if row[8:24] == b"\0" * 16:
+            zero_words_2_to_5 += 1
+        stored.append(row)
+    copies = Counter(stored)
+    owners = {}
+    within_group_duplicates = 0
+    start = 0
+    for group_index, count in enumerate(group_counts):
+        seen = set()
+        for row in stored[start:start + count]:
+            if row in seen:
+                within_group_duplicates += 1
+            seen.add(row)
+            owners.setdefault(row, set()).add(group_index)
+        start += count
+    first_group_cross_listings = 0
+    cross_listed_records = 0
+    partner_groups = set()
+    for row, count in copies.items():
+        listed_in = owners[row]
+        if len(listed_in) > 1:
+            cross_listed_records += 1
+            if 0 in listed_in:
+                first_group_cross_listings += count - 1
+                partner_groups.update(group for group in listed_in if group != 0)
+    identity = set()
+    for row in copies:
+        identity.update(struct.unpack_from("<2I", row))
+    link_identity_matches = [0, 0]
+    links_are_row_indexes = links > 0
+    links_are_group_indexes = links > 0
+    for index in range(links):
+        left, right = struct.unpack_from("<2I", data, link_offset + index * 8)
+        for side, value in enumerate((left, right)):
+            if value in identity:
+                link_identity_matches[side] += 1
+            if not 0 <= value < rows:
+                links_are_row_indexes = False
+            if not 0 <= value < groups:
+                links_are_group_indexes = False
     return dict(size=size, version=version, groups=groups, rows=rows, links=links,
-                structural_valid=True, labels_omitted=True, fully_decoded=False)
+                group_counts=group_counts, distinct_records=len(copies),
+                duplicate_records=sum(count - 1 for count in copies.values()),
+                within_group_duplicates=within_group_duplicates,
+                first_group_cross_listings=first_group_cross_listings,
+                cross_listed_records=cross_listed_records,
+                first_group_partner_groups=len(partner_groups),
+                distinct_identity_words=len(identity), zero_words_2_to_5=zero_words_2_to_5,
+                links_are_row_indexes=links_are_row_indexes,
+                links_are_group_indexes=links_are_group_indexes,
+                link_identity_matches=link_identity_matches,
+                prefix_word_unique_counts=[len(words) for words in word_sets],
+                prefix_word_zero_counts=word_zeros,
+                undecoded_prefix_words=[2, 3, 4, 5, 6, 7],
+                label_length_min=label_min, label_length_max=label_max,
+                structural_valid=True, labels_omitted=True, semantic_fields_decoded=False,
+                fully_decoded=False)
 
 
 def _extension_record(fmt: str, identity: str, offset: int, blob: bytes, **extra) -> dict:
@@ -537,7 +697,15 @@ def discover_extensions(loader: bytes, resources: list[dict]) -> list[dict]:
         blob = loader[offset:end]
         if magic == b"LHM1":
             try:
-                detail = _ipl_catalog(blob)
+                digest = sha256(blob)
+                cached = _RESOURCE_CACHE.get((magic, digest))
+                if cached is None:
+                    detail = _ipl_catalog(blob)
+                    _cache_put(_RESOURCE_CACHE, _RESOURCE_ORDER, (magic, digest), copy.deepcopy(detail), 16)
+                    _STATS["resource_parses"] += 1
+                else:
+                    detail = copy.deepcopy(cached)
+                    _STATS["resource_hits"] += 1
             except (ValueError, UnicodeError, struct.error) as error:
                 found.append(_extension_record("LHM1", "ipl", offset, blob, status="rejected",
                                                confidence="none", reason=str(error)))
@@ -562,7 +730,7 @@ def discover_resources(loader: bytes) -> tuple[list[dict], list[dict]]:
         require(len(offsets) <= 64, "Too many resource signatures")
         for offset in offsets:
             try:
-                detail = parsers[magic](loader[offset:])
+                detail = _parse_resource(magic, parsers[magic], loader, offset)
                 size = detail["size"]
                 found.append(dict(id=resource_id, format=magic.decode(), offset=offset, size=size,
                                   sha256=sha256(loader[offset:offset + size]), validation=detail,
@@ -653,22 +821,32 @@ def _mapping(report: dict) -> dict:
     return _pair_mapping(report, _count_correspondences(report))
 
 
-def analyze(path: Path, *, _private: bool = False) -> dict:
-    require(path.is_file() and path.stat().st_size <= MAX_ARCHIVE, "Input missing or exceeds size limit")
-    with path.open("rb") as stream:
-        raw = stream.read(MAX_ARCHIVE + 1)
-    require(len(raw) <= MAX_ARCHIVE, "Input exceeds size limit")
-    report = dict(reportVersion=1, input_name=path.name, input_sha256=sha256(raw),
+def _configuration_paths(blobs: list[bytes]) -> list[str]:
+    """Allow-listed console paths only. Surrounding prose is discarded."""
+    found = set()
+    for blob in blobs:
+        for match in _CONFIG_PATH.finditer(blob):
+            path = match.group().decode("ascii").rstrip("/")
+            if not path or ".." in path.split("/"):
+                continue
+            found.add(path)
+            require(len(found) <= 128, "Too many configuration paths")
+    return sorted(found)
+
+
+def _analyze_raw(name: str, raw: bytes) -> dict:
+    report = dict(reportVersion=1, input_name=name, input_sha256=sha256(raw),
                   evidence="offline static inspection; no commands or gameplay tested", members=[],
                   validation={"valid": True, "review_required": True, "commands_verified": False})
     if raw.startswith(b"\x7fELF"):
         require(len(raw) <= MAX_MEMBER, "Loader exceeds size limit")
         report["kind"] = "elf"
         report["loader"] = _loader_report(raw)
+        report["configuration_paths"] = _configuration_paths([raw])
         report["mapping"] = _mapping(report)
-        return report if _private else _publish(report)
+        return report
     report["kind"] = "zip"
-    names, total, loaders = set(), 0, []
+    names, total, loaders, path_blobs = set(), 0, [], []
     # Parse the exact snapshot whose archive fingerprint is reported.
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         require(len(archive.infolist()) <= MAX_ENTRIES, "Too many ZIP members")
@@ -694,7 +872,10 @@ def analyze(path: Path, *, _private: bool = False) -> dict:
             report["members"].append(row)
             if basename.lower().endswith(".elf"):
                 loaders.append(_loader_report(data))
-            elif basename == "language.json":
+                path_blobs.append(data)
+            elif basename.lower() in PATH_DOCUMENTS:
+                path_blobs.append(data)
+            if basename == "language.json":
                 require("language_sha256" not in report, "Multiple language files")
                 language = json.loads(data.decode("utf-8-sig"))
                 require(isinstance(language, dict), "Unsupported language JSON")
@@ -724,7 +905,27 @@ def analyze(path: Path, *, _private: bool = False) -> dict:
                 report["_changelog_bullets"] = bullets
     require(len(loaders) == 1, "Expected exactly one ELF loader")
     report["loader"] = loaders[0]
+    report["configuration_paths"] = _configuration_paths(path_blobs)
     report["mapping"] = _mapping(report)
+    return report
+
+
+def analyze(path: Path, *, _private: bool = False) -> dict:
+    require(path.is_file() and path.stat().st_size <= MAX_ARCHIVE, "Input missing or exceeds size limit")
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_ARCHIVE + 1)
+    require(len(raw) <= MAX_ARCHIVE, "Input exceeds size limit")
+    digest = sha256(raw)
+    cached = _ARCHIVE_CACHE.get(digest)
+    if cached is None:
+        report = _analyze_raw(path.name, raw)
+        _cache_put(_ARCHIVE_CACHE, _ARCHIVE_ORDER, digest, report, 8)
+        _STATS["archive_parses"] += 1
+    else:
+        report = cached
+        _STATS["archive_hits"] += 1
+    report = copy.deepcopy(report)
+    report["input_name"] = path.name
     return report if _private else _publish(report)
 
 
@@ -783,9 +984,11 @@ def candidate_profile(report: dict) -> dict:
             reason = "Unrecognized resource family. Bytes are fingerprinted only. No command is inferred."
         else:
             identity = "catalog." + extension["id"]
-            reason = ("Structural candidate only: %d groups, %d rows, %d links. "
-                      "Labels are omitted. Not a gameplay command."
-                      % (detail.get("groups", 0), detail.get("rows", 0), detail.get("links", 0)))
+            reason = ("Structural candidate only: %d groups, %d stored rows, %d distinct records, "
+                      "%d exact duplicate rows, %d links. "
+                      "Labels and undecoded prefix words are omitted. Not a gameplay command."
+                      % (detail.get("groups", 0), detail.get("rows", 0), detail.get("distinct_records", 0),
+                         detail.get("duplicate_records", 0), detail.get("links", 0)))
         if identity in used:
             identity = "%s.%d" % (identity, index)
         used.add(identity)
@@ -869,6 +1072,9 @@ def compare(before: dict, after: dict) -> dict:
                                parse_status=chosen.get("status", ""), command_mapping="unsupported",
                                groups=(chosen.get("validation") or {}).get("groups"),
                                rows=(chosen.get("validation") or {}).get("rows"),
+                               distinct_records=(chosen.get("validation") or {}).get("distinct_records"),
+                               duplicate_records=(chosen.get("validation") or {}).get("duplicate_records"),
+                               semantic_fields_decoded=(chosen.get("validation") or {}).get("semantic_fields_decoded", False),
                                links=(chosen.get("validation") or {}).get("links")))
     old_images = {image["sha256"]: image for image in before["loader"].get("embedded_images", [])}
     new_images = {image["sha256"]: image for image in after["loader"].get("embedded_images", [])}
@@ -896,7 +1102,159 @@ def compare(before: dict, after: dict) -> dict:
                 limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
                              "A unique page grammar or a matching changelog count is not a command mapping",
                              "An FTP file drop or an AirPlay receiver is not a gameplay command interface",
-                             "Commands are never inferred from labels, offsets, or changelog prose"])
+                             "Commands are never inferred from labels, offsets, or changelog prose",
+                             "An LHM1 stored-row count is a table measurement, not a changelog IPL count or a load command"])
+
+
+def reviewed_profiles(path: Path | None = None) -> list[dict]:
+    source = path or _DEFAULT_PROFILES
+    rows = json.loads(source.read_text(encoding="utf-8"))
+    require(isinstance(rows, list), "Profile list is invalid")
+    chosen = [row for row in rows if row.get("reviewed") is True and row.get("resources")]
+    require(chosen, "No reviewed profiles")
+    return chosen
+
+
+def _catalog_reuse(subject: dict, profile: dict) -> list[dict]:
+    found = {row["id"]: row for row in subject["loader"]["resources"]}
+    rows = []
+    for resource in profile["resources"]:
+        current = found.get(resource["id"])
+        if current is None:
+            rows.append(dict(id=resource["id"], identity="missing", command_reuse="forbidden"))
+            continue
+        same = current["sha256"] == resource["sha256"] and current["size"] == resource["size"]
+        rows.append(dict(id=resource["id"], sha256=current["sha256"], size=current["size"],
+                         baseline_sha256=resource["sha256"], baseline_offset=resource["offset"],
+                         subject_offset=current["offset"], offset_changed=current["offset"] != resource["offset"],
+                         identity="verified_bytes" if same else "changed", command_reuse="forbidden"))
+    return rows
+
+
+def _path_delta(before: list[str], after: list[str]) -> list[dict]:
+    old, new = set(before), set(after)
+    return [dict(path=path, status="added" if path not in old else "removed" if path not in new else "unchanged")
+            for path in sorted(old | new)]
+
+
+def _regression_items(baselines: list[dict], structures: list[dict]) -> list[dict]:
+    items = [dict(id="command.direct", status="blocked",
+                  action="Keep commandAdapter none. Do not enable gameplay commands from this report.")]
+    for baseline in baselines:
+        release = baseline["release"]
+        for catalog in baseline["reusable_catalogs"]:
+            items.append(dict(id="reuse.%s.%s" % (release, catalog["id"]), status="ready",
+                              action="Reuse the reviewed static parser for this byte-identical catalog. "
+                                     "Do not copy that release's command adapter.",
+                              sha256=catalog["sha256"], offset_changed=catalog["offset_changed"]))
+        for catalog in baseline["changed_catalogs"]:
+            missing = catalog["identity"] == "missing"
+            items.append(dict(id="review.%s.%s" % (release, catalog["id"]), status="review",
+                              action="Catalog is absent from the new loader." if missing else
+                              "Catalog bytes differ from the reviewed baseline. Revalidate the parser before reuse."))
+        paths = baseline.get("configuration_paths")
+        if isinstance(paths, list):
+            changed = [row["path"] for row in paths if row["status"] != "unchanged"]
+            if changed:
+                items.append(dict(id="config.%s" % release, status="review",
+                                  action="Configuration paths changed. Update the documented directory list before reusing storage code.",
+                                  paths=changed))
+    for structure in structures:
+        items.append(dict(id="structure." + structure.get("format", "unknown"), status="blocked",
+                          action="New resource structure is structural only. Undecoded prefix words are not commands.",
+                          sha256=structure.get("sha256", "")))
+    return items
+
+
+def release_pipeline(subject: Path, baselines: list[Path] | None = None, originals: Path | None = None,
+                     profiles: Path | None = None) -> dict:
+    """Compare one new original with every reviewed profile. Each archive is parsed once.
+
+    The candidate is always unreviewed and its command adapter stays none.
+    Reviewed profiles are read, never rewritten.
+    """
+    profile_rows = reviewed_profiles(profiles)
+    supplied = []
+    seen = set()
+    for path in list(baselines or []):
+        key = str(path.resolve())
+        if key not in seen:
+            seen.add(key)
+            supplied.append(path)
+    if originals is not None:
+        require(originals.is_dir(), "Originals path is not a directory")
+        for profile in profile_rows:
+            candidate_path = originals / ("LeonidaMenu_%s.zip" % profile["release"])
+            key = str(candidate_path.resolve()) if candidate_path.exists() else ""
+            if candidate_path.is_file() and key not in seen:
+                seen.add(key)
+                supplied.append(candidate_path)
+    subject_report = analyze(subject, _private=True)
+    require(subject_report["kind"] == "zip", "Pipeline requires the original ZIP")
+    candidate = candidate_profile(subject_report)
+    require(candidate["reviewed"] is False and candidate["commandAdapter"] == "none", "Candidate must stay inactive")
+    parsed = []
+    for path in supplied:
+        parsed.append(analyze(path, _private=True))
+    comparisons = []
+    known_extensions = set()
+    for profile in profile_rows:
+        match = next((row for row in parsed if row["loader"]["sha256"] == profile.get("loaderSha256")
+                      or row.get("input_sha256") == profile.get("archiveSha256")), None)
+        catalogs = _catalog_reuse(subject_report, profile)
+        entry = dict(release=profile["release"], profile_id=profile["id"],
+                     loader_sha256=profile.get("loaderSha256", ""),
+                     evidence="original_archive" if match else "reviewed_profile",
+                     reusable_catalogs=[row for row in catalogs if row["identity"] == "verified_bytes"],
+                     changed_catalogs=[row for row in catalogs if row["identity"] != "verified_bytes"],
+                     commands_verified=False, command_reuse="forbidden")
+        if match:
+            diff = compare(match, subject_report)
+            entry["documentation"] = diff["documentation"]
+            entry["extensions"] = [dict(format=row["format"], status=row["status"], sha256=row["sha256"],
+                                        command_mapping=row["command_mapping"],
+                                        distinct_records=row.get("distinct_records"),
+                                        duplicate_records=row.get("duplicate_records"),
+                                        semantic_fields_decoded=row.get("semantic_fields_decoded", False))
+                                   for row in diff["extensions"]]
+            entry["configuration_paths"] = _path_delta(match.get("configuration_paths", []),
+                                                       subject_report.get("configuration_paths", []))
+            entry["language_delta"] = {key: diff["language_delta"][key] for key in
+                                       ("available", "added_keys", "removed_keys", "changed_values")}
+            for extension in match["loader"].get("extensions", []):
+                if extension.get("sha256"):
+                    known_extensions.add(extension["sha256"])
+        else:
+            entry["configuration_paths"] = dict(available=False,
+                                                reason="Reviewed profile has fingerprints only")
+        comparisons.append(entry)
+    structures = []
+    for extension in subject_report["loader"].get("extensions", []):
+        if extension.get("sha256") in known_extensions:
+            continue
+        validation = extension.get("validation") or {}
+        structures.append(dict(id=extension.get("id"), format=extension.get("format"), offset=extension.get("offset"),
+                               size=extension.get("size"), sha256=extension.get("sha256", ""),
+                               status=extension.get("status"), command_mapping=extension.get("command_mapping"),
+                               groups=validation.get("groups"), rows=validation.get("rows"),
+                               distinct_records=validation.get("distinct_records"),
+                               semantic_fields_decoded=validation.get("semantic_fields_decoded", False)))
+    return dict(reportVersion=1, kind="release_analysis",
+                evidence="offline static inspection; no commands or gameplay tested",
+                subject=dict(input_name=subject_report["input_name"], input_sha256=subject_report["input_sha256"],
+                             release_versions=subject_report["loader"]["release_versions"],
+                             loader_sha256=subject_report["loader"]["sha256"],
+                             loader_size=subject_report["loader"]["size"],
+                             configuration_paths=subject_report.get("configuration_paths", [])),
+                baselines=comparisons, new_structures=structures,
+                regression_tests=_regression_items(comparisons, structures),
+                candidate=candidate, candidate_reviewed=False, command_adapter="none", commands_verified=False,
+                analysis=analysis_stats(),
+                limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
+                             "A reviewed profile fingerprint can show that a static catalog is reusable",
+                             "Undecoded prefix words are counts only and are not commands",
+                             "Configuration paths are the matched /data/leonida strings, not changelog prose",
+                             "Commands are never inferred from this report"])
 
 
 def _write(path: Path | None, value: dict) -> None:
@@ -919,9 +1277,18 @@ def main(argv: list[str] | None = None) -> int:
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.add_argument("--output", type=Path)
+    pipe = commands.add_parser("pipeline", help="Compare one ZIP with every reviewed profile")
+    pipe.add_argument("release", type=Path)
+    pipe.add_argument("--originals", type=Path, help="Directory containing LeonidaMenu_<release>.zip baselines")
+    pipe.add_argument("--profiles", type=Path, help="Reviewed profile JSON array")
+    pipe.add_argument("--output", type=Path)
+    pipe.add_argument("--candidate", type=Path, help="Also write the unreviewed candidate on its own")
     args = parser.parse_args(argv)
     try:
-        inputs = [args.release] if args.command == "analyze" else [args.before, args.after]
+        if args.command == "compare":
+            inputs = [args.before, args.after]
+        else:
+            inputs = [args.release]
         outputs = [value for value in (args.output, getattr(args, "candidate", None)) if value]
         require(len({path.resolve() for path in outputs}) == len(outputs), "Output paths must be distinct")
         require(not any(output.resolve() == source.resolve() for source in inputs for output in outputs),
@@ -931,6 +1298,11 @@ def main(argv: list[str] | None = None) -> int:
             profile = candidate_profile(report) if args.candidate else None
             if profile:
                 _write(args.candidate, profile)
+            _write(args.output, report)
+        elif args.command == "pipeline":
+            report = release_pipeline(args.release, originals=args.originals, profiles=args.profiles)
+            if args.candidate:
+                _write(args.candidate, report["candidate"])
             _write(args.output, report)
         else:
             _write(args.output, compare(analyze(args.before, _private=True), analyze(args.after, _private=True)))

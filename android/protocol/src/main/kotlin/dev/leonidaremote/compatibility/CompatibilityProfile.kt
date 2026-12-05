@@ -110,6 +110,11 @@ class VerifiedRelease private constructor(val profile: CompatibilityProfile, pri
     fun matchesWindow(offset: Int, size: Int, sha256: String): Boolean =
         offset >= 0 && size > 0 && offset.toLong() + size <= loader.size &&
             sha256Hex(loader.copyOfRange(offset, offset + size)) == sha256
+    /** Copies one verified window. Callers avoid cloning the whole loader. */
+    fun slice(offset: Int, size: Int): ByteArray {
+        require(offset >= 0 && size > 0 && offset.toLong() + size <= loader.size.toLong()) { "Resource window is outside the loader" }
+        return loader.copyOfRange(offset, offset + size)
+    }
     fun resource(id: String): ByteArray {
         val spec = profile.resources.single { it.id == id }
         val bytes = loader.copyOfRange(spec.offset, spec.offset + spec.size)

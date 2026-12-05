@@ -6,9 +6,9 @@
 
 1. Install the signed APK from [GitHub Releases](https://github.com/chadakenn/LeonidaRemote/releases) when available. Earlier debug builds may require a one-time uninstall.
 2. Connect to the same trusted Wi-Fi/LAN as your PS5. Open Setup > Find my PS5, or enter its IPv4 address manually.
-3. In Mods, choose Import ZIP or ELF once. Select your exact original supported v0.4b1 or v0.5b archive or loader. The app identifies it automatically and caches resources on the phone; no console upload or relaunch happens.
+3. In Setup, choose Import original ZIP or ELF once. Select your exact original supported v0.4b1, v0.5b, or v0.6 archive or loader. The app identifies it automatically and caches resources on the phone. Importing does not upload or relaunch the console.
 4. Enter the supported game in offline story mode, with the original mod active and TV overlay closed.
-5. Open Mods for available gameplay controls and searchable studios. v0.4b1 retains its existing controls; v0.5b offers seven experimental live settings and reviewed resource browsing. Tap a star to save an item, and reopen it from Favorites.
+5. Open Mods for the studios and controls available for that release. v0.4b1 retains its existing controls. v0.5b offers seven experimental live settings and reviewed resource browsing. v0.6 browses the shared catalogs, Community Studio, and IPLs and interiors, with gameplay commands disabled. Tap a star to save an item, and reopen it from Favorites. Open Online to review a ViceOnline invitation. A link or QR code stays on the review screen.
 6. Open Updates to manage signed compatibility packs independently of Android app updates.
 
 ## New installation

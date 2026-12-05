@@ -38,6 +38,19 @@ class OriginalReleaseStore(private val root: File) {
         return OriginalReleaseSelection(release, target)
     }
 
+    /**
+     * Keep a previously saved v0.4b1 loader beside a newer selection.
+     * A phone copy of any other release is ignored so it cannot replace that release's saved archive.
+     */
+    @Synchronized fun retainLegacyFavoriteSource(legacy: InputStream, keepRelease: String?): OriginalReleaseSelection? {
+        if (cachedVersion(FavoriteIdentities.LEGACY_RELEASE) != null) return current()
+        val bytes = legacy.readBytesBounded(MAX_SOURCE_BYTES)
+        val preview = runCatching { UniversalReleaseImporter.read(bytes.inputStream()) }.getOrNull() ?: return current()
+        if (preview.profile.release != FavoriteIdentities.LEGACY_RELEASE) return current()
+        import(bytes.inputStream())
+        return keepRelease?.let { selectDetectedVersion(it) } ?: current()
+    }
+
     /** A runtime fingerprint may select only an already imported, reverified original. */
     @Synchronized fun selectDetectedVersion(version: String): OriginalReleaseSelection? {
         val selected = cachedVersion(version) ?: return null
