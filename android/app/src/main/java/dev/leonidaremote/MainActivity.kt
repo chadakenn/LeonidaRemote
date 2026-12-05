@@ -85,6 +85,7 @@ class LeonidaApp : Application()
 class MainActivity : ComponentActivity() {
     private val incomingPayload = MutableStateFlow<Uri?>(null)
     private val incomingInvitation = MutableStateFlow<String?>(null)
+    private val incomingCommunity = MutableStateFlow<Uri?>(null)
 
     @Suppress("DEPRECATION")
     private fun acceptShare(intent: android.content.Intent?) {
@@ -93,11 +94,32 @@ class MainActivity : ComponentActivity() {
             setIntent(android.content.Intent(this, MainActivity::class.java))
             return
         }
+        val stream = when (intent?.action) {
+            android.content.Intent.ACTION_SEND -> intent.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM)
+            android.content.Intent.ACTION_VIEW -> intent.data
+            else -> null
+        }
+        if (stream?.scheme == "content" && communityXmlShare(intent, stream)) {
+            incomingCommunity.value = stream
+            setIntent(android.content.Intent(this, MainActivity::class.java))
+            return
+        }
         if (intent?.action != android.content.Intent.ACTION_SEND) return
-        val uri = intent.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM)
-        if (uri?.scheme == "content") incomingPayload.value = uri
+        if (stream?.scheme == "content") incomingPayload.value = stream
         // Do not replay the external intent after rotation or returning to the app.
         setIntent(android.content.Intent(this, MainActivity::class.java))
+    }
+
+    private fun communityXmlShare(intent: android.content.Intent?, uri: Uri): Boolean {
+        val type = intent?.type?.substringBefore(';')?.lowercase()
+        if (type == "text/xml" || type == "application/xml") return true
+        if (type == "application/x-elf" || type == "application/x-executable") return false
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+        return name?.endsWith(".xml", ignoreCase = true) == true
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -126,12 +148,17 @@ class MainActivity : ComponentActivity() {
                     if (link != null) { model.openVice(link); incomingInvitation.value = null }
                 }
             }
+            androidx.compose.runtime.LaunchedEffect(model) {
+                incomingCommunity.collect { uri ->
+                    if (uri != null) { model.openSharedCommunity(uri); incomingCommunity.value = null }
+                }
+            }
             LeonidaRoot(model)
         }
     }
 }
 
-enum class Tab { SETUP, DASHBOARD, PAYLOADS, MODS, UPDATES, RESEARCH, SETTINGS }
+enum class Tab { SETUP, DASHBOARD, PAYLOADS, MODS, ONLINE, UPDATES, RESEARCH, SETTINGS }
 
 data class PhoneFile(val name: String, val size: Long, val sha256: String, val file: File)
 
@@ -154,6 +181,8 @@ data class AppUi(
     val selectedIdentity: String? = null,
     val phoneLeonida: PhoneFile? = null,
     val communityOpen: Boolean = false,
+    val communityImport: android.net.Uri? = null,
+    val communityImportRevision: Long = 0,
     val viceOpen: Boolean = false,
     val viceInvitation: String? = null,
     val viceInvitationRevision: Long = 0,
@@ -661,7 +690,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun setTab(tab: Tab) {
         if (_ui.value.configTransferBusy) return
         val leavingManager = _ui.value.managerOpen
-        edit { it.copy(tab = tab, managerOpen = false, releaseInstallerOpen = false, viceOpen = false, viceInvitation = null, communityOpen = false) }
+        edit { it.copy(tab = tab, managerOpen = false, releaseInstallerOpen = false, viceOpen = tab == Tab.ONLINE, viceInvitation = if (tab == Tab.ONLINE) it.viceInvitation else null, communityOpen = false) }
         if (leavingManager) refreshManagerInventory()
     }
 
@@ -1327,12 +1356,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     .takeIf { it.isFile } ?: _ui.value.phoneLeonida?.file
                 old?.inputStream()?.use { store.import(it) }
             }
-            // Retain the original that owned legacy favorites before switching to a newer import.
+            // Retain only the v0.4b1 loader that owned legacy favorites. Re-importing another
+            // phone ELF would replace that release's saved archive with the extracted loader.
             val legacy = _ui.value.phoneLeonida?.file
-            if (legacy?.isFile == true && store.cachedVersion("v0.4b1") == null) {
+            if (legacy?.isFile == true) {
                 val keep = selected?.release?.profile?.release
-                legacy.inputStream().use { store.import(it) }
-                selected = keep?.let { store.selectDetectedVersion(it) } ?: store.current()
+                selected = legacy.inputStream().use { store.retainLegacyFavoriteSource(it, keep) } ?: selected
             }
             _ui.value.runningMenuVersion?.let { selected = store.selectDetectedVersion(it) }
             val retained = selected?.release?.let { retainOriginalLoader(it) }
@@ -1804,10 +1833,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openCommunity() { edit { it.copy(communityOpen = true, viceOpen = false, viceInvitation = null, tab = Tab.MODS) } }
-    fun closeCommunity() { edit { it.copy(communityOpen = false) } }
+    fun closeCommunity() { edit { it.copy(communityOpen = false, communityImport = null) } }
+    fun openSharedCommunity(uri: android.net.Uri) {
+        if (uri.scheme != "content") return
+        edit { it.copy(communityOpen = true, communityImport = uri, communityImportRevision = it.communityImportRevision + 1,
+            viceOpen = false, tab = Tab.MODS) }
+    }
+    fun consumeCommunityImport() { edit { it.copy(communityImport = null) } }
     fun openVice(invitation: String? = null) { edit { it.copy(viceOpen = true, viceInvitation = invitation,
-        viceInvitationRevision = it.viceInvitationRevision + 1, communityOpen = false, tab = Tab.MODS) } }
-    fun closeVice() { edit { it.copy(viceOpen = false, viceInvitation = null) } }
+        viceInvitationRevision = it.viceInvitationRevision + 1, communityOpen = false, tab = Tab.ONLINE) } }
+    fun closeVice() { edit { it.copy(viceOpen = false, viceInvitation = null, tab = Tab.MODS) } }
 
     fun mods(): List<ModDefinition> = Catalog.all
 }

@@ -156,8 +156,7 @@ fun LeonidaRoot(model: AppModel) {
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    if (ui.viceOpen) ViceOnlinePage(ui.viceInvitation, ui.viceInvitationRevision, model::closeVice)
-                    else if (ui.communityOpen) CommunityStudioPage(model::closeCommunity)
+                    if (ui.communityOpen) CommunityStudioPage(model::closeCommunity, ui.communityImport, ui.communityImportRevision, model::consumeCommunityImport)
                     else if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
                     else if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
                     else when (ui.tab) {
@@ -165,6 +164,7 @@ fun LeonidaRoot(model: AppModel) {
                         Tab.DASHBOARD -> DashboardPage(model, ui)
                         Tab.PAYLOADS -> PayloadPage(model, ui, { importLeonida.launch(arrayOf("*/*")) }, { importDebug.launch(arrayOf("*/*")) }, { uploadElf.launch(arrayOf("*/*")) })
                         Tab.MODS -> ModsPage(model, ui)
+                        Tab.ONLINE -> ViceOnlinePage(ui.viceInvitation, ui.viceInvitationRevision)
                         Tab.UPDATES -> UpdatePage(model, ui)
                         Tab.RESEARCH -> ResearchPage(model) { importLog.launch(it) }
                         Tab.SETTINGS -> SettingsPage(model, ui)
@@ -439,7 +439,6 @@ private fun OriginalImportPage(model: AppModel, ui: dev.leonidaremote.AppUi, fav
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
-        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
         NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
         ConnectionCard(ui) { connect(model, ui) }
         Text(ui.originalImportMessage, color = Muted)
@@ -545,7 +544,6 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
-        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
         NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
         ConnectionCard(ui) { connect(model, ui) }
         Text("Leonida ${ui.originalRelease?.profile?.release ?: "v0.4b1"}", color = Cyan, fontWeight = FontWeight.Bold)

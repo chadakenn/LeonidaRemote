@@ -7,7 +7,8 @@
 | Setup | Console connection, diagnostics and installation |
 | Dashboard | Current connection and startup status |
 | Payloads | Local payload storage and existing manager |
-| Mods | Gameplay, searchable studios, favorites and supported music features |
+| Mods | Gameplay, searchable studios, Community Studio, favorites and supported music features |
+| Online | ViceOnline invitation review, local friends and saved reconnect notes |
 | Updates | Android releases and independent signed compatibility updates |
 
 ## Everyday use
@@ -27,6 +28,16 @@ Reviewed catalogs include vehicles and customization parts, characters, weapons,
 Seven experimental live settings are available: infinite health (ragdoll), no ragdoll, infinite breath, never wanted, vehicle god mode, no visual damage and infinite fuel. Actual effects require physical testing.
 
 Player library management can list and transfer MP3 files through the supported local FTP service. Playback and rescan use the original PS5 menu. Radio uses the original AirPlay-compatible receiver, not Google Cast. See [music guide](RADIO.md).
+
+## v0.6
+
+The Online tab is the ViceOnline hub. It reviews decimal invitations, shared Android links, image QR codes, and the live camera, and it keeps local friends and reconnect notes on the phone. Host, join, leave, status, and chat stay unavailable.
+
+Community Studio, opened from Mods, imports documented outfit, garage, model-favorite, map, build, and version-2 teleport files. It can search, folder, categorize, favorite, back up, restore, and share them. A full library stays within the 512 KiB index. Teleport coordinates stay opaque.
+
+The IPL browser lists all 1,729 stored labels in 11 groups. Repeated records stay in every group they belong to. Rows are labels, and map-load commands stay disabled.
+
+Compatibility pack 4 is prepared and unpublished. Install, offline cache, and rollback stay on Updates.
 
 ## Compatibility updates
 

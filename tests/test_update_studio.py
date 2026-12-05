@@ -619,7 +619,17 @@ class UpdateStudioTests(unittest.TestCase):
                          [(row["format"], row["status"], row["command_mapping"]) for row in extension])
         self.assertEqual(dict(groups=11, rows=1729, links=2526),
                          {key: extension[0]["validation"][key] for key in ("groups", "rows", "links")})
+        validation = extension[0]["validation"]
+        self.assertEqual(1689, validation["distinct_records"])
+        self.assertEqual(40, validation["duplicate_records"])
+        self.assertEqual(0, validation["within_group_duplicates"])
+        self.assertFalse(validation["semantic_fields_decoded"])
+        self.assertEqual([2, 3, 4, 5, 6, 7], validation["undecoded_prefix_words"])
+        self.assertFalse(validation["fully_decoded"])
         profile = studio.candidate_profile(fresh)
+        generated = next(row for row in profile["capabilities"] if row["id"] == "catalog.ipl")
+        self.assertIn("1689 distinct records", generated["reason"])
+        self.assertIn("40 exact duplicate rows", generated["reason"])
         self.assertFalse(profile["reviewed"])
         self.assertEqual("none", profile["commandAdapter"])
         self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in profile["resources"]})
@@ -628,6 +638,118 @@ class UpdateStudioTests(unittest.TestCase):
         docs = {row["name"]: row["status"] for row in compared["documentation"]}
         self.assertEqual("added", docs["xml_community.md"])
         self.assertEqual("added", docs["webserver/readme.txt"])
+
+    def test_repeated_parses_reuse_archives_resources_and_tables(self):
+        studio.analysis_cache_clear()
+        raw = data_tables(2)
+        studio._data(raw)
+        studio._data(raw)
+        self.assertEqual(dict(table_parses=2, table_hits=2),
+                         {key: studio.analysis_stats()[key] for key in ("table_parses", "table_hits")})
+        studio.discover_resources(elf())
+        studio.discover_resources(elf())
+        self.assertEqual(3, studio.analysis_stats()["resource_parses"])
+        self.assertEqual(3, studio.analysis_stats()["resource_hits"])
+        path = self.archive()
+        studio.analyze(path)
+        studio.analyze(path)
+        self.assertEqual(1, studio.analysis_stats()["archive_parses"])
+        self.assertEqual(1, studio.analysis_stats()["archive_hits"])
+
+    def test_pipeline_reports_reusable_catalogs_changed_paths_and_blocked_commands(self):
+        studio.analysis_cache_clear()
+        loader = elf() + b"\0/data/leonida/config/config.json\0"
+        subject = self.archive({"loader.elf": loader, "language.json": b"{}",
+                                "CONFIG.md": b"Keep /data/leonida/xml/outfits\n"}, name="subject.zip")
+        baseline = self.archive({"loader.elf": loader, "language.json": b"{}",
+                                 "CONFIG.md": b"Keep /data/leonida/player\n"}, name="LeonidaMenu_v9.9b.zip")
+        private = studio.analyze(subject, _private=True)
+        profile = dict(schemaVersion=1, id="leonida-v9.9b", release="v9.9b", reviewed=True, commandAdapter="none",
+                       loaderSha256=private["loader"]["sha256"], loaderSize=private["loader"]["size"],
+                       loaderVersion="2.1", archiveSha256=studio.sha256(baseline.read_bytes()),
+                       resources=[{key: row[key] for key in ("id", "format", "offset", "size", "sha256")}
+                                  for row in private["loader"]["resources"]])
+        changed = copy.deepcopy(profile)
+        changed.update(id="leonida-v8.0", release="v8.0", loaderSha256="ab" * 32, archiveSha256="cd" * 32)
+        changed["resources"] = [dict(row, sha256="ef" * 32) if row["id"] == "objects" else dict(row)
+                                for row in changed["resources"]]
+        profiles = self.root / "profiles.json"
+        profiles.write_text(json.dumps([profile, changed, dict(id="inactive", reviewed=False, resources=[])]), encoding="utf-8")
+        report = studio.release_pipeline(subject, originals=self.root, profiles=profiles)
+        text = json.dumps(report)
+        self.assertNotIn("clip", text)
+        self.assertNotIn("prop", text)
+        self.assertFalse(report["commands_verified"])
+        self.assertFalse(report["candidate"]["reviewed"])
+        self.assertEqual("none", report["candidate"]["commandAdapter"])
+        self.assertTrue(all(row["status"] in {"review_required", "unsupported"} for row in report["candidate"]["capabilities"]))
+        self.assertEqual({"v9.9b", "v8.0"}, {row["release"] for row in report["baselines"]})
+        current = next(row for row in report["baselines"] if row["release"] == "v9.9b")
+        previous = next(row for row in report["baselines"] if row["release"] == "v8.0")
+        self.assertEqual("original_archive", current["evidence"])
+        self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in current["reusable_catalogs"]})
+        self.assertTrue(all(row["command_reuse"] == "forbidden" for row in current["reusable_catalogs"]))
+        self.assertEqual({"objects"}, {row["id"] for row in previous["changed_catalogs"]})
+        self.assertEqual("reviewed_profile", previous["evidence"])
+        paths = {row["path"]: row["status"] for row in current["configuration_paths"]}
+        self.assertEqual("added", paths["/data/leonida/xml/outfits"])
+        self.assertEqual("removed", paths["/data/leonida/player"])
+        self.assertEqual("unchanged", paths["/data/leonida/config/config.json"])
+        blocked = next(row for row in report["regression_tests"] if row["id"] == "command.direct")
+        self.assertEqual("blocked", blocked["status"])
+        self.assertTrue(any(row["id"] == "config.v9.9b" and row["status"] == "review" for row in report["regression_tests"]))
+        self.assertTrue(any(row["status"] == "ready" and row["id"].startswith("reuse.v9.9b.") for row in report["regression_tests"]))
+        parses = studio.analysis_stats()["archive_parses"]
+        again = studio.release_pipeline(subject, originals=self.root, profiles=profiles)
+        self.assertEqual(parses, studio.analysis_stats()["archive_parses"])
+        self.assertGreater(studio.analysis_stats()["archive_hits"], 0)
+        self.assertEqual(again["candidate"]["loaderSha256"], report["candidate"]["loaderSha256"])
+        output, candidate = self.root / "pipeline.json", self.root / "candidate.json"
+        self.assertEqual(0, studio.main(["pipeline", str(subject), "--profiles", str(profiles),
+                                         "--output", str(output), "--candidate", str(candidate)]))
+        self.assertFalse(json.loads(candidate.read_text(encoding="utf-8"))["reviewed"])
+        self.assertEqual("release_analysis", json.loads(output.read_text(encoding="utf-8"))["kind"])
+
+    def test_optional_pipeline_reuses_real_catalogs_once(self):
+        import os
+        directory = os.environ.get("LEONIDA_RESOURCES")
+        if not directory:
+            self.skipTest("Set LEONIDA_RESOURCES for private original-file checks")
+        studio.analysis_cache_clear()
+        subject = Path(directory) / "LeonidaMenu_v0.6.zip"
+        report = studio.release_pipeline(subject, originals=Path(directory))
+        stats = studio.analysis_stats()
+        self.assertLessEqual(stats["archive_parses"], 4)
+        self.assertGreater(stats["resource_hits"], 0)
+        current = next(row for row in report["baselines"] if row["release"] == "v0.5b")
+        self.assertEqual("original_archive", current["evidence"])
+        self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in current["reusable_catalogs"]})
+        self.assertEqual([], current["changed_catalogs"])
+        self.assertTrue(all(row["command_reuse"] == "forbidden" for row in current["reusable_catalogs"]))
+        older = next(row for row in report["baselines"] if row["release"] == "v0.4b1")
+        self.assertEqual({"animations", "objects"}, {row["id"] for row in older["reusable_catalogs"]})
+        self.assertEqual({"data"}, {row["id"] for row in older["changed_catalogs"]})
+        # This ZIP is already a reviewed baseline, so its LHM1 block is not an unknown structure.
+        self.assertEqual([], report["new_structures"])
+        added = next(row for row in current["extensions"] if row["format"] == "LHM1")
+        self.assertEqual("added", added["status"])
+        self.assertEqual("unsupported", added["command_mapping"])
+        self.assertFalse(added["semantic_fields_decoded"])
+        self.assertEqual(1689, added["distinct_records"])
+        self.assertEqual(40, added["duplicate_records"])
+        self.assertFalse(report["candidate"]["reviewed"])
+        self.assertEqual("none", report["candidate"]["commandAdapter"])
+        self.assertTrue(all(row["path"].startswith("/data/leonida") and ".." not in row["path"]
+                            for row in current["configuration_paths"]))
+        text = json.dumps(report)
+        self.assertNotIn("Showcase", text)
+        self.assertNotIn("Street", text)
+        parses = stats["archive_parses"]
+        studio.release_pipeline(subject, originals=Path(directory))
+        self.assertEqual(parses, studio.analysis_stats()["archive_parses"])
+        bundled = json.loads((ROOT / "android/protocol/src/main/resources/compatibility/profiles.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(row["reviewed"] is True for row in bundled))
+        self.assertFalse(any(row["commandAdapter"] != "none" and row["release"] == "v0.6" for row in bundled))
 
 
 if __name__ == "__main__":

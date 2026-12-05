@@ -154,7 +154,7 @@
     {
       "id": "catalog.ipl",
       "status": "review_required",
-      "reason": "Structural candidate only: 11 groups, 1729 rows, 2526 links. Labels are omitted. Not a gameplay command."
+      "reason": "Structural candidate only: 11 groups, 1729 stored rows, 1689 distinct records, 40 exact duplicate rows, 2526 links. Labels and undecoded prefix words are omitted. Not a gameplay command."
     },
     {
       "id": "command.direct",

@@ -103,7 +103,6 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
             PageHeading(Icons.Outlined.GridView, "Mods")
             ConnectionCard(ui) { model.setTab(Tab.SETUP) }
             Text("Leonida ${release.profile.release}", color = Cyan)
-            NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
             NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
             NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
             if (release.profile.release == "v0.6") NeonButton("IPLs and interiors", { ipls = true }, Modifier.fillMaxWidth())

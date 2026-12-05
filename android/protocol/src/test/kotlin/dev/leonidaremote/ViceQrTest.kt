@@ -22,4 +22,12 @@ class ViceQrTest {
         assertTrue(runCatching { ViceQr.decode(1601, 1, IntArray(1601)) }.isFailure)
         assertTrue(runCatching { ViceQr.decode(100, 100, IntArray(10000) { -1 }) }.isFailure)
     }
+    @Test fun luminanceFramesRoundTripAndMalformedFramesAreRejected() {
+        val matrix = ViceQr.encode("123456")
+        val argb = pixels(matrix)
+        val luma = ByteArray(matrix.width * matrix.height) { index -> if (argb[index] == 0xff000000.toInt()) 0 else 255.toByte() }
+        assertEquals("123456", ViceQr.decodeLuminance(matrix.width, matrix.height, matrix.width, luma))
+        assertTrue(runCatching { ViceQr.decodeLuminance(32, 32, 32, ByteArray(32 * 32) { 1 }) }.isFailure)
+        assertTrue(runCatching { ViceQr.decodeLuminance(1601, 8, 1601, ByteArray(1601 * 8)) }.isFailure)
+    }
 }
