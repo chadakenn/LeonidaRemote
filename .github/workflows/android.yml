@@ -1,6 +1,11 @@
 name: Android debug APK
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'compatibility/**'
+      - '.github/workflows/android.yml'
 permissions:
   contents: read
 concurrency:
@@ -47,7 +52,7 @@ jobs:
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
           chmod +x gradlew
           for attempt in 1 2 3; do
-            if ./gradlew :protocol:test :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+            if ./gradlew test :app:lint :app:assembleDebug :app:assemblePs5Test :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
               exit 0
             fi
             if [ "$attempt" -eq 3 ] || ! grep -Eq 'status code 429|HTTP 429|Too Many Requests' "$RUNNER_TEMP/gradle-build.log"; then
@@ -58,6 +63,7 @@ jobs:
             sleep "$delay"
           done
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: leonida-remote-debug-apk
           if-no-files-found: error

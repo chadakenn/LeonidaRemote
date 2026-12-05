@@ -38,7 +38,9 @@ import dev.leonidaremote.loader.acceptPinnedDownload
 import dev.leonidaremote.loader.approveHttpsUrl
 import dev.leonidaremote.loader.buildInstallPlan
 import dev.leonidaremote.loader.checkUpdates
+import dev.leonidaremote.loader.InstallationReport
 import dev.leonidaremote.loader.evaluateChecklist
+import dev.leonidaremote.loader.installationReport
 import dev.leonidaremote.loader.lengthPrefixed
 import dev.leonidaremote.loader.parseInventory
 import dev.leonidaremote.loader.parseManagerInfo
@@ -57,6 +59,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CatalogSyncTest {
+    @Test fun sha256EncodingPreservesEveryDigestByte() {
+        assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", sha256Hex(byteArrayOf()))
+        val bytes = ByteArray(256) { it.toByte() }
+        val expected = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        assertEquals(expected, sha256Hex(bytes))
+        assertEquals(expected, sha256Hex(ByteSource.of(bytes)))
+    }
+
     @Test fun wireIdsMatchBridgePy() {
         val file = listOf(File("../../bridge.py"), File("../bridge.py"), File("bridge.py")).first { it.isFile }
         val body = Regex("""CATALOG = \{([^}]*)}""").find(file.readText())!!.groupValues[1]
@@ -308,6 +318,63 @@ class LoaderFlowTest {
         assertEquals(1, api.uploads)
         assertNull(outcome.second)
     }
+
+    @Test fun unrelatedNewSlotIsNotVerification() {
+        val api = FakeManager()
+        api.check = ManagerCall.Ok(UploadCheck(false, false, null, null, null), 200)
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/other@1","kind":"local","filename":"notes.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1)),
+                UploadMode.KEEP_BOTH, emptySet()) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertNull(uploaded.verifiedSlot)
+        assertTrue(uploaded.detail.contains("Nothing was selected"))
+        assertEquals(InstallationReport.INCOMPLETE, installationReport(listOf(uploaded.detail)))
+    }
+
+    @Test fun existingFilenameIsNotACompletedKeepBothUpload() {
+        val api = FakeManager()
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/v05@1","kind":"local","filename":"LeonidaLoader_v0.5b.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1, 2)),
+                UploadMode.KEEP_BOTH, setOf("local/v05@1")) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertNull(uploaded.verifiedSlot)
+        assertEquals(1, api.uploads)
+    }
+
+    @Test fun replaceStillConfirmsTheSingleMatchingSlot() {
+        val api = FakeManager()
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/v05@1","kind":"local","filename":"LeonidaLoader_v0.5b.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1)),
+                UploadMode.REPLACE, setOf("local/v05@1")) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertEquals("local/v05@1", uploaded.verifiedSlot)
+    }
+
+    @Test fun filenameOnlyPreservationIsNotContentVerification() {
+        val preserved = "Existing v0.5b loader preserved. Stored content hash is not available from Payload Manager; filename match only."
+        assertEquals(InstallationReport.UNVERIFIED, installationReport(listOf(preserved)))
+        assertEquals(InstallationReport.COMPLETE, installationReport(listOf("Leonida v0.5b stored and matching entry confirmed. Nothing launched.")))
+        assertEquals(InstallationReport.INCOMPLETE, installationReport(listOf(
+            "The manager accepted the upload bytes, but the refreshed list could not be read. Nothing was selected.")))
+    }
 }
 
 class SetupTest {
@@ -395,7 +462,7 @@ class SetupTest {
         assertTrue((missing as DownloadResult.Rejected).reason.contains("Nothing was stored"))
     }
 
-    @Test fun duplicateStoredLeonidaIsNotReinstalled() {
+    @Test fun importedLeonidaUsesVerifiedStoragePolicyEvenWhenMultipleVersionsExist() {
         val inventory = parseInventory(
             """{"items":[
             {"slot":"local/leonida@a","kind":"local","filename":"LeonidaLoader.elf"},
@@ -403,8 +470,8 @@ class SetupTest {
         )
         val checklist = evaluateChecklist(obs(manager = true, inventory = inventory, loader = true))
         val step = buildInstallPlan(checklist, false, true).steps.first { it.id == ComponentId.LEONIDA_LOADER }
-        assertEquals(PlanAction.KEEP, step.action)
-        assertTrue(step.detail.contains("More than one", ignoreCase = true))
+        assertEquals(PlanAction.IMPORT, step.action)
+        assertTrue(step.detail.contains("Keep both"))
         assertNull(step.asset)
         assertFalse(checklist.first { it.id == ComponentId.LEONIDA_LOADER }.running)
     }

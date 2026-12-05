@@ -1,0 +1,294 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "leonida-v0.4b1",
+    "release": "v0.4b1",
+    "loaderSha256": "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7",
+    "loaderSize": 8952896,
+    "loaderVersion": "1.7",
+    "reviewed": true,
+    "commandAdapter": "v04b1",
+    "resources": [
+      {
+        "id": "animations",
+        "format": "LAN1",
+        "offset": 913328,
+        "size": 6688629,
+        "sha256": "862ea2eed6e8f2efe1890adc7eb9870e73ab220689ef4e434264f20aee51ae4a"
+      },
+      {
+        "id": "data",
+        "format": "LDT1",
+        "offset": 7601968,
+        "size": 612864,
+        "sha256": "92d69abe6f5078ebc5ef09e536dbeff5834486a9f6deec08e0f244561f9d9199"
+      },
+      {
+        "id": "objects",
+        "format": "LSP1",
+        "offset": 8214832,
+        "size": 647136,
+        "sha256": "7124b53233126a005fb1f18cb0267f48a8a84dcf1cfac6e47e6de6b4bdb8552d"
+      }
+    ],
+    "capabilities": [
+      {
+        "id": "catalog.animations",
+        "status": "verified",
+        "reason": "Verified original fingerprint and static resource structure; display only"
+      },
+      {
+        "id": "catalog.data",
+        "status": "verified",
+        "reason": "First nine LDT1 tables structurally validated; additional tables are unavailable"
+      },
+      {
+        "id": "catalog.objects",
+        "status": "verified",
+        "reason": "Verified original fingerprint and static resource structure; display only"
+      },
+      {
+        "id": "command.direct",
+        "status": "experimental",
+        "reason": "Existing pinned v0.4b1 adapter; physical gameplay coverage varies by action"
+      },
+      {
+        "id": "command.live_settings",
+        "status": "experimental",
+        "reason": "Existing pinned v0.4b1 adapter; physical gameplay coverage varies by action"
+      },
+      {
+        "id": "command.god",
+        "status": "experimental",
+        "reason": "Existing pinned v0.4b1 adapter; physical gameplay coverage varies by action"
+      }
+    ],
+    "archiveSha256": "03d7258b654b3e4e7e76f01c37cef6137ebfd46a38802469bc5f3ae9311d4e34",
+    "languageSha256": "d944f77e6119a945d15a6b618399d198f81167b26ebf193bb94a2e5da29f50d9"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "leonida-v0.5b",
+    "release": "v0.5b",
+    "loaderSha256": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338",
+    "loaderSize": 9913616,
+    "loaderVersion": "1.8",
+    "reviewed": true,
+    "commandAdapter": "v05-basic",
+    "resources": [
+      {
+        "id": "animations",
+        "format": "LAN1",
+        "offset": 1244288,
+        "size": 6688629,
+        "sha256": "862ea2eed6e8f2efe1890adc7eb9870e73ab220689ef4e434264f20aee51ae4a"
+      },
+      {
+        "id": "data",
+        "format": "LDT1",
+        "offset": 7932928,
+        "size": 709120,
+        "sha256": "d3a1a5a65c5eb5073298d3c3f1b0d209c5f570669e0973ff3f649a56721c1091"
+      },
+      {
+        "id": "objects",
+        "format": "LSP1",
+        "offset": 8642048,
+        "size": 647136,
+        "sha256": "7124b53233126a005fb1f18cb0267f48a8a84dcf1cfac6e47e6de6b4bdb8552d"
+      }
+    ],
+    "capabilities": [
+      {
+        "id": "catalog.animations",
+        "status": "verified",
+        "reason": "Verified original fingerprint and static resource structure; display only"
+      },
+      {
+        "id": "catalog.data",
+        "status": "verified",
+        "reason": "All ten paged-data tables structurally validated, including vehicle-part metadata; display only"
+      },
+      {
+        "id": "catalog.objects",
+        "status": "verified",
+        "reason": "Verified original fingerprint and static resource structure; display only"
+      },
+      {
+        "id": "command.direct",
+        "status": "unsupported",
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
+      },
+      {
+        "id": "command.live_settings",
+        "status": "unsupported",
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
+      },
+      {
+        "id": "command.god",
+        "status": "unsupported",
+        "reason": "Only individually reviewed player and vehicle settings are enabled; this legacy command interface is unavailable"
+      },
+      {
+        "id": "radio.player",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "radio.auto_pause",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "vehicle.stance",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "weapon.aimbot",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "animation.paired",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "wardrobe.worn_items",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "fun.ufo",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "patches.vi",
+        "status": "unsupported",
+        "reason": "Announced in original changelog; Android mapping and physical behavior unverified"
+      },
+      {
+        "id": "catalog.vehicle_parts",
+        "status": "verified",
+        "reason": "Known tenth-table fingerprint and all 3568 bounded ID-and-label records validated; resource browsing only"
+      },
+      {
+        "id": "catalog.controls",
+        "status": "verified",
+        "reason": "Original menu descriptors validated from the exact embedded menu; display only"
+      },
+      {
+        "id": "player.library",
+        "status": "verified",
+        "reason": "Native MP3 scanner directory and file bounds verified; file management only, physical PS5 audio QA pending"
+      },
+      {
+        "id": "command.player.infinite_health",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.no_ragdoll",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.infinite_breath",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.player.never_wanted",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.god_mode",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.no_visual_damage",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle.infinite_fuel",
+        "status": "experimental",
+        "reason": "Exact v0.5b descriptor, boolean consumer and runtime guards statically verified; physical PS5 gameplay validation pending"
+      }
+    ],
+    "archiveSha256": "b4376a833819cbf86d46fc231f4d1d57edd369364d8d547d2144ffbb4a71766b",
+    "languageSha256": "f99f34e9145d1bd32bd42da1f3a62a19eac470cfcad835f5194cb6eee1f7d04c",
+    "revision": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "leonida-v0.6",
+    "release": "v0.6",
+    "loaderSha256": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0",
+    "loaderSize": 15808504,
+    "loaderVersion": "1.9",
+    "reviewed": true,
+    "commandAdapter": "none",
+    "resources": [
+      {
+        "id": "animations",
+        "format": "LAN1",
+        "offset": 6397168,
+        "size": 6688629,
+        "sha256": "862ea2eed6e8f2efe1890adc7eb9870e73ab220689ef4e434264f20aee51ae4a"
+      },
+      {
+        "id": "data",
+        "format": "LDT1",
+        "offset": 13085808,
+        "size": 709120,
+        "sha256": "d3a1a5a65c5eb5073298d3c3f1b0d209c5f570669e0973ff3f649a56721c1091"
+      },
+      {
+        "id": "objects",
+        "format": "LSP1",
+        "offset": 13794928,
+        "size": 647136,
+        "sha256": "7124b53233126a005fb1f18cb0267f48a8a84dcf1cfac6e47e6de6b4bdb8552d"
+      }
+    ],
+    "capabilities": [
+      {
+        "id": "catalog.animations",
+        "status": "verified",
+        "reason": "Exact original fingerprint and bounded format validated independently; browsing only"
+      },
+      {
+        "id": "catalog.data",
+        "status": "verified",
+        "reason": "Exact original fingerprint and bounded format validated independently; browsing only"
+      },
+      {
+        "id": "catalog.objects",
+        "status": "verified",
+        "reason": "Exact original fingerprint and bounded format validated independently; browsing only"
+      },
+      {
+        "id": "catalog.vehicle_parts",
+        "status": "verified",
+        "reason": "Table 9 bytes identical to reviewed v0.5b table; browsing only"
+      },
+      {
+        "id": "player.library",
+        "status": "verified",
+        "reason": "Original v0.6 changelog confirms unchanged player directory; no playback control"
+      },
+      {
+        "id": "command.direct",
+        "status": "unsupported",
+        "reason": "v0.6 command mappings and ViceOnline automatic control are not validated"
+      }
+    ],
+    "archiveSha256": "b745d575967c32ce6d214258b2cbd7a92f124f19c54684495566b8fd801c4ba0",
+    "languageSha256": "5b41691b62d53bf35f22317dd296ae80b4835cf41bb3239514c5613ec1c14a40"
+  }
+]

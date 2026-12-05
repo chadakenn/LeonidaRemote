@@ -146,6 +146,21 @@ object LeonidaBuild {
     // Independently calculated from the original supplied v0.4b1 loader.
     const val V04B1_LOADER_SHA256 = "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"
     const val V04B1_MENU_SHA256 = "5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2"
+    const val V06_LOADER_SHA256 = "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0"
+    const val V06_MENU_SHA256 = "3c08933dc6c2945386f8c0bc01f639c0fb9bea43d670e6ebad1486fc06fb1e76"
+    val v06Signatures = listOf(
+        CodeWindow(0x539b,64,"0c09ea3e8c558aeaa49591a06488cfce2468f05ccf696435467cc838c14f2f22"),
+        CodeWindow(0x54a9,48,"d025b0ae82b482654a741fc1dc0dcd116d56d5c5a3379b967ecf4442570adead"),
+        CodeWindow(0x55b3,34,"f0fe96195095bfcf56bc24f39eccabd4642a57d6e75e3dab9b7eab09a577fcab"),
+    )
+    const val V05_LOADER_SHA256 = "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"
+    const val V05_MENU_SHA256 = "58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7"
+    // Read-only identity windows in executable PT_LOAD, independently checked against RELR.
+    val v05Signatures = listOf(
+        CodeWindow(0x539b,64,"687652bf977f57d6d2cec2c26cf71bbcc57bd227139cd305053d6ec4b7637b8f"),
+        CodeWindow(0x54a9,48,"e344ea10c06d698ae27f2f4c36db34c183bc064083b2de01f821022bcecd0204"),
+        CodeWindow(0x55b3,34,"7d5b53e1018d7ca31d37b8cb670145461e6db8284f85b7a4691730f71dd5460a"),
+    )
     val v04b1Signatures = listOf(
         CodeWindow(0x539b, 64, "0bdb0276f35c4ef64a6ae6a1e392da14c349da13d822bb6b8d2de510d04d776f"),
         CodeWindow(0x54a9, 48, "9cf1a541a028ec349cff162989431779ed36329b7bf0f27512b10a536ebfe523"),
@@ -154,6 +169,8 @@ object LeonidaBuild {
     fun newerLoaderVersion(hash: String): String? = when (hash) {
         V04B_LOADER_SHA256 -> "v0.4b"
         V04B1_LOADER_SHA256 -> "v0.4b1"
+        V05_LOADER_SHA256 -> "v0.5b"
+        V06_LOADER_SHA256 -> "v0.6"
         else -> null
     }
     val godRequested = 0xa53e0 to 4
@@ -220,6 +237,8 @@ class MenuDiagnostics(
     private val windows: List<CodeWindow> = LeonidaBuild.signatures,
     private val newerWindows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04bSignatures else emptyList(),
     private val b1Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04b1Signatures else emptyList(),
+    private val v05Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v05Signatures else emptyList(),
+    private val v06Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v06Signatures else emptyList(),
 ) {
     internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
         if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
@@ -296,6 +315,12 @@ class MenuDiagnostics(
         }
         if (b1Windows.isNotEmpty() && b1Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
             candidates.add("v0.4b1" to b1Windows)
+        }
+        if (v06Windows.isNotEmpty() && v06Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.6" to v06Windows)
+        }
+        if (v05Windows.isNotEmpty() && v05Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.5b" to v05Windows)
         }
         if (windows.any { window ->
                 val addr = LeonidaBuild.imageBase + window.offset.toULong()
@@ -384,6 +409,7 @@ class MenuDiagnostics(
 
     /** Experimental, one typed setting only. No retries of the write, no writes to tracked state. */
     fun setB1God(expected: B1GodSample, enabled: Boolean, stillAllowed: () -> Boolean): B1GodSample {
+        requireCompatibility("command.god")
         val target = if (enabled) 1 else 0
         if (!stillAllowed()) throw DiagnosticException("Local session no longer authorized")
         val before = b1GodSample()
@@ -407,6 +433,16 @@ class MenuDiagnostics(
             if (after.requested != target) throw DiagnosticException("Requested state did not persist")
         }
         throw DiagnosticException("Write sent; tracked state did not confirm. Check original menu.")
+    }
+
+    fun v05SettingsIO(): V05SettingsIO = object : V05SettingsIO {
+        override fun version() = this@MenuDiagnostics.version()
+        override fun foreground() = this@MenuDiagnostics.foreground()
+        override fun maps(pid: Int) = this@MenuDiagnostics.maps(pid)
+        override fun read(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int) =
+            b1SettingBytes(identity, ranges, offset, size, protection)
+        override fun write(identity: ForegroundIdentity, setting: V05Setting, value: Int, allowed: () -> Boolean) =
+            sendV05Setting(pipe, identity, setting, value, allowed)
     }
 
     private fun b1SettingBytes(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int): ByteArray {
@@ -435,6 +471,7 @@ class MenuDiagnostics(
     }
 
     fun readB1Settings(settings: List<B1Setting>, allowed: () -> Boolean): B1SettingsSnapshot {
+        requireCompatibility("command.live_settings")
         require(settings.isNotEmpty() && settings.distinct().size == settings.size && settings.size <= 6)
         if (!allowed()) throw DiagnosticException("Local session no longer authorized")
         version()
@@ -851,6 +888,7 @@ class MenuDiagnostics(
     /** Direct command session: verifies the exact menu and a progressing original script tick.
      * Does not open the menu, alter its cursor, install code or require PBS. */
     private fun directSession(allowed: () -> Boolean): Pair<ForegroundIdentity,List<MapRange>> {
+        requireCompatibility("command.direct")
         if(!allowed()) throw DiagnosticException("Confirm offline story mode")
         version()
         val identity=foreground()
@@ -875,6 +913,14 @@ class MenuDiagnostics(
         if(!progressed) throw DiagnosticException("Original script tick is not active")
         directGuard(identity,ranges,allowed)
         return identity to ranges
+    }
+
+    private fun requireCompatibility(feature: String) {
+        // This adapter is compiled for b1 only. Live code windows below independently verify
+        // the foreground executable before any write; an imported file is never live proof.
+        dev.leonidaremote.compatibility.CapabilityRegistry(
+            dev.leonidaremote.compatibility.CompatibilityProfiles.detect(LeonidaBuild.V04B1_LOADER_SHA256)
+        ).requireCommand(feature, LeonidaBuild.V04B1_LOADER_SHA256)
     }
 
     private fun verifyDirectWindow(identity: ForegroundIdentity,ranges: List<MapRange>,window: CodeWindow,protection: Int): ByteArray {

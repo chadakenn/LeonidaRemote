@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +45,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = null, ui: AppUi? = null, onOpenStudio: ((StudioPage) -> Unit)? = null, onBack: () -> Unit) {
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.MENU }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -110,7 +113,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView, "Leonida v0.4b1 catalog")
-            GhostButton(if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
+            GhostButton(if (focus != null) "Back to favorites" else if (trail.size > 1 || query.isNotBlank()) "Back" else "Back to mods", goBack)
             if (groups.isEmpty()) NeonButton(if (busy) "Reading…" else "Import v0.4b1 ELF", { picker.launch(arrayOf("*/*")) }, enabled = !busy)
             Text(message, color = Cyan, fontSize = 13.sp)
             Text("Mapped settings and direct actions operate without virtual controller input. Other rows are reference-only until their direct adapters are verified.", color = Muted, fontSize = 12.sp)
@@ -119,7 +122,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             OutlinedTextField(query, { query = it.take(256) }, label = { Text("Search all menu labels") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         }
         val page = groups.firstOrNull { it.id == trail.last().first }
-        val visible = if (query.isBlank()) page?.rows.orEmpty().mapIndexed { index, row -> Triple(page!!.id, index, row) }
+        val visible = if (focus != null) groups.flatMap { g -> g.rows.mapIndexedNotNull { index, row -> if (focus.id == "${g.id}:$index") Triple(g.id, index, row) else null } }
+            else if (query.isBlank()) page?.rows.orEmpty().mapIndexed { index, row -> Triple(page!!.id, index, row) }
             else groups.flatMap { g -> g.rows.mapIndexedNotNull { index, row ->
                 if (row.label.contains(query.trim(), true)) Triple(g.id, index, row) else null
             } }
@@ -140,8 +144,8 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                         else -> null
                     }
                     if(destination!=null && onOpenStudio!=null) onOpenStudio(destination)
-                    else trail = if (query.isNotBlank()) listOf(0 to "Main menu", row.target to row.label)
-                        else trail + (row.target to row.label)
+                    else trail = if (query.isNotBlank()) listOf(0 to "Main menu", requireNotNull(row.target) to row.label)
+                        else trail + (requireNotNull(row.target) to row.label)
                     query = ""
                 })
             } else {
@@ -169,8 +173,13 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
                 }
                 val route = remember(groups, id, index) { if (row.kind in listOf(0,2,3,4)) staticActionRoute(groups, id, index) else null }
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
-                        fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.label, color = if (row.kind == 6) Cyan else Color.White,
+                            fontWeight = if (row.kind == 6) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                        if (row.descriptorRva==0x67b60 && row.header==2L && ui!=null && model!=null) FavoriteStar(FavoriteGroup.LIVE, "god", "God Mode")
+                        else if (mapped != null) FavoriteStar(FavoriteGroup.LIVE, mapped.name, mapped.label)
+                        else if (direct != null || directValue != null || searchStudio != null) FavoriteStar(FavoriteGroup.MENU, "$id:$index", row.label)
+                    }
                     if (row.kind != 6) Text(when (row.kind) {
                         0 -> "Action · original menu"
                         2 -> "Toggle"
@@ -192,7 +201,7 @@ internal fun V04bCatalogPage(localElf: java.io.File? = null, model: AppModel? = 
             }
         }
         if (query.isBlank() && page?.generatedCount != null) item {
-            Text(if (page.generatedCount > 0) "Original runtime list: ${page.generatedCount} declared entries."
+            Text(if (requireNotNull(page.generatedCount) > 0) "Original runtime list: ${page.generatedCount} declared entries."
                 else "This page is generated or empty in the static table.", color = Muted)
         }
         if (query.isNotBlank() && visible.isEmpty()) item { Text("No matching labels.", color = Muted) }

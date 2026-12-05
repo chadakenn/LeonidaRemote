@@ -11,10 +11,16 @@ android {
         applicationId = "dev.leonidaremote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 300
-        versionName = "0.3.0"
+        versionCode = 500
+        versionName = "0.5.0"
     }
     buildTypes {
+        create("ps5Test") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".ps5test"
+            versionNameSuffix = "-ps5test"
+            matchingFallbacks += listOf("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -33,6 +39,7 @@ android {
 
 dependencies {
     implementation(project(":protocol"))
+    implementation("com.google.zxing:core:3.5.3")
     val bom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(bom)
     implementation("androidx.compose.ui:ui")

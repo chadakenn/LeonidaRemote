@@ -87,6 +87,22 @@ data class UploadCheck(
 
 enum class UploadMode { NEW, REPLACE, KEEP_BOTH }
 
+enum class InstallationReport { COMPLETE, UNVERIFIED, INCOMPLETE }
+
+/** Filename-only preservation is not proof of the uploaded bytes. Failure phrases stay incomplete. */
+fun installationReport(notes: List<String>): InstallationReport {
+    fun failed(note: String): Boolean {
+        val text = note.lowercase()
+        return listOf(
+            "nothing was", "refused", "could not", "did not", "not assume",
+            "not confirmed", "not selected", "install incomplete", "more than one stored",
+        ).any { phrase -> phrase in text }
+    }
+    if (notes.any(::failed)) return InstallationReport.INCOMPLETE
+    if (notes.any { "filename match only" in it }) return InstallationReport.UNVERIFIED
+    return InstallationReport.COMPLETE
+}
+
 data class ByteSource(
     val size: Long,
     val openStream: () -> InputStream,
@@ -140,9 +156,19 @@ sealed class LoaderOutcome {
     data class Rejected(override val detail: String) : LoaderOutcome()
 }
 
+private fun digestHex(bytes: ByteArray): String {
+    val digits = "0123456789abcdef"
+    return CharArray(bytes.size * 2).also { chars ->
+        bytes.forEachIndexed { i, value ->
+            val n = value.toInt() and 255
+            chars[i * 2] = digits[n ushr 4]; chars[i * 2 + 1] = digits[n and 15]
+        }
+    }.concatToString()
+}
+
 fun sha256Hex(bytes: ByteArray): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-    return digest.joinToString("") { "%02x".format(it) }
+    return digestHex(digest)
 }
 
 fun sha256Hex(source: ByteSource): String {
@@ -155,7 +181,7 @@ fun sha256Hex(source: ByteSource): String {
             digest.update(buf, 0, n)
         }
     }
-    return digest.digest().joinToString("") { "%02x".format(it) }
+    return digestHex(digest.digest())
 }
 
 private val parser = Json { ignoreUnknownKeys = true; isLenient = false }
@@ -629,6 +655,38 @@ class LoaderCoordinator(
         }
     }
 
+    /** Verified original storage only. Broad manager component collisions must use keep_both, never NEW. */
+    suspend fun uploadLeonida(host: String, managerPort: Int, filename: String, source: ByteSource,
+        previousSlots: Set<String>, replacement: ManagedPayload? = null,
+        onProgress: (Long, Long) -> Unit): Pair<LoaderOutcome, PayloadInventory?> {
+        lanRefusal(host, allowPublicLiteral())?.let { return LoaderOutcome.NotSent(it) to null }
+        if (simulator()) return LoaderOutcome.NotSent("Simulator mode does not upload payloads.") to null
+        val bytes = source.openStream().use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(65536)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                require(out.size().toLong() + n <= dev.leonidaremote.compatibility.CompatibilityProfile.MAX_LOADER_SIZE) { "Loader exceeds size limit" }
+                out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+        }
+        val profile = dev.leonidaremote.research.ReleaseInstallation.profile(sha256Hex(bytes))
+        if (profile == null || bytes.size != profile.loaderSize || source.size != bytes.size.toLong() || filename != dev.leonidaremote.research.ReleaseInstallation.filename(profile))
+            return LoaderOutcome.NotSent("Original loader fingerprint or filename mismatch. Nothing uploaded.") to null
+        if (replacement != null) {
+            if (replacement.slot == null || replacement.slot !in previousSlots || !replacement.filename.equals(filename, true))
+                return LoaderOutcome.NotSent("Replacement target was not confirmed for this release. Choose Keep both.") to null
+            val check = api.check(base(host, managerPort), filename)
+            if (check !is ManagerCall.Ok || check.value.existingSlot != replacement.slot ||
+                check.value.existingFilename?.equals(filename, true) != true)
+                return LoaderOutcome.NotSent("Manager replacement target changed or refers to another version. Choose Keep both; nothing overwritten.") to null
+        }
+        return upload(host, managerPort, filename, ByteSource.of(bytes),
+            if (replacement == null) UploadMode.KEEP_BOTH else UploadMode.REPLACE, previousSlots, onProgress)
+    }
+
     suspend fun upload(
         host: String,
         managerPort: Int,
@@ -674,15 +732,19 @@ class LoaderCoordinator(
             is ManagerCall.Ok -> listed.value
             else -> return LoaderOutcome.Uploaded(
                 verifiedSlot = null,
-                detail = "The manager accepted the upload bytes, but the refreshed list could not be read. No payload was selected.",
+                detail = "The manager accepted the upload bytes, but the refreshed list could not be read. Nothing was selected.",
             ) to null
         }
-        val named = inventory.items.filter { it.filename == safe && it.slot != null }
-        val added = inventory.items.mapNotNull { it.slot }.toSet() - previousSlots
-        val verified = when {
-            added.size == 1 -> added.first()
-            named.size == 1 -> named.first().slot
-            else -> null
+        val matches = inventory.items.filter { it.slot != null && it.filename.equals(safe, ignoreCase = true) }
+        val fresh = matches.filter { it.slot !in previousSlots }
+        // A single unrelated new slot, or a same-name file that was already stored, is not confirmation of these bytes.
+        val verified = when (mode) {
+            UploadMode.REPLACE -> when {
+                fresh.size == 1 && matches.size == 1 -> fresh.first().slot
+                fresh.isEmpty() && matches.size == 1 -> matches.first().slot
+                else -> null
+            }
+            else -> if (fresh.size == 1 && matches.size == 1) fresh.first().slot else null
         }
         val detail = if (verified != null) {
             "Upload stored. Payload Manager reports slot $verified. The ELF was not launched."

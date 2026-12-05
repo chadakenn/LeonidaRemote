@@ -17,6 +17,7 @@ import java.io.File
 
 @Composable
 internal fun DirectEffectPage(ui:AppUi,file:File?,onBack:()->Unit) {
+    val focus = LocalFavoriteFocus.current?.takeIf { it.group == FavoriteGroup.EFFECT }
     var data by remember(file) { mutableStateOf<List<B1Effect>>(emptyList()) }
     var message by remember(file) { mutableStateOf("Reading original effects…") }
     var selected by remember { mutableStateOf<B1Effect?>(null) }
@@ -42,13 +43,13 @@ internal fun DirectEffectPage(ui:AppUi,file:File?,onBack:()->Unit) {
         catch(e:Exception) { message=e.message ?: "Effect resource import failed" }
     }
     BackHandler(onBack=onBack)
-    val rows=remember(data,category,query) {
-        data.filter { it.category==category && it.label.contains(query.trim(),true) }
+    val rows=remember(data,category,query,focus) {
+        data.filter { (if (focus != null) focus.id == it.key.toString() else it.category==category && it.label.contains(query.trim(),true)) }
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.Movie,"Post-processing effects")
-            GhostButton("Back",onBack)
+            GhostButton(if (focus != null) "Back to favorites" else "Back",onBack)
             Text(message,color=Cyan)
             Text("Original effects applied directly by the game. No PBS or TV overlay required.",color=Muted)
             GhostButton("Clear effect",{clear=true})
@@ -58,6 +59,6 @@ internal fun DirectEffectPage(ui:AppUi,file:File?,onBack:()->Unit) {
             OutlinedTextField(query,{query=it.take(160)},label={Text("Search effects")},modifier=Modifier.fillMaxWidth(),singleLine=true,colors=fieldColors())
             Text("${rows.size} matches",color=Muted)
         }
-        items(rows,key={it.key}) { effect -> GhostButton(effect.label,{selected=effect}) }
+        items(rows,key={it.key}) { effect -> FavoriteActionRow(FavoriteGroup.EFFECT, effect.key.toString(), effect.label, { selected=effect }) }
     }
 }

@@ -11,3 +11,14 @@ __pycache__/
 *.p12
 *.pfx
 keystore.properties
+
+# Original releases and private analysis stay local.
+*.zip
+*.bin
+*.log
+private-analysis/
+*.pem
+*.key
+
+# Local private PS5 validation artifacts
+artifacts/private-testing/

@@ -91,7 +91,7 @@ class RadioCaptureService : Service() {
         if (intent == null || intent.action != START) { stopSelf(); return START_NOT_STICKY }
         if (worker != null) return START_NOT_STICKY
         try {
-            check(Build.VERSION.SDK_INT >= 29) { "Android 10 or newer required" }
+            if (Build.VERSION.SDK_INT < 29) error("Android 10 or newer required")
             // Android 14+ requires foreground mediaProjection service before obtaining the token.
             startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
             check(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {

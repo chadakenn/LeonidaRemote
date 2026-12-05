@@ -29,7 +29,7 @@ Alternatively use [Actions secrets and variables](https://github.com/chadakenn/L
 ## Publish
 
 1. Review release contents, third-party distribution permissions and screenshots before publishing. The project is independent, and does not grant rights to the original loader or game assets.
-2. Merge reviewed changes to main after CI passes. In Actions choose **Publish signed Android beta**, Run workflow, branch main.
+2. Complete the physical PS5 installation, selected-version startup and gameplay checks in [the testing checklist](PS5_TESTING.md). Merge reviewed changes to main after CI passes. In Actions choose **Publish signed Android beta**, Run workflow, branch main, and confirm the physical validation input only after those checks pass.
 3. The workflow tests, builds, signs, verifies the certificate pin, and publishes a versioned GitHub prerelease with APK and SHA256SUMS.txt. Missing secrets or certificate mismatch abort publication. The release job never runs for pull requests.
 4. Check the published release and download it to a test phone. Debug builds signed with a different key need one final uninstall; future signed releases update in place when the application ID, key and increasing versionCode are retained.
 

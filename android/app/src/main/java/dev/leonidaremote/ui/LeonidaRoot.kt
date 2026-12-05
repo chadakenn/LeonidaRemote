@@ -156,7 +156,9 @@ fun LeonidaRoot(model: AppModel) {
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
+                    if (ui.viceOpen) ViceOnlinePage(ui.viceInvitation, ui.viceInvitationRevision, model::closeVice)
+                    else if (ui.communityOpen) CommunityStudioPage(model::closeCommunity)
+                    else if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
                     else if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
                     else when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
@@ -182,6 +184,8 @@ fun LeonidaRoot(model: AppModel) {
 
 @Composable
 private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit) {
+    var storageMode by remember(ui.host, ui.phoneLeonida?.sha256) { mutableStateOf(dev.leonidaremote.loader.UploadMode.KEEP_BOTH) }
+    var replaceConfirmed by remember(ui.host, ui.phoneLeonida?.sha256) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -251,7 +255,7 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
         Section("Install Leonida") {
             NeonButton("Install from ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
             if (details) CheckRow("Also store the compatible ELF loader", ui.storeElfldr, model::setStoreElfldr)
-            NeonButton("Import Leonida v0.4b1 ELF", importLeonida)
+            NeonButton("Import original ZIP or ELF", importLeonida)
             ui.phoneLeonida?.let { Text("Imported: ${it.name}", color = Cyan, fontSize = 13.sp); if (details) Text(it.sha256, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             ui.plan?.steps?.forEach { step ->
                 Text("${planLabel(step.action)} · ${componentLabel(step.id)}", color = Purple, fontWeight = FontWeight.SemiBold)
@@ -263,7 +267,16 @@ private fun SetupPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonid
             }
             ui.plan?.blockedReason?.let { Text(it, color = Warn) }
             CheckRow("Allow the listed files to be stored on my PS5", ui.planConfirmed, model::setPlanConfirmed)
-            NeonButton("Install files", model::runConfirmedPlan, enabled = ui.plan != null && ui.planConfirmed && !ui.busy)
+            ui.phoneLeonida?.let { phone ->
+                LeonidaInstallChoice(phone.name, storageMode, { storageMode = it; replaceConfirmed = false },
+                    replaceConfirmed, { replaceConfirmed = it }, !ui.busy)
+            }
+            NeonButton("Install files", {
+                model.runConfirmedPlan(storageMode, replaceConfirmed)
+                replaceConfirmed = false
+            }, enabled = ui.plan != null && ui.planConfirmed && !ui.busy &&
+                (storageMode != dev.leonidaremote.loader.UploadMode.REPLACE || replaceConfirmed))
+            ui.installMessage?.let { Text(it, color = Cyan) }
             if (ui.busy) GhostButton("Cancel transfer", model::cancelTransfer)
             ui.progress?.let { Text(it, color = Cyan) }
         }
@@ -285,8 +298,9 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             Text(startupLabel(ui), color = Color.White)
             ui.progress?.let { Text(it, color = Cyan, fontSize = 12.sp) }
             if (ui.hostConfirmed) Text(if (ui.debugger?.foregroundTitle == "PPSA38500") "GTA VI detected" else "Game not confirmed", color = Muted)
-            if (ui.startupAction == StartupAction.READY) {
-                Text("Leonida was verified. Remote controls still require validation.", color = Muted, fontSize = 12.sp)
+            ui.originalRelease?.profile?.let { Text("Selected original: Leonida ${it.release}", color = Muted) }
+            if (ui.startupAction == StartupAction.READY || ui.originalRelease?.profile?.release == ui.runningMenuVersion && ui.runningMenuVersion != null) {
+                Text("Leonida ${ui.runningMenuVersion.orEmpty()} identified. Each control still requires runtime validation.", color = Muted, fontSize = 12.sp)
                 NeonButton("Open mods", { model.setTab(Tab.MODS) })
             }
             if (ui.storyPrompt) Text("Enter story mode and disable other game patches before continuing.", color = Warn, fontSize = 12.sp)
@@ -323,7 +337,8 @@ private fun DashboardPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeonida: () -> Unit, importDebug: () -> Unit, uploadElf: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      item { Column(Modifier.fillMaxWidth()) {
         PageHeading(Icons.Outlined.Code, "Payloads")
         NeonButton("Install Leonida ZIP", model::openReleaseInstaller, enabled = !ui.busy && !ui.discovering)
         if (ui.sharedPayload != null) {
@@ -369,7 +384,8 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
             CheckRow("Allow another transfer this session", ui.phoneResendAck, model::setPhoneResendAck)
         }
         ui.progress?.let { Text(it, color = Cyan, modifier = Modifier.padding(top = 6.dp)) }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      } }
+
             if (ui.recentUploads.isNotEmpty()) item {
                 Text("Recent confirmed uploads", color = Purple, fontWeight = FontWeight.Bold)
                 ui.recentUploads.forEach { Text(it, color = Muted, fontSize = 12.sp) }
@@ -385,13 +401,58 @@ private fun PayloadPage(model: AppModel, ui: dev.leonidaremote.AppUi, importLeon
                     if (selected) Text("Selected", color = Cyan, fontSize = 12.sp)
                 }
             }
-        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
+    val favorites = rememberModFavorites()
+    val profile = ui.originalRelease?.profile
+    val release = profile?.release ?: if (ui.phoneLeonida != null && (ui.runningMenuVersion == null || ui.runningMenuVersion == "v0.4b1")) "v0.4b1" else "unknown"
+    val catalogs = ui.favoriteCatalogsByRelease[release] ?: profile?.resources?.associate { it.id to it.sha256 }
+        ?: if (release == "v0.4b1") dev.leonidaremote.compatibility.FavoriteIdentities.legacyResources else emptyMap()
+    CompositionLocalProvider(LocalModFavorites provides favorites, LocalFavoriteRelease provides release,
+        LocalFavoriteCatalogs provides catalogs) {
+        androidx.compose.runtime.LaunchedEffect(ui.favoriteCatalogsByRelease) {
+            favorites.promoteVerifiedIdentities(ui.favoriteCatalogsByRelease)
+        }
+        when {
+            profile == null && ui.busy -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PageHeading(Icons.Outlined.GridView, "Mods")
+                Text("Recognizing your saved original…", color = Muted)
+            }
+            profile != null && profile.commandAdapter != "v04b1" -> UniversalGameplayPage(model, ui, favorites)
+            profile == null && (ui.phoneLeonida == null || ui.runningMenuVersion?.let { it != "v0.4b1" } == true) -> OriginalImportPage(model, ui, favorites)
+            else -> ModsPageContent(model, ui, favorites)
+        }
+    }
+}
+
+@Composable
+private fun OriginalImportPage(model: AppModel, ui: dev.leonidaremote.AppUi, favorites: ModFavoriteStore) {
+    val chooseOriginal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) model.importStudioResources(uri)
+    }
+    var showFavorites by remember { mutableStateOf(false) }
+    if (showFavorites) { FavoritesPage(favorites, {}) { showFavorites = false }; return }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PageHeading(Icons.Outlined.Person, "Mods")
+        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
+        NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
+        ConnectionCard(ui) { connect(model, ui) }
+        Text(ui.originalImportMessage, color = Muted)
+        NeonButton(if (ui.busy) "Verifying…" else "Import original ZIP or ELF", {
+            chooseOriginal.launch(arrayOf("*/*"))
+        }, enabled = !ui.busy && !ui.discovering)
+        Text("Your release is recognized automatically. Original files stay on this phone; importing sends nothing to PS5.", color = Muted)
+        if (favorites.entries.isNotEmpty()) NeonButton("Favorites · ${favorites.entries.size}", { showFavorites = true })
+    }
+}
+
+@Composable
+private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favorites: ModFavoriteStore) {
     var libraries by remember(ui.phoneLeonida?.file) { mutableStateOf<DisplayLibraries?>(null) }
     var libraryError by remember(ui.phoneLeonida?.file) { mutableStateOf<String?>(null) }
     val importResources = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -399,6 +460,9 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
     }
     val chooseResources: () -> Unit = { importResources.launch(arrayOf("*/*")) }
     var studio by remember { mutableStateOf(StudioPage.NONE) }
+    var showFavorites by remember { mutableStateOf(false) }
+    var focusedFavorite by remember { mutableStateOf<ModFavorite?>(null) }
+    val closeStudio: () -> Unit = { studio = StudioPage.NONE; focusedFavorite = null }
     var savedSettings by remember { mutableStateOf(false) }
     var liveSettings by remember { mutableStateOf(false) }
     var radio by remember { mutableStateOf(false) }
@@ -416,6 +480,21 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
               catch (e: Exception) { libraryError = e.message ?: "Resource library could not load" }
         }
     }
+    if (showFavorites && focusedFavorite == null && studio == StudioPage.NONE) {
+        FavoritesPage(favorites, { item ->
+            focusedFavorite = item
+            studio = item.group.studio ?: StudioPage.NONE
+        }) { showFavorites = false }
+        return
+    }
+    val liveFavorite = focusedFavorite?.takeIf { it.group == FavoriteGroup.LIVE }
+    if (liveFavorite != null) {
+        val setting = dev.leonidaremote.research.B1Setting.values().firstOrNull { it.name == liveFavorite.id }
+        if (setting != null || liveFavorite.id == "god") {
+            LiveSettingsPage(model, ui, initialCategory = setting?.category ?: "Player", initialSetting = setting) { focusedFavorite = null }
+        } else { GhostButton("Favorite unavailable · back", { focusedFavorite = null }) }
+        return
+    }
     if (radio) { RadioPage(ui) { radio = false }; return }
     if (betaSupport) { BetaSupportPage(ui) { betaSupport = false }; return }
     if (liveSettings) {
@@ -430,11 +509,11 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         val needsResources = studio != StudioPage.ENTITIES
         val needsDisplayLibrary = studio in listOf(StudioPage.WEAPONS, StudioPage.ANIMATION, StudioPage.GUARD_WEAPONS)
         if ((needsResources && ui.phoneLeonida == null) || (needsDisplayLibrary && libraries == null)) {
-            androidx.activity.compose.BackHandler { if (!ui.busy) studio = StudioPage.NONE }
+            androidx.activity.compose.BackHandler { if (!ui.busy) closeStudio() }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PageHeading(Icons.Outlined.GridView, "Studio resources")
-                GhostButton("Back to mods", { studio = StudioPage.NONE }, enabled = !ui.busy)
+                GhostButton("Back", closeStudio, enabled = !ui.busy)
                 if (ui.phoneLeonida == null || libraryError != null) {
                     Text("Import the original Leonida ZIP or loader ELF once. The file stays on your phone and unlocks every studio. Your running PS5 installation is untouched.", color = Color.White)
                     Text(libraryError ?: ui.studioResourceMessage, color = Muted)
@@ -443,33 +522,41 @@ private fun ModsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             }
             return
         }
+        CompositionLocalProvider(LocalFavoriteFocus provides focusedFavorite) {
         when (studio) {
-            StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui, onOpenStudio = { studio = it }) { studio = StudioPage.NONE }
-            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, chooseResources, ui = ui) { studio = StudioPage.NONE }
-            StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { studio = StudioPage.NONE }
-            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui=ui, guard=true) { studio=StudioPage.NONE }
-            StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { studio=StudioPage.NONE }
-            StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { studio=StudioPage.NONE }
-            StudioPage.ENTITIES -> DirectEntityPage(ui) { studio=StudioPage.NONE }
-            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,chooseResources,ui=ui,spawnPed=true) { studio=StudioPage.NONE }
+            StudioPage.ANIMATION -> AnimationStudioPage(libraries, { libraries = it }, ui = ui) { closeStudio() }
+            StudioPage.WEAPONS -> WeaponsStudioPage(libraries, { libraries = it }, ui = ui) { closeStudio() }
+            StudioPage.MENU -> V04bCatalogPage(localElf = ui.phoneLeonida?.file, model = model, ui = ui, onOpenStudio = { focusedFavorite = null; studio = it }) { closeStudio() }
+            StudioPage.CHARACTER -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui = ui) { closeStudio() }
+            StudioPage.VEHICLES -> ModelStudioPage(ui.phoneLeonida?.file, true, chooseResources, ui = ui) { closeStudio() }
+            StudioPage.OUTFITS -> DirectWardrobePage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.EFFECTS -> DirectEffectPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.OBJECTS -> DirectObjectPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.GUARD_MODELS -> ModelStudioPage(ui.phoneLeonida?.file, false, chooseResources, ui=ui, guard=true) { closeStudio() }
+            StudioPage.GUARD_WEAPONS -> WeaponsStudioPage(libraries, { libraries=it }, ui=ui, guard=true) { closeStudio() }
+            StudioPage.LOCATIONS -> DirectLocationPage(ui,ui.phoneLeonida?.file) { closeStudio() }
+            StudioPage.ENTITIES -> DirectEntityPage(ui) { closeStudio() }
+            StudioPage.SPAWN_PEDS -> ModelStudioPage(ui.phoneLeonida?.file,false,chooseResources,ui=ui,spawnPed=true) { closeStudio() }
             StudioPage.NONE -> Unit
+        }
         }
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
+        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
+        NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
         ConnectionCard(ui) { connect(model, ui) }
-        Text("Leonida v0.4b1", color = Cyan, fontWeight = FontWeight.Bold)
+        Text("Leonida ${ui.originalRelease?.profile?.release ?: "v0.4b1"}", color = Cyan, fontWeight = FontWeight.Bold)
         if (ui.phoneLeonida == null) Section("Studio resources") {
-            Text(ui.studioResourceMessage, color = Muted)
+            Text(ui.originalImportMessage, color = Muted)
             NeonButton(if (ui.busy) "Verifying…" else "Import ZIP or ELF once", chooseResources, Modifier.fillMaxWidth(), enabled = !ui.busy && !ui.discovering)
-        } else Text("Shared studio resources saved on phone", color = Cyan, fontSize = 12.sp)
+        } else {
+            GhostButton("Change original release", chooseResources, enabled = !ui.busy && !ui.discovering)
+            Text(ui.originalImportMessage, color = Muted, fontSize = 12.sp)
+        }
+        NeonButton("★ Favorites · ${favorites.entries.size}", { showFavorites = true }, Modifier.fillMaxWidth())
         NeonButton("Live controls · ${dev.leonidaremote.research.B1Setting.values().size + 1} settings", { liveSettings = true }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonButton("Radio", { radio = true }, Modifier.weight(1f))
@@ -599,6 +686,7 @@ private fun UpdatePage(model: AppModel, ui: dev.leonidaremote.AppUi) {
             NeonButton(if (ui.appUpdate.checking) "Checking…" else "Check app version", model::checkAppRelease, enabled = !ui.appUpdate.checking)
             GhostButton(if (ui.appUpdate.updateAvailable) "View update on GitHub" else "View releases", { links.openUri(dev.leonidaremote.AppReleaseChecker.releasesUrl) })
         }
+        CompatibilityUpdatesSection(model, ui)
         Text("Payload updates", color = Purple, fontWeight = FontWeight.Bold)
         CheckRow("Menu is in use", ui.menuInUse, model::setMenuInUse)
         NeonButton("Check payload updates", model::refreshUpdates)
@@ -647,7 +735,7 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         var advanced by remember { mutableStateOf(false) }
         GhostButton(if (advanced) "Hide advanced settings" else "Advanced settings", { advanced = !advanced })
         if (advanced) {
-        OutlinedTextField(ui.bridgeToken, model::setToken, label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        OutlinedTextField(ui.bridgeToken, model::setToken, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), label = { Text("Bridge pairing token") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
         OutlinedTextField(managerPort, { managerPort = it }, label = { Text("Payload Manager port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         OutlinedTextField(loaderPort, { loaderPort = it }, label = { Text("ELF loader port") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors())
         NeonButton("Save ports", {
@@ -657,7 +745,7 @@ private fun SettingsPage(model: AppModel, ui: dev.leonidaremote.AppUi) {
         Text("Bridge port stays 8765. Cleartext HTTP is for a trusted isolated LAN. Do not port-forward these services. Payload Manager's browser header is not a password. The pairing token is stored with encrypted preferences when the device keystore allows it.", color = Muted, fontSize = 12.sp)
         }
         Text("Leonida starts automatically when your PS5 and compatible game are ready.", color = Muted, fontSize = 12.sp)
-        Text("Favorites: ${ui.favorites.size}", color = Muted, fontSize = 12.sp)
+        Text("Saved mod favorites: ${rememberModFavorites().entries.size}", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
     }
 }
