@@ -35,6 +35,7 @@ internal enum class FavoriteGroup(val title: String, val studio: StudioPage? = n
     EFFECT("Effects", StudioPage.EFFECTS),
     LOCATION("Teleport", StudioPage.LOCATIONS),
     MENU("Original menu", StudioPage.MENU),
+    IPL("IPLs and interiors"),
     VEHICLE_PART("Vehicle customization"),
     PAIRED_ANIMATION("Paired animations"),
     PATCH("Patches"),

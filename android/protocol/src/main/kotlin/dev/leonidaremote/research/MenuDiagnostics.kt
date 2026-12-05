@@ -146,6 +146,13 @@ object LeonidaBuild {
     // Independently calculated from the original supplied v0.4b1 loader.
     const val V04B1_LOADER_SHA256 = "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"
     const val V04B1_MENU_SHA256 = "5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2"
+    const val V06_LOADER_SHA256 = "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0"
+    const val V06_MENU_SHA256 = "3c08933dc6c2945386f8c0bc01f639c0fb9bea43d670e6ebad1486fc06fb1e76"
+    val v06Signatures = listOf(
+        CodeWindow(0x539b,64,"0c09ea3e8c558aeaa49591a06488cfce2468f05ccf696435467cc838c14f2f22"),
+        CodeWindow(0x54a9,48,"d025b0ae82b482654a741fc1dc0dcd116d56d5c5a3379b967ecf4442570adead"),
+        CodeWindow(0x55b3,34,"f0fe96195095bfcf56bc24f39eccabd4642a57d6e75e3dab9b7eab09a577fcab"),
+    )
     const val V05_LOADER_SHA256 = "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"
     const val V05_MENU_SHA256 = "58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7"
     // Read-only identity windows in executable PT_LOAD, independently checked against RELR.
@@ -163,6 +170,7 @@ object LeonidaBuild {
         V04B_LOADER_SHA256 -> "v0.4b"
         V04B1_LOADER_SHA256 -> "v0.4b1"
         V05_LOADER_SHA256 -> "v0.5b"
+        V06_LOADER_SHA256 -> "v0.6"
         else -> null
     }
     val godRequested = 0xa53e0 to 4
@@ -230,6 +238,7 @@ class MenuDiagnostics(
     private val newerWindows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04bSignatures else emptyList(),
     private val b1Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v04b1Signatures else emptyList(),
     private val v05Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v05Signatures else emptyList(),
+    private val v06Windows: List<CodeWindow> = if (windows == LeonidaBuild.signatures) LeonidaBuild.v06Signatures else emptyList(),
 ) {
     internal fun request(opcode: Int, body: ByteArray = ByteArray(0)) {
         if (opcode !in intArrayOf(DebugCommands.VERSION, DebugCommands.FOREGROUND, LeonidaBuild.MEM_READ)) {
@@ -306,6 +315,9 @@ class MenuDiagnostics(
         }
         if (b1Windows.isNotEmpty() && b1Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
             candidates.add("v0.4b1" to b1Windows)
+        }
+        if (v06Windows.isNotEmpty() && v06Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
+            candidates.add("v0.6" to v06Windows)
         }
         if (v05Windows.isNotEmpty() && v05Windows.map { it.offset to it.size } == windows.map { it.offset to it.size }) {
             candidates.add("v0.5b" to v05Windows)

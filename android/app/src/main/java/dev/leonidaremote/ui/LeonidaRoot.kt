@@ -156,7 +156,9 @@ fun LeonidaRoot(model: AppModel) {
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
+                    if (ui.viceOpen) ViceOnlinePage(ui.viceInvitation, model::closeVice)
+                    else if (ui.communityOpen) CommunityStudioPage(model::closeCommunity)
+                    else if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
                     else if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })
                     else when (ui.tab) {
                         Tab.SETUP -> SetupPage(model, ui, { importLeonida.launch(arrayOf("*/*")) })
@@ -437,6 +439,8 @@ private fun OriginalImportPage(model: AppModel, ui: dev.leonidaremote.AppUi, fav
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
+        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
+        NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
         ConnectionCard(ui) { connect(model, ui) }
         Text(ui.originalImportMessage, color = Muted)
         NeonButton(if (ui.busy) "Verifying…" else "Import original ZIP or ELF", {
@@ -541,6 +545,8 @@ private fun ModsPageContent(model: AppModel, ui: dev.leonidaremote.AppUi, favori
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PageHeading(Icons.Outlined.Person, "Mods")
+        NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
+        NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
         ConnectionCard(ui) { connect(model, ui) }
         Text("Leonida ${ui.originalRelease?.profile?.release ?: "v0.4b1"}", color = Cyan, fontWeight = FontWeight.Bold)
         if (ui.phoneLeonida == null) Section("Studio resources") {

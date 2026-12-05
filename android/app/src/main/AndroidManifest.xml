@@ -23,6 +23,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.LeonidaRemote"
         android:usesCleartextTraffic="true">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.community" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/community_share_paths" />
+        </provider>
         <service
             android:name=".RadioCaptureService"
             android:exported="false"
@@ -35,6 +38,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="leonidaremote" android:host="vice" android:path="/join" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -25,7 +25,7 @@ object LeonidaPlayer {
 
     fun requireProfile(profile: CompatibilityProfile) {
         profile.validate()
-        require(profile.reviewed && profile.loaderSha256 == "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338" &&
+        require(profile.reviewed && profile.loaderSha256 in setOf(CompatibilityProfile.V05_HASH, "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0") &&
             CapabilityRegistry(profile).canBrowse("player.library")) { "Leonida Player is unavailable for this original" }
     }
 

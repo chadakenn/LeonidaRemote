@@ -41,6 +41,8 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
     var focus by remember(release.profile.loaderSha256) { mutableStateOf<ModFavorite?>(null) }
     var showFavorites by remember { mutableStateOf(false) }
     var settingsCategory by remember { mutableStateOf<String?>(null) }
+    var ipls by remember { mutableStateOf(false) }
+    var savedSettings by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var menuFeatures by remember(release) { mutableStateOf<Map<Int,String>>(emptyMap()) }
@@ -59,6 +61,8 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
     }
     val selected = catalog
     if (settingsCategory != null) { V05SettingsPage(ui, requireNotNull(settingsCategory)) { settingsCategory = null }; return }
+    if (ipls) { V06StudiosPage(release, focus) { ipls = false; focus = null }; return }
+    if (savedSettings) { SavedSettingsPage(model, ui.host, ui.hostConfirmed) { savedSettings = false }; return }
     if (player) { LeonidaPlayerPage(ui) { player = false }; return }
     if (feature != null) {
         V05FeaturePage(release, requireNotNull(feature), focus) { feature = null;focus = null }
@@ -70,6 +74,7 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
     }
     if (showFavorites) {
         FavoritesPage(favorites, { favorite ->
+            if (favorite.group == FavoriteGroup.IPL) { focus = favorite; ipls = true }
             if (favorite.group == FavoriteGroup.LIVE) {
                 dev.leonidaremote.research.V05Setting.entries.singleOrNull { it.feature == favorite.id }?.let {
                     settingsCategory = it.category
@@ -98,9 +103,13 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
             PageHeading(Icons.Outlined.GridView, "Mods")
             ConnectionCard(ui) { model.setTab(Tab.SETUP) }
             Text("Leonida ${release.profile.release}", color = Cyan)
+            NeonButton("ViceOnline Hub", { model.openVice() }, Modifier.fillMaxWidth())
+            NeonButton("Community Studio", { model.openCommunity() }, Modifier.fillMaxWidth())
+            NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
+            if (release.profile.release == "v0.6") NeonButton("IPLs and interiors", { ipls = true }, Modifier.fillMaxWidth())
             NeonButton("Favorites · ${favorites.availableEntries(release.profile.release, LocalFavoriteCatalogs.current).size}", { showFavorites = true }, Modifier.fillMaxWidth())
-            NeonButton("Player settings", { settingsCategory = "Player" }, Modifier.fillMaxWidth())
-            NeonButton("Vehicle settings", { settingsCategory = "Vehicle" }, Modifier.fillMaxWidth())
+            if (release.profile.commandAdapter == "v05-basic") NeonButton("Player settings", { settingsCategory = "Player" }, Modifier.fillMaxWidth())
+            if (release.profile.commandAdapter == "v05-basic") NeonButton("Vehicle settings", { settingsCategory = "Vehicle" }, Modifier.fillMaxWidth())
             NeonButton("Leonida Player", { player = true }, Modifier.fillMaxWidth())
             Text("Your wardrobe, animation and object favorites stay with verified items across compatible releases.", color = Muted)
         }

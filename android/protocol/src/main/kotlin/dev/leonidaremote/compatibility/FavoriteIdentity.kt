@@ -46,6 +46,7 @@ object FavoriteIdentities {
         "OBJECT" -> "catalog.objects"
         "EFFECT" -> "catalog.effects"
         "LOCATION" -> "catalog.locations"
+        "IPL" -> "catalog.ipls"
         "MENU" -> "controls.menu"
         "VEHICLE_PART" -> "catalog.vehicle_parts"
         "PAIRED_ANIMATION" -> "catalog.paired_animations"

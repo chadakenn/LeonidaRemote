@@ -20,7 +20,9 @@ object UniversalReleaseImporter {
         return readArchive(buffered).release
     }
 
-    data class VerifiedArchive(val release: VerifiedRelease, val loader: ByteArray, val language: ByteArray?, val ignored: List<String>)
+    data class VerifiedArchive(val release: VerifiedRelease, val loader: ByteArray, val language: ByteArray?, val ignored: List<String>, val archiveSha256: String) {
+        val exactOriginalArchive: Boolean get() = archiveSha256 == release.profile.archiveSha256
+    }
 
     fun readArchive(input: InputStream): VerifiedArchive {
         var loader: ByteArray? = null
@@ -29,7 +31,9 @@ object UniversalReleaseImporter {
         val ignored = mutableListOf<String>()
         var count = 0
         var total = 0L
-        ZipInputStream(input.readBytesBounded(32 * 1024 * 1024).inputStream()).use { zip ->
+        val archiveBytes = input.readBytesBounded(32 * 1024 * 1024)
+        val archiveHash = sha256Hex(archiveBytes)
+        ZipInputStream(archiveBytes.inputStream()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val path = entry.name.trimEnd('/')
@@ -59,7 +63,7 @@ object UniversalReleaseImporter {
         }
         val release = VerifiedRelease.read((loader ?: error("No original loader in ZIP")).inputStream())
         language?.let { require(sha256Hex(it) == release.profile.languageSha256) { "Modified language template" } }
-        return VerifiedArchive(release, requireNotNull(loader), language, ignored)
+        return VerifiedArchive(release, requireNotNull(loader), language, ignored, archiveHash)
     }
 }
 

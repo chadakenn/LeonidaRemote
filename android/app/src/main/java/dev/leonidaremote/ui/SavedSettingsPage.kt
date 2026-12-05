@@ -58,14 +58,17 @@ internal fun SavedSettingsPage(model: AppModel, host: String, hostConfirmed: Boo
     var closedConfirmed by remember(host, ftpPort) { mutableStateOf(false) }
     var confirmSend by remember { mutableStateOf(false) }
 
+    val selectedProfile = model.ui.collectAsState().value.originalRelease?.profile
+    val configPath = selectedProfile?.let { dev.leonidaremote.compatibility.ReleasePaths.config(it) }
+    androidx.compose.runtime.LaunchedEffect(configPath) { baseline = null; closedConfirmed = false }
     fun readConsole() {
-        if (busy || !hostConfirmed || !closedConfirmed) return
+        if (busy || !hostConfirmed || !closedConfirmed || configPath == null) return
         if (!model.beginConfigTransfer()) { message = "Another console operation is in progress."; return }
         busy = true
         baseline = null
         scope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) { ConsoleConfigFtp.read(context, host, ftpPort) }
+                val bytes = withContext(Dispatchers.IO) { ConsoleConfigFtp.read(context, host, ftpPort, requireNotNull(configPath)) }
                 config = ConfigTransfer.decode(bytes)
                 baseline = bytes
                 dirty = false
@@ -78,7 +81,7 @@ internal fun SavedSettingsPage(model: AppModel, host: String, hostConfirmed: Boo
 
     fun sendConsole() {
         val original = baseline ?: return
-        if (busy || !hostConfirmed || !closedConfirmed) return
+        if (busy || !hostConfirmed || !closedConfirmed || configPath == null) return
         if (!model.beginConfigTransfer()) { message = "Another console operation is in progress."; return }
         val snapshot = config
         busy = true
@@ -87,7 +90,7 @@ internal fun SavedSettingsPage(model: AppModel, host: String, hostConfirmed: Boo
         scope.launch {
             try {
                 val backup = withContext(Dispatchers.IO) {
-                    ConsoleConfigFtp.replace(context, host, ftpPort, original, snapshot)
+                    ConsoleConfigFtp.replace(context, host, ftpPort, original, snapshot, requireNotNull(configPath))
                 }
                 dirty = false
                 message = "Config saved and verified. Backup: $backup. Nothing was applied live."
@@ -181,7 +184,7 @@ internal fun SavedSettingsPage(model: AppModel, host: String, hostConfirmed: Boo
         item {
             PageHeading(Icons.Outlined.Settings, "Saved mod settings")
             GhostButton("Back to mods", { back() }, enabled = !busy)
-            Text("Leonida v0.4b1 • loader 1.7", color = Cyan, fontWeight = FontWeight.Bold)
+            Text(selectedProfile?.let { "Leonida ${it.release} · loader ${it.loaderVersion}" } ?: "Import a verified original before console transfer", color = Cyan, fontWeight = FontWeight.Bold)
             Text("Edit the mod's documented config file. These controls are a local preset, not live game state. Default omits the key.", color = Muted, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GhostButton("Import JSON", { importFile.launch(arrayOf("application/json", "text/plain", "*/*")) }, enabled = !busy && !dirty)

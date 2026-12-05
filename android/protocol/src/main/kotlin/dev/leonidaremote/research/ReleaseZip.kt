@@ -9,8 +9,9 @@ import java.util.zip.ZipOutputStream
 
 /** Uses the same fingerprint and archive validation as gameplay resource imports. */
 class ReleaseZip private constructor(val profile: CompatibilityProfile, val loader: ByteArray,
-    val language: ByteArray?, val ignored: List<String>) {
+    val language: ByteArray?, val ignored: List<String>, val archiveSha256: String? = null) {
     val filename: String get() = ReleaseInstallation.filename(profile)
+    val exactOriginalArchive: Boolean get() = archiveSha256 == profile.archiveSha256
     fun verify() {
         require(ReleaseInstallation.profile(sha256Hex(loader)) == profile) { "Original loader changed; inspect the ZIP again" }
         require(loader.size == profile.loaderSize) { "Original loader size changed" }
@@ -36,7 +37,7 @@ class ReleaseZip private constructor(val profile: CompatibilityProfile, val load
             val archive = UniversalReleaseImporter.readArchive(input)
             ReleaseInstallation.filename(archive.release.profile)
             archive.release.profile.resources.forEach { archive.release.resource(it.id) }
-            return ReleaseZip(archive.release.profile, archive.loader, archive.language, archive.ignored).also { it.verify() }
+            return ReleaseZip(archive.release.profile, archive.loader, archive.language, archive.ignored, archive.archiveSha256).also { it.verify() }
         }
     }
 }

@@ -84,9 +84,15 @@ class LeonidaApp : Application()
 
 class MainActivity : ComponentActivity() {
     private val incomingPayload = MutableStateFlow<Uri?>(null)
+    private val incomingInvitation = MutableStateFlow<String?>(null)
 
     @Suppress("DEPRECATION")
     private fun acceptShare(intent: android.content.Intent?) {
+        if (intent?.action == android.content.Intent.ACTION_VIEW && intent.data?.scheme == "leonidaremote") {
+            incomingInvitation.value = intent.dataString?.take(1024)
+            setIntent(android.content.Intent(this, MainActivity::class.java))
+            return
+        }
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val uri = intent.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM)
         if (uri?.scheme == "content") incomingPayload.value = uri
@@ -113,6 +119,11 @@ class MainActivity : ComponentActivity() {
                         model.queueSharedPayload(uri)
                         incomingPayload.value = null
                     }
+                }
+            }
+            androidx.compose.runtime.LaunchedEffect(model) {
+                incomingInvitation.collect { link ->
+                    if (link != null) { model.openVice(link); incomingInvitation.value = null }
                 }
             }
             LeonidaRoot(model)
@@ -142,6 +153,9 @@ data class AppUi(
     val payloads: List<ManagedPayload> = emptyList(),
     val selectedIdentity: String? = null,
     val phoneLeonida: PhoneFile? = null,
+    val communityOpen: Boolean = false,
+    val viceOpen: Boolean = false,
+    val viceInvitation: String? = null,
     val originalRelease: dev.leonidaremote.compatibility.VerifiedRelease? = null,
     val originalFile: File? = null,
     val originalImportMessage: String = "Import your original Leonida ZIP or ELF. Its version is detected automatically.",
@@ -559,7 +573,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 edit { it.copy(releaseReady = true, releaseVersion = pkg.profile.release, releaseLoaderVersion = pkg.profile.loaderVersion,
                                 releaseFilename = pkg.filename, releaseHasLanguage = pkg.language != null,
                     releaseIgnored = pkg.ignored, phoneLeonida = phone, planConfirmed = false,
-                    releaseMessage = "Leonida ${pkg.profile.release} / Loader ${pkg.profile.loaderVersion} verified. ${pkg.filename} saved on phone. Nothing sent to PS5.") }
+                    releaseMessage = "Leonida ${pkg.profile.release} / Loader ${pkg.profile.loaderVersion} verified. " +
+                        (if (pkg.exactOriginalArchive) "Exact original ZIP fingerprint confirmed. " else "Repacked ZIP: original loader and optional template verified. ") +
+                        "${pkg.filename} saved on phone. Nothing sent to PS5.") }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 edit { it.copy(releaseMessage = "ZIP rejected: ${e.message ?: "Cannot read archive"}") }
@@ -602,7 +618,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 if (language) {
                     edit { it.copy(releaseMessage = "$prefix$loaderNote Installing optional language template…") }
                     val note = withContext(Dispatchers.IO) {
-                        ConsoleConfigFtp.installLanguageIfMissing(getApplication<Application>(), current.host, ftpPort, pkg.language!!)
+                        ConsoleConfigFtp.installLanguageIfMissing(getApplication<Application>(), current.host, ftpPort, pkg.language!!, pkg.profile)
                     }
                     edit { it.copy(releaseMessage = "$prefix$loaderNote $note Config untouched. Nothing launched.") }
                 } else {
@@ -644,7 +660,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun setTab(tab: Tab) {
         if (_ui.value.configTransferBusy) return
         val leavingManager = _ui.value.managerOpen
-        edit { it.copy(tab = tab, managerOpen = false, releaseInstallerOpen = false) }
+        edit { it.copy(tab = tab, managerOpen = false, releaseInstallerOpen = false, viceOpen = false, viceInvitation = null, communityOpen = false) }
         if (leavingManager) refreshManagerInventory()
     }
 
@@ -1785,6 +1801,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (Build.VERSION.SDK_INT >= 29) vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
         else vibrator.vibrate(VibrationEffect.createOneShot(20, 80))
     }
+
+    fun openCommunity() { edit { it.copy(communityOpen = true, viceOpen = false, viceInvitation = null, tab = Tab.MODS) } }
+    fun closeCommunity() { edit { it.copy(communityOpen = false) } }
+    fun openVice(invitation: String? = null) { edit { it.copy(viceOpen = true, viceInvitation = invitation, communityOpen = false, tab = Tab.MODS) } }
+    fun closeVice() { edit { it.copy(viceOpen = false, viceInvitation = null) } }
 
     fun mods(): List<ModDefinition> = Catalog.all
 }

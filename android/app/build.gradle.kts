@@ -11,8 +11,8 @@ android {
         applicationId = "dev.leonidaremote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 400
-        versionName = "0.4.0"
+        versionCode = 500
+        versionName = "0.5.0"
     }
     buildTypes {
         create("ps5Test") {
@@ -39,6 +39,7 @@ android {
 
 dependencies {
     implementation(project(":protocol"))
+    implementation("com.google.zxing:core:3.5.3")
     val bom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(bom)
     implementation("androidx.compose.ui:ui")

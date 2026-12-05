@@ -103,17 +103,29 @@ internal object ConsoleConfigFtp {
     /** Install the original language template only when absent. Game must be closed.
      * Never touches config.json or the crash marker. FTP is not a transaction lock.
      */
-    fun installLanguageIfMissing(context: Context, host: String, port: Int, bytes: ByteArray): String =
+    fun installLanguageIfMissing(context: Context, host: String, port: Int, bytes: ByteArray, profile: dev.leonidaremote.compatibility.CompatibilityProfile): String =
         withFtp(context, host, port) { ftp ->
             require(bytes.size in 1..1_048_576) { "Invalid language template size" }
-            val directory = "/data/leonida"
+            val directory = dev.leonidaremote.compatibility.ReleasePaths.languageDirectory(profile)
             if (!ftp.changeWorkingDirectory(directory)) {
-                require(ftp.makeDirectory(directory) && ftp.changeWorkingDirectory(directory)) { "Cannot access $directory" }
+                directory.split('/').filter { it.isNotEmpty() }.fold("") { parent, child ->
+                    val next = "$parent/$child"
+                    if (!ftp.changeWorkingDirectory(next)) require(ftp.makeDirectory(next) && ftp.changeWorkingDirectory(next)) { "Cannot access $next" }
+                    next
+                }
             }
             fun absent(): Boolean {
                 val listing = ftp.listFiles()
                 require(FTPReply.isPositiveCompletion(ftp.replyCode)) { "Cannot verify whether language.json already exists" }
-                return listing.none { it.name.equals("language.json", ignoreCase = true) }
+                if (listing.any { it.name.equals("language.json", ignoreCase = true) }) return false
+                // A translated legacy file is owned by the original loader's migration.
+                // Installing a blank template into lang/ could otherwise shadow that work.
+                if (directory == "/data/leonida/lang") {
+                    val legacy = ftp.listFiles("/data/leonida")
+                    require(FTPReply.isPositiveCompletion(ftp.replyCode)) { "Cannot verify the legacy translation; template was not installed" }
+                    if (legacy.any { it.name.equals("language.json", ignoreCase = true) }) return false
+                }
+                return true
             }
             fun matches(name: String): Boolean {
                 val input = ftp.retrieveFileStream(name) ?: return false
@@ -130,7 +142,7 @@ internal object ConsoleConfigFtp {
                 }
                 return ftp.completePendingCommand() && actual.contentEquals(bytes)
             }
-            if (!absent()) return@withFtp "Existing language.json preserved."
+            if (!absent()) return@withFtp "Existing language.json in the current or legacy folder preserved. The original loader owns migration."
             val temp = ".leonidaremote-language-${java.util.UUID.randomUUID()}.tmp"
             require(ftp.storeFile(temp, ByteArrayInputStream(bytes))) { "Language staging failed" }
             require(matches(temp)) { "Language staging could not be verified" }
@@ -140,9 +152,9 @@ internal object ConsoleConfigFtp {
             "Language template installed and read back at $directory/language.json."
         }
 
-    fun read(context: Context, host: String, port: Int): ByteArray =
-        session(context, host, port) { ConfigTransfer.read(it) }
+    fun read(context: Context, host: String, port: Int, path: String = ConfigTransfer.PATH): ByteArray =
+        session(context, host, port) { ConfigTransfer.read(it, path) }
 
-    fun replace(context: Context, host: String, port: Int, baseline: ByteArray, draft: SavedSettings): String =
-        session(context, host, port) { ConfigTransfer.replace(it, baseline, draft) }
+    fun replace(context: Context, host: String, port: Int, baseline: ByteArray, draft: SavedSettings, path: String = ConfigTransfer.PATH): String =
+        session(context, host, port) { ConfigTransfer.replace(it, baseline, draft, path) }
 }
