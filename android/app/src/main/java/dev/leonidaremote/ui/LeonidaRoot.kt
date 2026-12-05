@@ -156,7 +156,7 @@ fun LeonidaRoot(model: AppModel) {
                     Modifier.weight(1f).fillMaxWidth().nestedScroll(collapseScroll).imePadding()
                         .padding(bottom = if (keyboardOpen) 0.dp else barHeight + navInset + 8.dp),
                 ) {
-                    if (ui.viceOpen) ViceOnlinePage(ui.viceInvitation, model::closeVice)
+                    if (ui.viceOpen) ViceOnlinePage(ui.viceInvitation, ui.viceInvitationRevision, model::closeVice)
                     else if (ui.communityOpen) CommunityStudioPage(model::closeCommunity)
                     else if (ui.releaseInstallerOpen) ReleaseInstallerPage(model, ui)
                     else if (ui.managerOpen) ManagerPage(ui, model::closeManager, { model.setTab(Tab.SETUP) })

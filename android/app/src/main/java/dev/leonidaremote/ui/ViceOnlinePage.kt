@@ -32,12 +32,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-internal fun ViceOnlinePage(invitation: String?, onBack: () -> Unit) {
+internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember { ViceLocalStore(File(context.filesDir, "vice/local.json")) }
     var data by remember { mutableStateOf(ViceLocalData()) }
-    var note by remember { mutableStateOf("Offline and private. No account needed.") }
+    var note by rememberSaveable { mutableStateOf("Offline and private. No account needed.") }
+    var handledInvitationRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var storageReady by remember { mutableStateOf(false) }
     var supportDetails by rememberSaveable { mutableStateOf(false) }
     var guideExpanded by rememberSaveable { mutableStateOf(false) }
@@ -55,8 +56,9 @@ internal fun ViceOnlinePage(invitation: String?, onBack: () -> Unit) {
         runCatching { withContext(Dispatchers.IO) { store.read() } }.onSuccess { data = it; storageReady = true }
             .onFailure { note = "Local data could not be read. Existing records preserved." }
     }
-    LaunchedEffect(invitation) {
-        if (invitation != null) {
+    LaunchedEffect(invitation, invitationRevision) {
+        if (invitation != null && handledInvitationRevision != invitationRevision) {
+            handledInvitationRevision = invitationRevision
             page = "Join a friend"
             runCatching { ViceInvitation.parse(invitation) }.onSuccess { entry = it; note = "Invitation ready for review. Nothing connected." }
                 .onFailure { entry = ""; note = "Invitation rejected. Use a LeonidaRemote invitation with a decimal session ID." }

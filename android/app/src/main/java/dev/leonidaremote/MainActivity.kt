@@ -156,6 +156,7 @@ data class AppUi(
     val communityOpen: Boolean = false,
     val viceOpen: Boolean = false,
     val viceInvitation: String? = null,
+    val viceInvitationRevision: Long = 0,
     val originalRelease: dev.leonidaremote.compatibility.VerifiedRelease? = null,
     val originalFile: File? = null,
     val originalImportMessage: String = "Import your original Leonida ZIP or ELF. Its version is detected automatically.",
@@ -1804,7 +1805,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun openCommunity() { edit { it.copy(communityOpen = true, viceOpen = false, viceInvitation = null, tab = Tab.MODS) } }
     fun closeCommunity() { edit { it.copy(communityOpen = false) } }
-    fun openVice(invitation: String? = null) { edit { it.copy(viceOpen = true, viceInvitation = invitation, communityOpen = false, tab = Tab.MODS) } }
+    fun openVice(invitation: String? = null) { edit { it.copy(viceOpen = true, viceInvitation = invitation,
+        viceInvitationRevision = it.viceInvitationRevision + 1, communityOpen = false, tab = Tab.MODS) } }
     fun closeVice() { edit { it.copy(viceOpen = false, viceInvitation = null) } }
 
     fun mods(): List<ModDefinition> = Catalog.all

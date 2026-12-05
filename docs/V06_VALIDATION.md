@@ -34,18 +34,19 @@ Android API 37, existing clean-test AVD, 1080 × 1920 viewport. The private app 
 - The exact v0.6 ZIP imported while offline. All 1,729 IPL/interior labels in 11 groups appeared. A version-scoped favorite saved and reopened from the Favorites hub.
 - Previous favorites stayed stored; two verified shared favorites were available under v0.6, while version-specific entries stayed disabled. Adding an IPL favorite increased the available count to three.
 - The final staged APK restored the selected v0.6 original and favorite count after restart while still offline. A version-2 teleport fixture opened as metadata with the explicit warning that coordinates and original-menu acceptance are unverified.
-- The installed final APK's SHA-256 matched the staged candidate.
+- RC2 treats every explicit invitation as a review event: reopening the identical link from the Hub returned to Join review. An edited ID survived configuration rotation without replaying the old invitation. These checks also exercised the physical 1344 × 2992 viewport and landscape.
+- The installed final RC2 APK's SHA-256 matched the staged candidate. RC1 remains preserved separately.
 
 These observations are not a complete device matrix or a physical PS5 session test. Camera scanning is not implemented; QR scanning reads selected images.
 
 ## Private APK
 
-Ignored local file: `artifacts/private-testing/LeonidaRemote-v0.5.0-v06-rc1-ps5test.apk`.
+Ignored local file: `artifacts/private-testing/LeonidaRemote-v0.5.0-v06-rc2-ps5test.apk`.
 
 - Package: `dev.leonidaremote.ps5test`
 - Version: `0.5.0-ps5test`, code `500`
-- Size: `20,862,434` bytes
-- SHA-256: `20ad8714ba3dffadfb260c8490590590f8ab0e4a11a9b91cb8e8ddd64271778b`
+- Size: `20,864,120` bytes
+- SHA-256: `519be4998672453c87013bab6a2d0544a55b09c707c50b8e227db2c7191377aa`
 - Private test certificate SHA-256: `5c1320bd5c05d8ccd3598fb9ece01d8ad45d3fe893203bddced36a3a7ba0417b`, matching the previous candidate. APK v2 signature verified.
 
 This is the separate debug-signed private test package. Permanent production signing configuration and external keys remain unchanged. Production release output is unsigned locally and unpublished. The existing public signing workflow retains its physical-validation gate.
