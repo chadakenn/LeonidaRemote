@@ -8,14 +8,14 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 [Download signed APK](https://github.com/chadakenn/LeonidaRemote/releases) · [Quick start](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
-**v0.5.0 is a development candidate pending physical PS5 installation, startup and gameplay checks.** Public downloads remain separate from candidate builds.
+**v0.5.0 RC2 remains the private fallback.** The current development build is `0.6.0-dev` and is pending physical PS5 installation, startup, and gameplay checks. Public downloads remain separate from candidate builds.
 
-## What's new in v0.5.0 candidate
+## What's new in the 0.6.0-dev work
 
 - Exact original Leonida v0.6 / Loader 1.9 recognition, alongside v0.4b1 and v0.5b.
-- [ViceOnline Hub](docs/VICEONLINE.md): private invitation sharing, Android links, QR codes, local friends and saved reconnect notes. Hosting/joining remains guided through the original PS5 menu.
-- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, preview, search, categories, favorites, export and sharing for documented outfits, garage cars, model favorites and Spooner formats.
-- IPL/interior browsing for 1,729 original row labels in 11 groups, with version-scoped favorites. Live map actions remain disabled.
+- [ViceOnline Hub](docs/VICEONLINE.md) has its own Online tab: private invitation sharing, Android links, image and live-camera QR review, local friends, and saved reconnect notes. Hosting and joining remain guided through the original PS5 menu. Automatic host, join, leave, status, and chat stay disabled.
+- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, including shared XML and batches, preview, search, folders, categories, favorites, backup, export, and sharing for documented outfits, garage cars, model favorites, and Spooner formats. Verified name and author edits are saved as a new file.
+- IPL/interior browsing for all 1,729 original row labels in 11 groups. Forty extra listings of repeated records stay in every group they belong to. Live map actions remain disabled.
 - Version-aware config and language paths for v0.6. No automatic file migration.
 - Offline cached original resources and signed compatibility pack 4 (prepared, unpublished).
 - One installer for all three supported releases, with Keep both by default and explicit same-version replacement.

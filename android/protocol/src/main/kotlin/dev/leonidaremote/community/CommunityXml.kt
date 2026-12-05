@@ -190,4 +190,38 @@ object CommunityXml {
             }
         }
     }
+
+    /** Replace verified name and author attributes. Ordinary import and export keep the original bytes. */
+    fun editedMetadata(original: ByteArray, name: String, author: String): ByteArray {
+        val preview = read(original.inputStream())
+        fun text(value: String) {
+            require(value.toByteArray(Charsets.UTF_8).size <= 31) { "Name and author must fit 31 UTF-8 bytes" }
+            require(value.none { it == '"' || it == '<' || it == '>' || it == '&' || it.isISOControl() }) { "Metadata contains unsupported characters" }
+        }
+        text(name); text(author)
+        if (preview.kind == CommunityKind.TELEPORT) require(name.isNotBlank()) { "Location name is missing" }
+        val tag = when (preview.kind) {
+            CommunityKind.TELEPORT -> "Location"
+            CommunityKind.OUTFIT -> "Outfit"
+            CommunityKind.MODELS -> "Favorites"
+            CommunityKind.MAP -> "SpoonerPlacements"
+            CommunityKind.GARAGE, CommunityKind.BUILD -> "Vehicle"
+        }
+        val source = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(original)).toString()
+        val match = Regex("<$tag\\b[^>]*>").find(source) ?: error("Verified metadata tag was not found")
+        fun swap(open: String, attr: String, old: String, updated: String): String {
+            val token = "$attr=\"$old\""
+            require(open.indexOf(token) >= 0 && open.indexOf(token) == open.lastIndexOf(token)) { "Verified $attr attribute cannot be edited safely" }
+            return open.replace(token, "$attr=\"$updated\"")
+        }
+        val open = match.value
+        require(open.contains("name=\"") && open.contains("author=\"")) { "This file has no verified name and author attributes to edit" }
+        val rewritten = source.replaceRange(match.range, swap(swap(open, "name", preview.name, name), "author", preview.author, author))
+        val out = rewritten.toByteArray(Charsets.UTF_8)
+        val again = read(out.inputStream())
+        require(again.kind == preview.kind && again.entries == preview.entries && again.name == name && again.author == author) { "Edited metadata did not validate" }
+        require(again.bytes.contentEquals(out))
+        return out
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -283,6 +286,7 @@ private val NavItems = listOf(
     NavItem(Tab.DASHBOARD, "Dashboard", Icons.Outlined.GridView),
     NavItem(Tab.PAYLOADS, "Payloads", Icons.Outlined.Code),
     NavItem(Tab.MODS, "Mods", Icons.Outlined.SportsEsports),
+    NavItem(Tab.ONLINE, "Online", Icons.Outlined.Groups),
     NavItem(Tab.UPDATES, "Updates", Icons.Outlined.Download),
 )
 
@@ -290,27 +294,40 @@ private val NavItems = listOf(
 internal fun LeonidaBottomBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 2.dp)
             .fillMaxWidth()
             .fillMaxHeight()
             .shadow(12.dp, BarShape, ambientColor = Purple.copy(alpha = 0.45f), spotColor = Cyan.copy(alpha = 0.2f))
             .border(1.4.dp, NeonEdge, BarShape)
             .clip(BarShape)
             .background(Color(0xFF100E22))
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavItems.forEach { item ->
             val on = selected == item.tab
-            Column(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).clickable { onSelect(item.tab) }.background(
-                    if (on) Brush.linearGradient(listOf(Color(0xFF8A4BFF), Color(0xFF5A2AD8))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(item.icon, contentDescription = item.label, tint = if (on) Cyan else Color.White, modifier = Modifier.size(18.dp))
-                Text(item.label, color = Color.White, fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val labelSize = if (maxWidth < 56.dp) 7.sp else 8.sp
+                Column(
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).clickable { onSelect(item.tab) }.background(
+                        if (on) Brush.linearGradient(listOf(Color(0xFF8A4BFF), Color(0xFF5A2AD8))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(item.icon, contentDescription = item.label, tint = if (on) Cyan else Color.White, modifier = Modifier.size(16.dp))
+                    Text(
+                        item.label,
+                        color = Color.White,
+                        fontSize = labelSize,
+                        lineHeight = labelSize,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
             }
         }
     }

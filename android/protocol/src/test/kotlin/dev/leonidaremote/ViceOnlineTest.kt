@@ -1,6 +1,7 @@
 package dev.leonidaremote
 
 import dev.leonidaremote.vice.*
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 import java.nio.file.Files
@@ -35,6 +36,68 @@ class ViceOnlineTest {
             store.removeSession("123"); store.removeFriend("Synthetic friend"); store.clearRecent()
             assertEquals(ViceLocalData(), store.read())
         } finally { folder.deleteRecursively() }
+    }
+    @Test fun nicknamesFavoritesAndRepeatedInvitationsSurviveRestart() {
+        val folder = Files.createTempDirectory("vice-test").toFile()
+        try {
+            val file = folder.resolve("local.json")
+            file.parentFile.mkdirs()
+            file.writeText("""{"schemaVersion":1,"friends":[{"name":"Synthetic friend"}],"recentPlayers":["Synthetic friend"],"sessions":[{"id":"7","label":"Old note","lastOpened":1}]}""")
+            val store = ViceLocalStore(file)
+            val legacy = store.read()
+            assertEquals("", legacy.friends.single().nickname)
+            assertFalse(legacy.friends.single().favorite)
+            store.setFriendNickname("Synthetic friend", "Synth")
+            store.setFriendFavorite("Synthetic friend", true)
+            store.saveSession("000123", "First invite", 10)
+            store.saveSession("123", "Repeated invite", 11)
+            store.setSessionFavorite("123", true)
+            store.saveSession("123", "Repeated invite", 12)
+            val reloaded = ViceLocalStore(file).read()
+            assertEquals("Synth", reloaded.friends.single().nickname)
+            assertTrue(reloaded.organizedFriends().first().favorite)
+            assertEquals(1, reloaded.sessions.count { it.id == "123" })
+            assertEquals("Repeated invite", reloaded.sessions.single { it.id == "123" }.label)
+            assertTrue(reloaded.sessions.single { it.id == "123" }.favorite)
+            assertEquals(12L, reloaded.organizedSessions().first().lastOpened)
+            assertEquals(listOf("123", "7"), reloaded.organizedSessions().map { it.id })
+            assertFalse(file.readText().contains("password"))
+            assertTrue(ViceManualGuide.MANUAL.contains("does not host"))
+            assertFalse(ViceManualGuide.NAT.contains("connected successfully"))
+        } finally { folder.deleteRecursively() }
+    }
+    @Test fun shippedConsoleAdapterNeverReportsAConnection() = runTest {
+        val console = UnavailableViceConsole
+        assertFalse(console.enabled)
+        val requested = mutableListOf<ViceConsoleOperation>()
+        val mock = object : ViceConsoleIntegration {
+            override val enabled = false
+            override suspend fun host(sessionLabel: String): ViceOperationResult { requested += ViceConsoleOperation.HOST; return ViceOperationResult.Unavailable }
+            override suspend fun join(sessionId: String): ViceOperationResult { requested += ViceConsoleOperation.JOIN; ViceInvitation.sessionId(sessionId); return ViceOperationResult.Unavailable }
+            override suspend fun leave(): ViceOperationResult { requested += ViceConsoleOperation.LEAVE; return ViceOperationResult.Unavailable }
+            override suspend fun status(): ViceConnectionStatus { requested += ViceConsoleOperation.STATUS; return ViceConnectionStatus.Unavailable }
+            override suspend fun sendChat(text: String): ViceOperationResult { requested += ViceConsoleOperation.CHAT; return ViceOperationResult.Unavailable }
+        }
+        assertEquals(ViceOperationResult.Unavailable, console.host("Synthetic"))
+        assertEquals(ViceOperationResult.Unavailable, console.join("123"))
+        assertEquals(ViceOperationResult.Unavailable, console.leave())
+        assertEquals(ViceConnectionStatus.Unavailable, console.status())
+        assertEquals(ViceOperationResult.Unavailable, console.sendChat("hello"))
+        assertTrue(console.status() !is ViceConnectionStatus.Verified)
+        listOf(ViceConsoleOperation.HOST, ViceConsoleOperation.JOIN, ViceConsoleOperation.LEAVE, ViceConsoleOperation.STATUS, ViceConsoleOperation.CHAT).forEach { operation ->
+            when (operation) {
+                ViceConsoleOperation.HOST -> mock.host("Synthetic")
+                ViceConsoleOperation.JOIN -> mock.join("123")
+                ViceConsoleOperation.LEAVE -> mock.leave()
+                ViceConsoleOperation.STATUS -> mock.status()
+                ViceConsoleOperation.CHAT -> mock.sendChat("hello")
+            }
+        }
+        assertEquals(ViceConsoleOperation.values().toList(), requested)
+        assertTrue(mock.host("Synthetic") is ViceOperationResult.Unavailable)
+        var rejectedId = false
+        try { console.join("not-an-id") } catch (_: IllegalArgumentException) { rejectedId = true }
+        assertTrue(rejectedId)
     }
     @Test fun damagedStorageAndControlCharactersAreRefused() {
         val folder = Files.createTempDirectory("vice-test").toFile()

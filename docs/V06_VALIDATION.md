@@ -1,8 +1,42 @@
-# v0.5.0 candidate / Leonida v0.6 validation
+# v0.6.0-dev / Leonida v0.6 validation
 
-This candidate is **not physically validated and is not published**. No original loader or session server was executed during this work. Original archives remain private. Main has not been merged.
+This build is **not physically validated and is not published**. No original loader or session server was executed. Original archives remain private. Main has not been merged. The v0.5.0 RC2 private APK remains the fallback and was not replaced.
 
-## Automated checks
+## v0.6.0-dev automated checks
+
+| Check | Result |
+| --- | --- |
+| JVM protocol tests, with all three private originals available | 243 passed, 0 failed, 0 skipped |
+| Python suites, with private originals available | 135 passed, 0 failed, 2 skipped |
+| Native host tests under WSL | 6 passed |
+| Debug, PS5 Test, and release Android lint | 0 errors; 12 warnings and 4 informational findings per variant |
+| Android builds | Debug, unsigned release, and PS5 Test passed |
+
+The two skipped Python tests need the optional pinned analysis dependencies and do not change reviewed command mappings. Lint warnings are existing dependency, cleartext, and trust-manager findings plus newer-dependency notices for the camera libraries. No lint error was introduced.
+
+Emulator check on the existing LeonidaRC_Clean AVD, API 37, with the viewport overridden to 960×1920 at 480 dpi (320 dp wide) and then to landscape 1920×960:
+
+- The bottom bar shows Setup, Dashboard, Payloads, Mods, Online, and Updates. All six labels are fully visible, with gaps between them, in the purple and cyan theme. Online uses the groups icon.
+- Online opens the ViceOnline hub. The manual-connection guidance is on screen. Host, Join, Leave, Status, and Send chat are present and disabled.
+- Mods still opens Community Studio and does not list a ViceOnline Hub button.
+- `leonidaremote://vice/join?v=1&id=123456` opened the Online tab on Join review and said the invitation was ready and nothing connected. The same link sent again still opened review. A link with an extra `password` query was rejected and did not claim a connection.
+- When both `dev.leonidaremote` and `dev.leonidaremote.ps5test` are installed, Android shows an Open With chooser for the custom scheme. The handler itself was checked by delivering the intent to the debug activity.
+
+Live camera frames, Community Studio clicks, and the IPL list were not exercised on the emulator in this run. Invitation QR luminance, community XML, backup, and the 1,729-row catalog were covered by the JVM tests, including 1,689 distinct records and 40 repeated rows that stay in every group.
+
+## Private APK for this build
+
+Ignored local file: `artifacts/private-testing/LeonidaRemote-v0.6.0-dev-ps5test.apk`.
+
+- Package: `dev.leonidaremote.ps5test`
+- Version: `0.6.0-dev-ps5test`, code `600`
+- Size: `23,016,764` bytes
+- SHA-256: `29039e3656de812e2b32f37efd9ff4c7c4b9fcc744fb113245ceb6191cb79e0c`
+- Private test certificate SHA-256: `5c1320bd5c05d8ccd3598fb9ece01d8ad45d3fe893203bddced36a3a7ba0417b`, the same debug certificate as RC2. APK v2 signature verified.
+
+This is a debug-signed private test package. It is not a public release. Permanent production signing is unchanged. The RC2 fallback remains `artifacts/private-testing/LeonidaRemote-v0.5.0-v06-rc2-ps5test.apk`, package `dev.leonidaremote.ps5test`, version `0.5.0-ps5test`, code `500`, size `20,864,120`, SHA-256 `519be4998672453c87013bab6a2d0544a55b09c707c50b8e227db2c7191377aa`.
+
+## v0.5.0 RC2 automated checks
 
 | Check | Result |
 | --- | --- |
@@ -55,7 +89,7 @@ This is the separate debug-signed private test package. Permanent production sig
 
 - Physical installation/storage, preservation and confirmed same-version replacement for all three originals, selected-version startup, duplicate-launch prevention and interruptions.
 - Physical v0.6 config/language migration and FTP preservation/readback. A translation in either legacy or modern location blocks template installation; the original loader owns migration.
-- Actual private two-console ViceOnline host/join/password, session limits and connection behavior. Automatic host/join/leave/chat, keyboard forwarding and live session status have no validated production interface and remain unavailable.
+- Actual private two-console ViceOnline host/join/password, session limits and connection behavior. Automatic host/join/leave/chat, keyboard forwarding and live session status have no validated production interface and remain unavailable. Live camera review is implemented and was not frame-tested on a device.
 - Existing experimental v0.5b effects, Player/FTP/audio and actual production update-in-place validation remain pending.
 - Teleport files support known name/author metadata only. Coordinate/game semantics, 3D previews, full structured XML editing and automatic console XML transfer remain unavailable.
 - LHM1 runtime fields/links, separate wrap/livery lists, expanded bodyguard/walking controls, performance telemetry and browser/TV control await further verification. No unsupported live command is enabled.

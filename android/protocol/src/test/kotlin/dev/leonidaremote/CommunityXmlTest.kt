@@ -55,4 +55,70 @@ class CommunityXmlTest {
             assertTrue(runCatching { reopened.preview(r.hash) }.isFailure)
         } finally { folder.deleteRecursively() }
     }
+    @Test fun metadataEditKeepsASeparateOriginalAndBatchRejectsBadFiles() {
+        val folder = Files.createTempDirectory("community-test").toFile()
+        try {
+            val store = CommunityStore(folder)
+            val xml = "<Outfit version=\"1\" name=\"Old\" author=\"A\" model=\"0x1\"><Item hash=\"2\"/></Outfit>"
+            val saved = store.import(xml.byteInputStream())
+            val edited = store.saveMetadata(saved.hash, "New", "B")
+            assertNotEquals(saved.hash, edited.hash)
+            assertArrayEquals(xml.toByteArray(), store.preview(saved.hash).bytes)
+            assertEquals("New", store.preview(edited.hash).name)
+            assertTrue(store.preview(edited.hash).bytes.decodeToString().contains("<Item hash=\"2\"/>"))
+            assertTrue(runCatching { CommunityXml.editedMetadata("<Favorites name=\"N\"><Model hash=\"1\"/></Favorites>".toByteArray(), "N", "A") }.isFailure)
+            val oversized = ("<Favorites>" + " ".repeat(CommunityXml.MAX_BYTES) + "</Favorites>").byteInputStream()
+            val batch = store.importBatch(listOf(
+                "again.xml" to xml.byteInputStream(),
+                "broken.xml" to "<Outfit/>".byteInputStream(),
+                "huge.xml" to oversized,
+            ))
+            assertTrue(batch.single { it.source == "again.xml" }.duplicate)
+            assertEquals(2, batch.count { it.error != null })
+            assertEquals(2, store.records().size)
+            assertArrayEquals(xml.toByteArray(), store.preview(saved.hash).bytes)
+        } finally { folder.deleteRecursively() }
+    }
+    @Test fun foldersBackupAndLegacyIndexRoundTrip() {
+        val folder = Files.createTempDirectory("community-test").toFile()
+        val restored = Files.createTempDirectory("community-restore").toFile()
+        try {
+            val xml = "<Favorites name=\"Synthetic\" author=\"A\"><Model hash=\"1\"/></Favorites>"
+            val store = CommunityStore(folder)
+            val record = store.import(xml.byteInputStream())
+            store.organize(record.hash, "Testing", true, "Garage")
+            assertEquals("Garage", store.records().single().folder)
+            val backup = java.io.ByteArrayOutputStream()
+            store.backup(backup)
+            val target = CommunityStore(restored)
+            val report = target.restore(backup.toByteArray().inputStream())
+            assertEquals(1, report.added)
+            assertEquals("Garage", target.records().single().folder)
+            assertTrue(target.records().single().favorite)
+            assertArrayEquals(xml.toByteArray(), target.preview(record.hash).bytes)
+            val again = target.restore(backup.toByteArray().inputStream())
+            assertEquals(0, again.added)
+            assertEquals(1, again.duplicates)
+            assertEquals(1, target.records().size)
+            val hostile = java.util.zip.ZipOutputStream(java.io.ByteArrayOutputStream()).let { zipOut ->
+                val bytes = java.io.ByteArrayOutputStream()
+                java.util.zip.ZipOutputStream(bytes).use { zip ->
+                    zip.putNextEntry(java.util.zip.ZipEntry("../index.json")); zip.write("{}".toByteArray()); zip.closeEntry()
+                }
+                bytes.toByteArray()
+            }
+            assertTrue(runCatching { target.restore(hostile.inputStream()) }.isFailure)
+            assertEquals(1, target.records().size)
+            val oldFolder = Files.createTempDirectory("community-old").toFile()
+            try {
+                oldFolder.resolve("${record.hash}.xml").writeBytes(xml.toByteArray())
+                oldFolder.resolve("index.json").writeText("""{"schemaVersion":1,"records":[{"hash":"${record.hash}","kind":"MODELS","name":"Synthetic","author":"A","entries":1,"category":"Old","favorite":true}]}""")
+                val old = CommunityStore(oldFolder).records().single()
+                assertEquals("", old.folder)
+                assertEquals(0L, old.addedAt)
+                assertTrue(old.favorite)
+                assertEquals("Old", old.category)
+            } finally { oldFolder.deleteRecursively() }
+        } finally { folder.deleteRecursively(); restored.deleteRecursively() }
+    }
 }
