@@ -30,15 +30,41 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 ## Screenshots
 
-Actual Android app screens from v0.3.0. The current development build adds the Online tab, Community Studio, the IPL browser, and compatibility tools on Updates, so the layout and available controls differ. Tap any screenshot for a full-size view.
+Captured from the private 0.6.0-dev APK on the Android emulator. Screens show offline/manual states and synthetic invitation and Community Studio records. No screenshot claims a connected console or multiplayer session. Select an image to open the full-size capture. [Regenerate the gallery with ADB](docs/SCREENSHOTS.md).
 
-| Mods | Live controls | Vehicles | Characters |
-| :---: | :---: | :---: | :---: |
-| <a href="screenshots/mods.jpg"><img src="screenshots/mods.jpg" width="200" alt="Mods home screen"></a> | <a href="screenshots/live-controls.jpg"><img src="screenshots/live-controls.jpg" width="200" alt="Live control categories"></a> | <a href="screenshots/vehicles.jpg"><img src="screenshots/vehicles.jpg" width="200" alt="Searchable vehicle catalog"></a> | <a href="screenshots/characters.jpg"><img src="screenshots/characters.jpg" width="200" alt="Character and animal spawner"></a> |
+### Getting Started
 
-| Garments | Ready outfits | Setup | Studio resources |
+| Dashboard | Setup | Universal installer | Payload Manager |
 | :---: | :---: | :---: | :---: |
-| <a href="screenshots/garments.jpg"><img src="screenshots/garments.jpg" width="200" alt="Wardrobe garment catalog"></a> | <a href="screenshots/outfits.jpg"><img src="screenshots/outfits.jpg" width="200" alt="Ready outfit catalog"></a> | <a href="screenshots/setup.jpg"><img src="screenshots/setup.jpg" width="200" alt="PS5 connection setup"></a> | <a href="screenshots/studio-resources.jpg"><img src="screenshots/studio-resources.jpg" width="200" alt="Studio resource import"></a> |
+| <a href="screenshots/dashboard.jpg"><img src="screenshots/dashboard.jpg" width="190" alt="LeonidaRemote Dashboard"></a> | <a href="screenshots/setup.jpg"><img src="screenshots/setup.jpg" width="190" alt="Setup and original import"></a> | <a href="screenshots/universal-installer.jpg"><img src="screenshots/universal-installer.jpg" width="190" alt="Universal Leonida ZIP installer"></a> | <a href="screenshots/payload-manager.jpg"><img src="screenshots/payload-manager.jpg" width="190" alt="Payload Manager"></a> |
+
+### Gameplay and Customization
+
+| Mods hub | Universal Favorites | Vehicle customization | Character browser |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/mods-hub.jpg"><img src="screenshots/mods-hub.jpg" width="190" alt="Mods hub"></a> | <a href="screenshots/universal-favorites.jpg"><img src="screenshots/universal-favorites.jpg" width="190" alt="Universal favorites"></a> | <a href="screenshots/vehicle-customization.jpg"><img src="screenshots/vehicle-customization.jpg" width="190" alt="Vehicle customization browser"></a> | <a href="screenshots/character-browser.jpg"><img src="screenshots/character-browser.jpg" width="190" alt="Character browser"></a> |
+
+| Wardrobe garments | Ready outfits | Animations | IPLs and interiors |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/wardrobe-garments.jpg"><img src="screenshots/wardrobe-garments.jpg" width="190" alt="Wardrobe garments"></a> | <a href="screenshots/wardrobe-outfits.jpg"><img src="screenshots/wardrobe-outfits.jpg" width="190" alt="Saved outfit catalog"></a> | <a href="screenshots/animation-studio.jpg"><img src="screenshots/animation-studio.jpg" width="190" alt="Animation browser"></a> | <a href="screenshots/ipl-interiors.jpg"><img src="screenshots/ipl-interiors.jpg" width="190" alt="IPL and interior browser"></a> |
+
+### ViceOnline
+
+| Hub | Host guide | Join guide | Synthetic invitation QR |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/viceonline-hub.jpg"><img src="screenshots/viceonline-hub.jpg" width="190" alt="ViceOnline Hub with manual connection status"></a> | <a href="screenshots/viceonline-host.jpg"><img src="screenshots/viceonline-host.jpg" width="190" alt="Host session guide"></a> | <a href="screenshots/viceonline-join.jpg"><img src="screenshots/viceonline-join.jpg" width="190" alt="Join a friend with session ID entry"></a> | <a href="screenshots/viceonline-qr-invitation.jpg"><img src="screenshots/viceonline-qr-invitation.jpg" width="190" alt="Generated invitation QR for a synthetic session ID"></a> |
+
+### Community Studio
+
+| XML library | Validated XML preview |
+| :---: | :---: |
+| <a href="screenshots/community-studio.jpg"><img src="screenshots/community-studio.jpg" width="190" alt="Offline Community Studio library"></a> | <a href="screenshots/community-xml-preview.jpg"><img src="screenshots/community-xml-preview.jpg" width="190" alt="Community XML metadata and validation preview"></a> |
+
+### Universal Compatibility
+
+| Signed compatibility updates |
+| :---: |
+| <a href="screenshots/compatibility-updates.jpg"><img src="screenshots/compatibility-updates.jpg" width="190" alt="Compatibility pack updates and rollback"></a> |
 
 
 ## Compatibility

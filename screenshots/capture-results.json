@@ -1,0 +1,97 @@
+﻿[
+    {
+        "screenshot":  "dashboard.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "setup.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "universal-installer.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "payload-manager.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "mods-hub.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "universal-favorites.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "vehicle-customization.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "character-browser.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "wardrobe-garments.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "wardrobe-outfits.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "animation-studio.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "ipl-interiors.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "viceonline-hub.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "viceonline-host.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "viceonline-join.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "viceonline-qr-invitation.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "community-studio.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "community-xml-preview.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    },
+    {
+        "screenshot":  "compatibility-updates.jpg",
+        "result":  "captured",
+        "resolution":  "1344x2992"
+    }
+]

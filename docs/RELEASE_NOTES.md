@@ -2,7 +2,7 @@
 
 Private development build on top of the v0.5.0 RC2 candidate. Not a public release. The RC2 APK remains the fallback.
 
-The notes below include the v0.5.0 candidate work plus the Online tab, live invitation-camera review, Community Studio folders and backup, and the full IPL browser. Automatic ViceOnline console operations stay disabled.
+The notes below include the v0.5.0 candidate work plus the Online tab, camera lifecycle review, Community Studio folders and backup, and the full IPL browser. The camera path was exercised in the emulator, but live QR decoding from a camera frame remains unverified. Automatic ViceOnline console operations stay disabled.
 
 # LeonidaRemote v0.5.0 development candidate
 
@@ -49,7 +49,7 @@ v0.5b support is partial. The seven settings have static and automated validatio
 
 Compatibility packs can update reviewed metadata for already supported formats; new executable behavior may require an APK update. Original releases and game files are not included.
 
-[Quick start](QUICK_START.md) · [Compatibility](COMPATIBILITY.md) · [Troubleshooting](TROUBLESHOOTING.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
+[Quick start](QUICK_START.md) Â· [Compatibility](COMPATIBILITY.md) Â· [Troubleshooting](TROUBLESHOOTING.md) Â· [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
 ---
 
