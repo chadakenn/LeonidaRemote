@@ -1,6 +1,39 @@
 # Physical PS5 testing checklist
 
-This checklist is for the next v0.4.0 validation session. Automated tests and an emulator cannot verify gameplay, audio output, a PS5 FTP server, or the live debugger's memory mappings. No physical results are claimed here.
+The short v0.6.0 session below is the release pass. The later sections keep the longer v0.4.0 and v0.5b regression lists. Automated tests and an emulator cannot verify gameplay, audio output, a PS5 FTP server, or the live debugger's memory mappings. No physical results are claimed here.
+
+## v0.6.0 session
+
+Complete this pass on one supported console before the longer lists. Record the commit, the installed package, and the original release under test. Keep logs, console addresses, pairing details, private keys, and game content out of public reports.
+
+### Prepare
+
+- [ ] Use offline story mode on the supported profile PPSA38500 / 01.002.001. Start with the original mod and no unrelated patches. Use a disposable story-mode session.
+- [ ] Install the private ps5test package beside the permanent app. It is `dev.leonidaremote.ps5test` and keeps its own imports, connection settings, and favorites.
+- [ ] Import the exact original you will run. After a phone restart, Mods must still name that same release. A phone copy of another release must leave the saved archive in place.
+
+### Install and startup
+
+- [ ] With an older original already stored, import v0.6 and install with Keep both. Both filenames remain, and startup selects v0.6.
+- [ ] Replacement stays unavailable until its confirmation is checked, and it targets only the selected version.
+- [ ] Restart the phone. The selected original starts once. The other stored original is left in place. An already identified menu is left running.
+- [ ] A modified loader or malformed ZIP fails inspection before any transfer.
+
+### Online, Community Studio, and IPL
+
+- [ ] Open all six tabs: Setup, Dashboard, Payloads, Mods, Online, Updates.
+- [ ] On Online, Host, Join, Leave, Status, and Send chat stay disabled. A valid invitation link and one image QR open for review and stay unconnected. A non-canonical ID, an extra password field, and a non-invitation image are rejected.
+- [ ] Import one documented community XML file, star it, write a backup, and restore that backup. Local files absent from the backup remain.
+- [ ] Open IPLs and interiors. All 1,729 labels in 11 groups are listed. A repeated record stays in every group it belongs to. No row offers a load command.
+
+### Compatibility pack and stop
+
+- [ ] In Updates, the active verified pack is still described as available offline after a phone restart without a network. Rollback restores the previous verified pack, and the highest installed version stays recorded.
+- [ ] Stop on any crash, a substituted loader, a disabled command that runs, or an invitation that claims a connection.
+
+## Earlier regression lists
+
+These lists remain for a fuller session after the v0.6.0 pass.
 
 ## Prepare
 

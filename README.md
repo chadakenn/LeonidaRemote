@@ -14,7 +14,7 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 - Exact original Leonida v0.6 / Loader 1.9 recognition, alongside v0.4b1 and v0.5b.
 - [ViceOnline Hub](docs/VICEONLINE.md) has its own Online tab: private invitation sharing, Android links, image and live-camera QR review, local friends, and saved reconnect notes. Hosting and joining remain guided through the original PS5 menu. Automatic host, join, leave, status, and chat stay disabled.
-- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, including shared XML and batches, preview, search, folders, categories, favorites, backup, export, and sharing for documented outfits, garage cars, model favorites, and Spooner formats. Verified name and author edits are saved as a new file.
+- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, including shared XML and batches, preview, search, folders, categories, favorites, backup, export, and sharing for documented outfits, garage cars, model favorites, Spooner formats, and version-2 teleport name and author metadata. Coordinate records stay opaque. Verified name and author edits are saved as a new file. A full library stays within the 512 KiB index, and a change that would exceed it is refused.
 - IPL/interior browsing for all 1,729 original row labels in 11 groups. Forty extra listings of repeated records stay in every group they belong to. Live map actions remain disabled.
 - Version-aware config and language paths for v0.6. No automatic file migration.
 - Offline cached original resources and signed compatibility pack 4 (prepared, unpublished).
@@ -30,7 +30,7 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 ## Screenshots
 
-Actual Android app screens from v0.3.0; layout and available features differ in v0.4.0. Tap any screenshot for a full-size view.
+Actual Android app screens from v0.3.0. The current development build adds the Online tab, Community Studio, the IPL browser, and compatibility tools on Updates, so the layout and available controls differ. Tap any screenshot for a full-size view.
 
 | Mods | Live controls | Vehicles | Characters |
 | :---: | :---: | :---: | :---: |
@@ -57,7 +57,7 @@ Android 8.0 or newer. Supported game profile: PPSA38500 / 01.002.001. Requires a
 1. Install the signed APK from [Releases](https://github.com/chadakenn/LeonidaRemote/releases).
 2. Connect your Android phone and PS5 to the same trusted local network. Find your console in Setup.
 3. Import your exact original supported ZIP or ELF for resource browsing. Follow the [ZIP installer guide](docs/RELEASE_ZIP.md) if you need to store a loader on the console.
-4. With the original mod active in offline story mode, open Mods to browse resources, save favorites or use the controls available for that release.
+4. With the original mod active in offline story mode, open Mods to browse resources, save favorites, or use the controls available for that release. Open Online to review a ViceOnline invitation. Open Community Studio from Mods to import a documented XML file.
 5. Open Updates to manage compatibility packs separately from APK updates.
 
 Existing permanently signed installations can normally be updated without uninstalling. Earlier debug-signed installations may require a one-time uninstall, which clears app-local data.
@@ -76,6 +76,8 @@ Existing permanently signed installations can normally be updated without uninst
 | Effects and teleport | Effects, destinations and secrets |
 | Favorites | Search and reopen saved items without browsing the entire catalog |
 | Music | Original AirPlay-compatible receiver and v0.5b Player library management |
+| Online | Invitation review, local friends, and saved reconnect notes. Automatic session commands stay disabled |
+| Community Studio | Documented XML import, organization, backup, and sharing |
 
 Availability depends on the running original and the verified compatibility profile. Unsupported actions stay disabled.
 
