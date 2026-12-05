@@ -6,13 +6,13 @@ This build is **not physically validated and is not published**. No original loa
 
 | Check | Result |
 | --- | --- |
-| JVM protocol tests, with all three private originals available | 245 passed, 0 failed, 0 skipped |
+| JVM protocol tests, with all three private originals available | 248 passed, 0 failed, 0 skipped |
 | Python suites, with private originals available | 135 ran, 0 failed, 2 skipped |
 | Native host tests under WSL | 6 passed |
 | Debug, PS5 Test, and release Android lint | 0 errors; 12 warnings and 4 informational findings per variant |
 | Android builds | Debug, unsigned release, and PS5 Test passed |
 
-The two skipped Python tests need the optional pinned analysis dependencies and do not change reviewed command mappings. Lint is unchanged from the previous 0.6.0-dev run: 12 warnings and 4 informational findings, 0 errors, on debug, PS5 Test, and release. Five GradleDependency warnings predate this branch. The three warnings added since RC2 are `androidx.camera:camera-camera2`, `camera-lifecycle`, and `camera-view` 1.4.1, for which lint offers 1.7.0. Those libraries stay on 1.4.1. The notice says the older version remains usable, and this pass does not take the 1.7.0 bump. The other warnings are the existing JavaScript, trust-manager, and cleartext findings.
+The two skipped Python tests need the optional pinned analysis dependencies and do not change reviewed command mappings. Protocol tests cover the community index fix: Codex's 1,200-file organization case stays readable, a maximum library reopens after restart, a refused write keeps the previous index, and an older oversized index is rewritten on open. Lint is unchanged from the previous 0.6.0-dev run: 12 warnings and 4 informational findings, 0 errors, on debug, PS5 Test, and release. Five GradleDependency warnings predate this branch. The three warnings added since RC2 are `androidx.camera:camera-camera2`, `camera-lifecycle`, and `camera-view` 1.4.1, for which lint offers 1.7.0. Those libraries stay on 1.4.1. The notice says the older version remains usable, and this pass does not take the 1.7.0 bump. The other warnings are the existing JavaScript, trust-manager, and cleartext findings.
 
 Emulator check on LeonidaRC_Clean, API 37, at the AVD's 1344×2992 viewport and 480 dpi, using the debug package `dev.leonidaremote`:
 
@@ -22,7 +22,7 @@ Emulator check on LeonidaRC_Clean, API 37, at the AVD's 1344×2992 viewport and 
 - The Online tab still opens the ViceOnline hub. Host, Join, Leave, Status, and Send chat stayed disabled. The six-tab bar remained Setup, Dashboard, Payloads, Mods, Online, and Updates.
 - Live camera asked for permission. Don't allow showed "Camera permission is off" and Close camera, with no preview. After the permission was granted, the scanner showed the review prompt and did not connect. Back returned to the hub. Rotation recreated the activity, closed the scanner, and left the hub on screen without a system ANR. No invitation QR was placed in front of the camera, so a live frame was not decoded.
 
-The earlier 960×1920 and landscape bar check, and the invitation-link check, were not repeated in this run. Favorites surviving an update, compatibility-pack install, and a physical PS5 session were not run.
+The earlier 960×1920 and landscape bar check, and the invitation-link check, were not repeated in this run. The emulator exercise was not repeated for the community index fix. Favorites surviving an update, compatibility-pack install, and a physical PS5 session were not run.
 
 ## Private APK for this build
 
@@ -30,8 +30,8 @@ Ignored local file: `artifacts/private-testing/LeonidaRemote-v0.6.0-dev-ps5test.
 
 - Package: `dev.leonidaremote.ps5test`
 - Version: `0.6.0-dev-ps5test`, code `600`
-- Size: `23,017,912` bytes
-- SHA-256: `a87813f8c848816c671ba9f9112540f2e6e2c672161b7ec8c2ae6999037d90b0`
+- Size: `23,017,783` bytes
+- SHA-256: `88a1f95ff42be9c83076619edbe6413d03c3a03071a704e688174f2df0337287`
 - Private test certificate SHA-256: `5c1320bd5c05d8ccd3598fb9ece01d8ad45d3fe893203bddced36a3a7ba0417b`, the same debug certificate as RC2. APK v2 signature verified.
 
 This is a debug-signed private test package. It is not a public release. Permanent production signing is unchanged. The RC2 fallback remains `artifacts/private-testing/LeonidaRemote-v0.5.0-v06-rc2-ps5test.apk`, package `dev.leonidaremote.ps5test`, version `0.5.0-ps5test`, code `500`, size `20,864,120`, SHA-256 `519be4998672453c87013bab6a2d0544a55b09c707c50b8e227db2c7191377aa`.

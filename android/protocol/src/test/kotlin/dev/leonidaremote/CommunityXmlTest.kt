@@ -2,11 +2,14 @@ package dev.leonidaremote
 
 import dev.leonidaremote.community.*
 import dev.leonidaremote.loader.sha256Hex
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 import java.nio.file.Files
 
 class CommunityXmlTest {
+    private val storedJson = Json { encodeDefaults = true }
     private fun read(xml: String) = CommunityXml.read(xml.byteInputStream())
     private fun rejected(xml: String) = assertTrue("Expected XML rejection", runCatching { read(xml) }.isFailure)
     @Test fun documentedSimpleFormatsKeepExactOriginalBytes() {
@@ -239,6 +242,114 @@ class CommunityXmlTest {
         } finally {
             source.deleteRecursively(); library.deleteRecursively(); accepted.deleteRecursively(); productionDir.deleteRecursively()
         }
+    }
+
+    @Test fun legalOrganizationMustNotPublishAnUnreadableIndex() {
+        val root = Files.createTempDirectory("release-review-index-").toFile()
+        val copy = Files.createTempDirectory("release-review-restore-").toFile()
+        try {
+            val name = "n".repeat(31); val author = "a".repeat(31)
+            val position = "<PositionRotation><X>0</X><Y>0</Y><Z>0</Z><Pitch>0</Pitch><Roll>0</Roll><Yaw>0</Yaw></PositionRotation>"
+            val placement = "<Placement><ModelHash>1</ModelHash><Type>3</Type>$position</Placement>"
+            val templates = listOf(
+                "<Outfit name=\"$name\" author=\"$author\" model=\"1\"/>",
+                "<Vehicle name=\"$name\" author=\"$author\" model=\"1\"/>",
+                "<Favorites name=\"$name\" author=\"$author\"><Model hash=\"1\"/></Favorites>",
+                "<SpoonerPlacements name=\"$name\" author=\"$author\">$placement</SpoonerPlacements>",
+                "<Vehicle name=\"$name\" author=\"$author\"><ModelHash>1</ModelHash><Type>2</Type></Vehicle>",
+                "<Teleports version=\"2\"><Location name=\"$name\" author=\"$author\"/></Teleports>",
+            )
+            val previews = templates.map { CommunityXml.read(it.byteInputStream()) }
+            val wide = "\u754c".repeat(40)
+            val records = (0 until 1200).map { i ->
+                val preview = previews[i % 6]
+                val bytes = (templates[i % 6] + "<!--$i-->").toByteArray()
+                val hash = sha256Hex(bytes)
+                root.resolve("$hash.xml").writeBytes(bytes)
+                CommunityRecord(hash, preview.kind.name, preview.name, preview.author, preview.entries, category = wide, favorite = true, addedAt = 1)
+            }
+            val index = root.resolve("index.json")
+            index.writeText("{\"schemaVersion\":1,\"records\":" + storedJson.encodeToString(records) + "}")
+            assertTrue(index.length() <= 512 * 1024)
+            val store = CommunityStore(root)
+            assertEquals(1200, store.records().size)
+            records.forEachIndexed { i, record ->
+                store.organize(record.hash, record.category, record.favorite, wide)
+                if (index.length() > 512 * 1024) {
+                    val reopen = runCatching { CommunityStore(root).records() }.exceptionOrNull()
+                    throw AssertionError("Legal organization $i published ${index.length()} bytes; reopening library: ${reopen?.message}")
+                }
+                assertEquals(1200, CommunityStore(root).records().size)
+            }
+            val saved = CommunityStore(root).records()
+            assertEquals(1200, saved.size)
+            assertTrue(saved.all { it.folder == wide && it.category == wide && it.favorite })
+            assertTrue(index.length() <= CommunityStore.MAX_INDEX_BYTES)
+            val backup = java.io.ByteArrayOutputStream().also { CommunityStore(root).backup(it) }.toByteArray()
+            val report = CommunityStore(copy).restore(backup.inputStream())
+            assertEquals(1200, report.added)
+            assertEquals(saved, CommunityStore(copy).records())
+            assertEquals(1200, CommunityStore(copy).records().size)
+        } finally { root.deleteRecursively(); copy.deleteRecursively() }
+    }
+
+    @Test fun maximumLibraryRemainsReadableAfterRestart() {
+        assertEquals(listOf(CommunityKind.OUTFIT, CommunityKind.GARAGE, CommunityKind.MODELS, CommunityKind.MAP,
+            CommunityKind.BUILD, CommunityKind.TELEPORT), CommunityKind.entries)
+        val wide = "\u754c".repeat(40)
+        val worst = (0 until 1200).map { index ->
+            CommunityRecord("%064x".format(index), CommunityKind.TELEPORT.name, "\"".repeat(31), "\\".repeat(31), 255,
+                wide, favorite = false, folder = wide, addedAt = Long.MAX_VALUE)
+        }
+        val legacy = ("{\"schemaVersion\":1,\"records\":" + storedJson.encodeToString(worst) + "}").toByteArray()
+        assertTrue(legacy.size > CommunityStore.MAX_INDEX_BYTES)
+        assertTrue(legacy.size <= CommunityStore.LEGACY_INDEX_BYTES)
+        val encoded = encodeCommunityIndex(worst, CommunityStore.MAX_INDEX_BYTES)
+        assertTrue(encoded.size <= CommunityStore.MAX_INDEX_BYTES)
+        assertEquals(worst, decodeCommunityIndex(encoded))
+        val root = Files.createTempDirectory("community-max-index").toFile()
+        try {
+            val index = root.resolve("index.json")
+            index.writeBytes(legacy)
+            assertEquals(worst, CommunityStore(root).records())
+            assertTrue(index.length() <= CommunityStore.MAX_INDEX_BYTES)
+            val rewritten = index.readBytes()
+            assertEquals(worst, CommunityStore(root).records())
+            assertArrayEquals(rewritten, index.readBytes())
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun failedIndexWritePreservesThePreviousLibrary() {
+        val root = Files.createTempDirectory("community-index-refuse").toFile()
+        try {
+            val xml = "<Favorites name=\"Synthetic\" author=\"A\"><Model hash=\"1\"/></Favorites>"
+            val store = CommunityStore(root)
+            val record = store.import(xml.byteInputStream())
+            store.organize(record.hash, "Testing", true, "Garage")
+            val before = root.resolve("index.json").readBytes()
+            val names = root.list()!!.sorted()
+            val tight = CommunityStore(root, 32)
+            val wide = "\u754c".repeat(40)
+            val refused = runCatching { tight.organize(record.hash, wide, true, wide) }.exceptionOrNull()
+            assertTrue(refused?.message?.contains("exceeds its limit") == true)
+            assertTrue(runCatching { tight.import("<Favorites name=\"Other\" author=\"B\"><Model hash=\"2\"/></Favorites>".byteInputStream()) }.isFailure)
+            assertTrue(runCatching { tight.saveMetadata(record.hash, "New", "B") }.isFailure)
+            val outfit = "<Outfit name=\"Synthetic\" author=\"A\" model=\"1\"/>".toByteArray()
+            val outfitHash = sha256Hex(outfit)
+            val report = tight.restore(zipOf(listOf(
+                "index.json" to indexJson(listOf(indexRecord(outfitHash, 5, name = "Synthetic"))),
+                "$outfitHash.xml" to outfit,
+            )).inputStream())
+            assertEquals(0, report.added)
+            assertEquals(1, report.rejected)
+            assertArrayEquals(before, root.resolve("index.json").readBytes())
+            assertEquals(names, root.list()!!.sorted())
+            val reopened = CommunityStore(root).records().single()
+            assertEquals(record.hash, reopened.hash)
+            assertEquals("Garage", reopened.folder)
+            assertEquals("Testing", reopened.category)
+            assertTrue(reopened.favorite)
+        } finally { root.deleteRecursively() }
     }
 
     private fun zipOf(entries: List<Pair<String, ByteArray>>): ByteArray {
