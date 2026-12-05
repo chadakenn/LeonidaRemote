@@ -23,3 +23,7 @@ The installer does not write `config.json` or its crash guard. Save original-men
 Read the result before trying again. After an incomplete or unconfirmed transfer, inspect Payload Manager first; the app never retries an upload automatically. Keep both avoids cross-version component duplicate checks. If replacement points at another version, use Keep both instead.
 
 Unknown or modified loaders, wrong-release templates, unsafe paths and malformed archives are refused. Physical installation and startup must still be checked on your PS5 before treating this candidate as validated for your setup.
+
+## v0.6 original
+
+Loader 1.9 uses the same fingerprint-checked installation and selected-version startup flow. Keep both preserves earlier loader filenames. The 15,808,504-byte original fits the existing bounded uploader. Optional language installation targets `/data/leonida/lang/language.json`; v0.4b1/v0.5b retain `/data/leonida/language.json`. Existing translations are preserved and readback must confirm any staged new template. No physical v0.6 installation/startup result is claimed.

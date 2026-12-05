@@ -1,3 +1,19 @@
+# LeonidaRemote v0.5.0 development candidate
+
+Adds original Leonida v0.6 / Loader 1.9 compatibility before publishing the previous release candidate. No public release or main merge has occurred.
+
+- Exact loader, original archive, language and shared resource fingerprints reviewed. v0.6 uses the existing non-destructive installer, private original cache, selected-version startup and shared favorite identities. Unknown or modified loaders stay blocked.
+- v0.6 config and language transfers select the documented config/ and lang/ directories. The loader owns migration; app backups, readback checks and existing-file preservation remain.
+- ViceOnline Hub supports host/join guides, decimal session ID entry, private Android share, custom invitation deep links, generated QR invitations and scanning from images. Local friends, manually recorded recent players and saved reconnect notes work offline without accounts. Invitations never carry console addresses or passwords.
+- Community Studio imports and validates documented outfits, garage vehicles, model favorites, Spooner maps and vehicle builds. Preview, search, categories, favorites, export and private sharing preserve original XML bytes. Version-2 teleport files have limited name/author metadata support; coordinate records remain opaque and game semantics unverified.
+- v0.6 retains 70,119 animation dictionaries, 13,412 objects, 12,352 garments and 3,568 vehicle customization records through byte-identical reviewed resources. Player MP3 management retains the original directory; playback stays in the original menu.
+- Read-only v0.6 runtime fingerprint candidate added. No v0.6 gameplay or automatic ViceOnline actions, live chat or session-status implementation is enabled. App validation is not physical console proof.
+- Compatibility pack 4 prepared with three reviewed profiles; previous packs and permanent production signing remain unchanged.
+
+See [ViceOnline](VICEONLINE.md), [Community Studio](COMMUNITY_STUDIO.md) and [v0.6 validation](V06_VALIDATION.md) for current evidence and release blockers. The separately fingerprinted LHM1 browser exposes 1,729 verified IPL/interior row labels in 11 groups, with version-scoped favorites. Runtime fields remain opaque. Separate wrap/livery lists and expanded live features await further review; unsupported commands stay disabled.
+
+---
+
 # LeonidaRemote v0.4.0 Beta
 
 A major compatibility and usability update for the Android companion app.

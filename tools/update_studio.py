@@ -36,6 +36,17 @@ FEATURE_KEYWORDS = (
     ("patches.vi", ("vi-patch",)),
     ("fun.ufo", ("ufo",)),
     ("command.phone_remote", ("phone remote",)),
+    # Discovery counts only. None of these selects an address or an adapter.
+    ("world.ipl", ("ipl menu", "all ipls")),
+    ("session.viceonline", ("viceonline",)),
+    ("vehicle.garage_xml", ("saved cars", "garage (saved")),
+    ("vehicle.livery", ("livery", "wraps and liveries")),
+    ("player.bodyguard", ("bodyguard",)),
+    ("player.walk_style", ("walk style",)),
+    ("world.mission_replay", ("mission replay",)),
+    ("world.overlay", ("overlay menu",)),
+    ("media.tv", ("tv menu", "m3u")),
+    ("media.browser", ("web broweser", "web browser")),
 )
 # A phrase here means a changelog bullet names a command channel. It never selects an adapter.
 COMMAND_REPLACEMENT_PHRASES = ("websocket", "http server", "command api", "command server", "web remote", "tcp server")
@@ -44,7 +55,8 @@ TRANSPORT_PHRASES = (
     ("transport.airplay_audio", ("airplay",)),
     ("transport.local_settings", ("config.json",)),
 )
-DOC_NAMES = {"config.md", "translating.md", "changelog.txt", "language.json"}
+DOC_NAMES = {"config.md", "translating.md", "changelog.txt", "language.json", "xml_community.md", "readme.txt"}
+EXTENSION_FAMILY = re.compile(rb"L[A-Z][A-Z][0-9]")
 
 
 def sha256(data: bytes) -> str:
@@ -101,13 +113,25 @@ def _command_interface(bullets: list[tuple[str, str]], changelog: str) -> dict:
                 replacement_sections=replacement_sections, transport_counts=transports)
 
 
+def _doc_key(path: str) -> str | None:
+    parts = path.split("/")
+    name = parts[-1].lower()
+    if name not in DOC_NAMES:
+        return None
+    parent = parts[-2].lower() if len(parts) > 1 else ""
+    if name == "readme.txt" and "webserver" in parent:
+        return "webserver/readme.txt"
+    return name
+
+
 def _doc_status(before: dict, after: dict) -> list[dict]:
     def rows(report):
         found = {}
         for member in report.get("members", []):
-            name = member["path"].rsplit("/", 1)[-1].lower()
-            if name in DOC_NAMES:
-                found[name] = member["sha256"]
+            key = _doc_key(member["path"])
+            if key is not None:
+                require(key not in found, "Duplicate documentation member")
+                found[key] = member["sha256"]
         return found
 
     old, new = rows(before), rows(after)
@@ -463,6 +487,72 @@ def _objects(data: bytes) -> dict:
     return dict(size=size, version=version, classes=classes, records=records, fully_decoded=True)
 
 
+def _ipl_catalog(data: bytes) -> dict:
+    """Bounded LHM1 layout. Labels stay in the caller's buffer and are not returned."""
+    require(len(data) >= 64 and data[:4] == b"LHM1", "Unsupported catalog header")
+    version, size, _opaque, groups, group_offset, rows, row_offset, stride, links, link_offset, zero_a, zero_b = _u32(data, 4, 12)
+    require(version == 1 and size == len(data) and data[44:64] == b"\0" * 20, "Unsupported catalog header")
+    require(zero_a == 0 and zero_b == 0, "Unsupported catalog header")
+    require(1 <= groups <= 32 and group_offset == 64 and 1 <= rows <= 10_000 and stride == 64,
+            "Unsupported catalog table")
+    require(0 <= links <= 100_000, "Unsupported catalog links")
+    require(row_offset == group_offset + groups * 32 and link_offset == row_offset + rows * stride
+            and link_offset + links * 8 == size, "Catalog ranges are inconsistent")
+    cursor = 0
+    for index in range(groups):
+        first, count, label = struct.unpack_from("<II24s", data, group_offset + index * 32)
+        require(first == cursor and count > 0 and first + count <= rows, "Invalid catalog group range")
+        _label(label)
+        cursor += count
+    require(cursor == rows, "Unconsumed catalog rows")
+    for index in range(rows):
+        row = data[row_offset + index * stride:row_offset + (index + 1) * stride]
+        end = row.find(b"\0", 32)
+        require(32 < end < stride, "Invalid catalog row label")
+        row[32:end].decode("utf-8", errors="strict")
+    return dict(size=size, version=version, groups=groups, rows=rows, links=links,
+                structural_valid=True, labels_omitted=True, fully_decoded=False)
+
+
+def _extension_record(fmt: str, identity: str, offset: int, blob: bytes, **extra) -> dict:
+    return dict(id=identity, format=fmt, offset=offset, size=len(blob), sha256=sha256(blob),
+                command_mapping="unsupported", **extra)
+
+
+def discover_extensions(loader: bytes, resources: list[dict]) -> list[dict]:
+    """Family magics outside the three reviewed formats. No command is inferred."""
+    occupied = [(row["offset"], row["offset"] + row["size"]) for row in resources]
+    found = []
+    for match in EXTENSION_FAMILY.finditer(loader):
+        offset = match.start()
+        magic = match.group()
+        if offset % 16 or offset < 64 or magic in FORMATS or offset + 64 > len(loader):
+            continue
+        version, claimed = struct.unpack_from("<2I", loader, offset + 4)
+        if version != 1 or claimed < 64 or claimed % 16 or offset + claimed > len(loader):
+            continue
+        end = offset + claimed
+        if any(not (end <= left or offset >= right) for left, right in occupied):
+            continue
+        blob = loader[offset:end]
+        if magic == b"LHM1":
+            try:
+                detail = _ipl_catalog(blob)
+            except (ValueError, UnicodeError, struct.error) as error:
+                found.append(_extension_record("LHM1", "ipl", offset, blob, status="rejected",
+                                               confidence="none", reason=str(error)))
+                continue
+            found.append(_extension_record("LHM1", "ipl", offset, blob, status="structural",
+                                           confidence="partial", validation=detail))
+        elif blob[52:64] == b"\0" * 12 and claimed <= 2 * 1024 * 1024:
+            found.append(_extension_record(magic.decode(), "unparsed", offset, blob, status="unparsed",
+                                           confidence="none"))
+    require(len(found) <= 8, "Too many unrecognized resource structures")
+    identities = [row["id"] for row in found if row["status"] != "rejected" and row["id"] != "unparsed"]
+    require(len(identities) == len(set(identities)), "Ambiguous duplicate extension")
+    return found
+
+
 def discover_resources(loader: bytes) -> tuple[list[dict], list[dict]]:
     """Find format magic, but accept only structurally validated bounded regions."""
     found, rejected = [], []
@@ -503,7 +593,7 @@ def _loader_report(data: bytes) -> dict:
     return dict(sha256=sha256(data), size=len(data), elf_class=32 if data[4] == 1 else 64,
                 elf_byte_order="little", release_versions=versions,
                 loader_versions=loader_versions, resources=resources, rejected_resource_signatures=rejected,
-                embedded_images=embedded_images(data))
+                extensions=discover_extensions(data, resources), embedded_images=embedded_images(data))
 
 
 def _language_delta(before, after) -> dict:
@@ -682,6 +772,24 @@ def candidate_profile(report: dict) -> dict:
     if report.get("command_interface", {}).get("replacement_documented"):
         capabilities.append(dict(id="command.replacement_interface", status="review_required",
                                  reason="A changelog phrase names a command channel. It is not activated and no address is inferred."))
+    used = {row["id"] for row in capabilities}
+    for index, extension in enumerate(loader.get("extensions", [])):
+        detail = extension.get("validation") or {}
+        if extension.get("status") == "rejected":
+            identity = "catalog.rejected.%d" % index
+            reason = "Extension signature failed structural validation. No parser and no command is inferred."
+        elif extension["id"] == "unparsed":
+            identity = "catalog.unparsed." + extension["format"].lower()
+            reason = "Unrecognized resource family. Bytes are fingerprinted only. No command is inferred."
+        else:
+            identity = "catalog." + extension["id"]
+            reason = ("Structural candidate only: %d groups, %d rows, %d links. "
+                      "Labels are omitted. Not a gameplay command."
+                      % (detail.get("groups", 0), detail.get("rows", 0), detail.get("links", 0)))
+        if identity in used:
+            identity = "%s.%d" % (identity, index)
+        used.add(identity)
+        capabilities.append(dict(id=identity, status="review_required", reason=reason))
     capabilities.append(dict(id="command.direct", status="review_required",
                              reason="Commands are never inferred; independent mapping review required"))
     profile = dict(schemaVersion=1, id="leonida-" + release, release=release,
@@ -746,6 +854,22 @@ def compare(before: dict, after: dict) -> dict:
                 tables.append(item)
             row["tables"] = tables
         resources.append(row)
+
+    def extension_key(row: dict) -> tuple:
+        return row["format"], row.get("sha256", ""), row.get("status", "")
+
+    old_extensions = {extension_key(row): row for row in before["loader"].get("extensions", [])}
+    new_extensions = {extension_key(row): row for row in after["loader"].get("extensions", [])}
+    extensions = []
+    for key in sorted(old_extensions.keys() | new_extensions.keys()):
+        left, right = old_extensions.get(key), new_extensions.get(key)
+        chosen = right or left
+        extensions.append(dict(format=chosen["format"], status="added" if left is None else "removed" if right is None else "unchanged",
+                               offset=chosen["offset"], size=chosen["size"], sha256=chosen.get("sha256", ""),
+                               parse_status=chosen.get("status", ""), command_mapping="unsupported",
+                               groups=(chosen.get("validation") or {}).get("groups"),
+                               rows=(chosen.get("validation") or {}).get("rows"),
+                               links=(chosen.get("validation") or {}).get("links")))
     old_images = {image["sha256"]: image for image in before["loader"].get("embedded_images", [])}
     new_images = {image["sha256"]: image for image in after["loader"].get("embedded_images", [])}
     images = []
@@ -767,7 +891,7 @@ def compare(before: dict, after: dict) -> dict:
                 documentation=_doc_status(before, after),
                 command_interface=after.get("command_interface", dict(replacement_documented=False, phone_remote_sections=[])),
                 count_correspondences=correspondences,
-                resources=resources, commands_verified=False, review_required=True,
+                resources=resources, extensions=extensions, commands_verified=False, review_required=True,
                 mapping=_pair_mapping(after, correspondences),
                 limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
                              "A unique page grammar or a matching changelog count is not a command mapping",

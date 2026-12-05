@@ -1,3 +1,5 @@
+> Historical v0.4.0 candidate evidence. Current work is recorded in [v0.6 validation](V06_VALIDATION.md).
+
 # v0.4.0 release candidate validation
 
 Validated locally on 2026-12-04. This candidate is ready for the remaining physical PS5 checks, not public publication. No physical installation, startup, gameplay or audio success is claimed.

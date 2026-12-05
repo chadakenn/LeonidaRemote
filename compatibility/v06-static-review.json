@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "release": "v0.6",
+  "evidence": "Independent offline inspection of user-supplied original; no physical console execution",
+  "archiveSha256": "b745d575967c32ce6d214258b2cbd7a92f124f19c54684495566b8fd801c4ba0",
+  "loaderSha256": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0",
+  "loaderSize": 15808504,
+  "loaderVersion": "1.9",
+  "commandAdapter": "none",
+  "resourceIdentity": "LAN1/LDT1/LSP1 byte-identical to v0.5b",
+  "resources": [
+    {
+      "id": "animations",
+      "offset": 6397168,
+      "size": 6688629,
+      "sha256": "862ea2eed6e8f2efe1890adc7eb9870e73ab220689ef4e434264f20aee51ae4a"
+    },
+    {
+      "id": "data",
+      "offset": 13085808,
+      "size": 709120,
+      "sha256": "d3a1a5a65c5eb5073298d3c3f1b0d209c5f570669e0973ff3f649a56721c1091"
+    },
+    {
+      "id": "objects",
+      "offset": 13794928,
+      "size": 647136,
+      "sha256": "7124b53233126a005fb1f18cb0267f48a8a84dcf1cfac6e47e6de6b4bdb8552d"
+    }
+  ],
+  "iplDisplay": {
+    "format": "LHM1",
+    "offset": 14442064,
+    "size": 131280,
+    "sha256": "b71213927036426ce619e41551cbfbe2ef182213879b2afbbb876a0cbac613ad",
+    "groups": 11,
+    "rows": 1729,
+    "links": 2526,
+    "decoded": "group and row labels only",
+    "opaque": "remaining row fields and link records",
+    "commandsEnabled": false
+  },
+  "fileLayout": {
+    "config": "/data/leonida/config/config.json",
+    "language": "/data/leonida/lang/language.json"
+  },
+  "viceOnline": {
+    "players": 2,
+    "id": "32-bit decimal; original log format session %08x; no endpoint or key reproduced",
+    "automaticActions": false,
+    "status": "unavailable"
+  },
+  "communityXml": "Five documented XML_COMMUNITY.md formats validated. Teleports v2 supports verified name/author metadata only; other data is opaque.",
+  "physicalValidation": false,
+  "originalsBundled": false,
+  "researchSources": [
+    {
+      "commit": "6b0a96c78021d7467dcb3cf3937022ee19188898",
+      "review": "Selected archive analyzer, inactive candidate and independently checked format findings"
+    },
+    {
+      "commit": "8d507acd8a3549a238d4713c2b3924c1ee60d0bc",
+      "review": "Selected archive analyzer, inactive candidate and independently checked format findings"
+    }
+  ]
+}

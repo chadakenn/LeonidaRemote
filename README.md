@@ -8,12 +8,17 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 [Download signed APK](https://github.com/chadakenn/LeonidaRemote/releases) · [Quick start](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
-**v0.4.0 is a release candidate pending physical PS5 installation and startup checks.** Public downloads remain separate from candidate builds.
+**v0.5.0 is a development candidate pending physical PS5 installation, startup and gameplay checks.** Public downloads remain separate from candidate builds.
 
-## What's new in v0.4.0 Beta
+## What's new in v0.5.0 candidate
 
-- Automatic recognition of supported Leonida originals, with offline cached resources.
-- One installer for both releases, with Keep both by default and explicit same-version replacement.
+- Exact original Leonida v0.6 / Loader 1.9 recognition, alongside v0.4b1 and v0.5b.
+- [ViceOnline Hub](docs/VICEONLINE.md): private invitation sharing, Android links, QR codes, local friends and saved reconnect notes. Hosting/joining remains guided through the original PS5 menu.
+- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, preview, search, categories, favorites, export and sharing for documented outfits, garage cars, model favorites and Spooner formats.
+- IPL/interior browsing for 1,729 original row labels in 11 groups, with version-scoped favorites. Live map actions remain disabled.
+- Version-aware config and language paths for v0.6. No automatic file migration.
+- Offline cached original resources and signed compatibility pack 4 (prepared, unpublished).
+- One installer for all three supported releases, with Keep both by default and explicit same-version replacement.
 - A searchable, persistent Favorites hub across supported studios.
 - Independent signed compatibility updates with offline caching and rollback, in the Updates tab.
 - Leonida v0.5b resource browsing, including 3,568 vehicle customization parts and 12,352 garments.
@@ -42,9 +47,10 @@ Actual Android app screens from v0.3.0; layout and available features differ in 
 | --- | --- | --- |
 | v0.4b1 | 1.7 | Existing live controls, mapped vehicle/model/weapon actions, wardrobe, animations, objects, effects, teleport and other studios |
 | v0.5b | 1.8 | Reviewed resource catalogs, seven experimental live settings, Player library management |
+| v0.6 | 1.9 | Verified shared catalogs, installer/storage/startup, new file paths, Player library; gameplay and automatic ViceOnline commands disabled |
 | Unknown or modified release | — | Commands disabled |
 
-Android 8.0 or newer. Supported game profile: PPSA38500 / 01.002.001. Requires an existing compatible PS5 jailbreak and local services. Offline story mode only. The app does not supply game files or the original Leonida loader.
+Android 8.0 or newer. Supported game profile: PPSA38500 / 01.002.001. Requires an existing compatible PS5 jailbreak and local services. Story-mode companion; v0.6 ViceOnline invitations support the original private two-player test feature. The app does not supply game files or the original Leonida loader.
 
 ## Getting started
 
