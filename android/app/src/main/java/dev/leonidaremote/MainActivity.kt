@@ -1356,12 +1356,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     .takeIf { it.isFile } ?: _ui.value.phoneLeonida?.file
                 old?.inputStream()?.use { store.import(it) }
             }
-            // Retain the original that owned legacy favorites before switching to a newer import.
+            // Retain only the v0.4b1 loader that owned legacy favorites. Re-importing another
+            // phone ELF would replace that release's saved archive with the extracted loader.
             val legacy = _ui.value.phoneLeonida?.file
-            if (legacy?.isFile == true && store.cachedVersion("v0.4b1") == null) {
+            if (legacy?.isFile == true) {
                 val keep = selected?.release?.profile?.release
-                legacy.inputStream().use { store.import(it) }
-                selected = keep?.let { store.selectDetectedVersion(it) } ?: store.current()
+                selected = legacy.inputStream().use { store.retainLegacyFavoriteSource(it, keep) } ?: selected
             }
             _ui.value.runningMenuVersion?.let { selected = store.selectDetectedVersion(it) }
             val retained = selected?.release?.let { retainOriginalLoader(it) }

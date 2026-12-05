@@ -52,4 +52,27 @@ class OriginalReleaseStoreTest {
             assertTrue(runCatching {store.current()}.isFailure)
         } finally {root.deleteRecursively()}
     }
+
+    @Test fun phoneLoaderDoesNotReplaceASavedArchiveUnlessItIsLegacyV04b1() {
+        val folder=System.getenv("LEONIDA_RESOURCES")?.let(::File)
+        assumeTrue(folder?.isDirectory==true)
+        val root=Files.createTempDirectory("legacy-retain").toFile()
+        try {
+            val store=OriginalReleaseStore(root)
+            val zip=File(folder,"LeonidaMenu_v0.5b.zip")
+            val selected=zip.inputStream().use { store.import(it) }
+            val before=selected.source.readBytes()
+            val loader=zip.inputStream().use { UniversalReleaseImporter.readArchive(it).loader }
+            val kept=loader.inputStream().use { store.retainLegacyFavoriteSource(it,"v0.5b") }
+            assertEquals("v0.5b",kept?.release?.profile?.release)
+            assertArrayEquals(before,selected.source.readBytes())
+            val legacy=File(folder,"LeonidaMenu_v0.4b1.zip")
+            val after=legacy.inputStream().use { store.retainLegacyFavoriteSource(it,"v0.5b") }
+            assertEquals("v0.5b",after?.release?.profile?.release)
+            assertArrayEquals(before,File(root,"${selected.release.profile.loaderSha256}.original").readBytes())
+            assertEquals("v0.4b1",store.cachedVersion("v0.4b1")?.release?.profile?.release)
+            legacy.inputStream().use { store.retainLegacyFavoriteSource(it,"v0.5b") }
+            assertArrayEquals(before,File(root,"${selected.release.profile.loaderSha256}.original").readBytes())
+        } finally {root.deleteRecursively()}
+    }
 }
