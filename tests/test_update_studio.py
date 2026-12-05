@@ -527,15 +527,78 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertEqual(["ipl"], [row["id"] for row in extension])
         self.assertEqual("structural", extension[0]["status"])
         self.assertEqual("unsupported", extension[0]["command_mapping"])
-        self.assertEqual(dict(groups=1, rows=1, links=0),
-                         {key: extension[0]["validation"][key] for key in ("groups", "rows", "links")})
+        validation = extension[0]["validation"]
+        self.assertEqual(dict(groups=1, rows=1, links=0, distinct_records=1, duplicate_records=0,
+                              within_group_duplicates=0, first_group_cross_listings=0, cross_listed_records=0,
+                              first_group_partner_groups=0, zero_words_2_to_5=1),
+                         {key: validation[key] for key in ("groups", "rows", "links", "distinct_records",
+                                                           "duplicate_records", "within_group_duplicates",
+                                                           "first_group_cross_listings", "cross_listed_records",
+                                                           "first_group_partner_groups", "zero_words_2_to_5")})
+        self.assertEqual([1], validation["group_counts"])
+        self.assertFalse(validation["links_are_row_indexes"])
+        self.assertFalse(validation["coordinates_decoded"])
         self.assertNotIn("Place", json.dumps(report))
-        self.assertFalse(extension[0]["validation"]["fully_decoded"])
+        self.assertFalse(validation["fully_decoded"])
         profile = studio.candidate_profile(dict(kind="zip", language_sha256="ab" * 32, input_sha256="cd" * 32,
                                                 language_feature_counts={}, changelog={}, loader=report))
         self.assertNotIn("ipl", {row["id"] for row in profile["resources"]})
         self.assertEqual("review_required", next(row["status"] for row in profile["capabilities"] if row["id"] == "catalog.ipl"))
         self.assertEqual("none", profile["commandAdapter"])
+        ipl = next(row for row in profile["capabilities"] if row["id"] == "catalog.ipl")
+        self.assertIn("1 distinct records", ipl["reason"])
+        self.assertIn("0 exact duplicate rows", ipl["reason"])
+
+    def _catalog(self, group_rows, links=()):
+        groups = len(group_rows)
+        row_count = sum(len(chunk) for _label, chunk in group_rows)
+        group_offset = 64
+        row_offset = group_offset + groups * 32
+        link_offset = row_offset + row_count * 64
+        size = link_offset + len(links) * 8
+        header = b"LHM1" + struct.pack("<12I", 1, size, 0, groups, group_offset, row_count, row_offset, 64,
+                                       len(links), link_offset, 0, 0)
+        body = bytearray(header.ljust(64, b"\0"))
+        cursor = 0
+        for label, chunk in group_rows:
+            body += struct.pack("<II24s", cursor, len(chunk), label)
+            cursor += len(chunk)
+        for _label, chunk in group_rows:
+            for place in chunk:
+                row = bytearray(64)
+                row[32:32 + len(place)] = place
+                body += row
+        for left, right in links:
+            body += struct.pack("<II", left, right)
+        return bytes(body)
+
+    def test_ipl_counts_cross_listings_without_decoding_links(self):
+        shared = self._catalog([(b"First", [b"Same", b"Only"]), (b"Second", [b"Same"])])
+        validation = studio._ipl_catalog(shared)
+        self.assertEqual([2, 1], validation["group_counts"])
+        self.assertEqual(dict(rows=3, distinct_records=2, duplicate_records=1, within_group_duplicates=0,
+                              first_group_cross_listings=1, cross_listed_records=1, first_group_partner_groups=1),
+                         {key: validation[key] for key in ("rows", "distinct_records", "duplicate_records",
+                                                           "within_group_duplicates", "first_group_cross_listings",
+                                                           "cross_listed_records", "first_group_partner_groups")})
+        self.assertNotIn("Same", json.dumps(validation))
+        repeated = studio._ipl_catalog(self._catalog([(b"First", [b"Twin", b"Twin"])]))
+        self.assertEqual(1, repeated["within_group_duplicates"])
+        self.assertEqual(0, repeated["first_group_cross_listings"])
+        later = studio._ipl_catalog(self._catalog([
+            (b"First", [b"Lone"]), (b"Second", [b"Copy"]), (b"Third", [b"Copy"])]))
+        self.assertEqual(0, later["first_group_cross_listings"])
+        self.assertEqual(0, later["first_group_partner_groups"])
+        self.assertEqual(1, later["cross_listed_records"])
+        indexed = studio._ipl_catalog(self._catalog([(b"First", [b"Only"])], links=[(0, 0)]))
+        self.assertTrue(indexed["links_are_row_indexes"])
+        self.assertTrue(indexed["links_are_group_indexes"])
+        self.assertEqual([1, 1], indexed["link_identity_matches"])
+        opaque = studio._ipl_catalog(self._catalog([(b"First", [b"Only"])], links=[(5, 6)]))
+        self.assertFalse(opaque["links_are_row_indexes"])
+        self.assertFalse(opaque["links_are_group_indexes"])
+        self.assertEqual([0, 0], opaque["link_identity_matches"])
+        self.assertFalse(opaque["fully_decoded"])
 
     def test_malformed_ipl_and_unknown_family_do_not_become_commands(self):
         broken = bytearray(self._ipl())
@@ -573,6 +636,8 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertNotIn(profile["loaderSha256"], {row["loaderSha256"] for row in bundled})
         ipl = next(row for row in profile["capabilities"] if row["id"] == "catalog.ipl")
         self.assertIn("1729", ipl["reason"])
+        self.assertIn("1689", ipl["reason"])
+        self.assertIn("40 exact duplicate rows", ipl["reason"])
         self.assertNotIn("Street", json.dumps(profile))
 
     def test_future_loader_over_schema_limit_has_no_candidate(self):
@@ -609,9 +674,32 @@ class UpdateStudioTests(unittest.TestCase):
         extension = fresh["loader"]["extensions"]
         self.assertEqual([("LHM1", "structural", "unsupported")],
                          [(row["format"], row["status"], row["command_mapping"]) for row in extension])
-        self.assertEqual(dict(groups=11, rows=1729, links=2526),
-                         {key: extension[0]["validation"][key] for key in ("groups", "rows", "links")})
+        validation = extension[0]["validation"]
+        self.assertEqual(dict(groups=11, rows=1729, links=2526, distinct_records=1689, duplicate_records=40,
+                              within_group_duplicates=0, first_group_cross_listings=40, cross_listed_records=40,
+                              first_group_partner_groups=6, distinct_identity_words=3378, zero_words_2_to_5=120),
+                         {key: validation[key] for key in ("groups", "rows", "links", "distinct_records",
+                                                           "duplicate_records", "within_group_duplicates",
+                                                           "first_group_cross_listings", "cross_listed_records",
+                                                           "first_group_partner_groups", "distinct_identity_words",
+                                                           "zero_words_2_to_5")})
+        self.assertEqual([40, 51, 13, 274, 110, 19, 53, 407, 428, 261, 73], validation["group_counts"])
+        self.assertFalse(validation["links_are_row_indexes"])
+        self.assertFalse(validation["links_are_group_indexes"])
+        self.assertEqual([1793, 1793], validation["link_identity_matches"])
+        self.assertFalse(validation["coordinates_decoded"])
+        self.assertFalse(validation["fully_decoded"])
+        from itertools import combinations
+        counts = validation["group_counts"]
+        self.assertFalse(any(sum(combo) == 1692
+                             for width in range(1, len(counts) + 1)
+                             for combo in combinations(counts, width)))
+        self.assertNotEqual(1692, validation["distinct_records"])
         profile = studio.candidate_profile(fresh)
+        generated = next(row for row in profile["capabilities"] if row["id"] == "catalog.ipl")
+        self.assertEqual("review_required", generated["status"])
+        self.assertIn("1689 distinct records", generated["reason"])
+        self.assertIn("40 exact duplicate rows", generated["reason"])
         self.assertFalse(profile["reviewed"])
         self.assertEqual("none", profile["commandAdapter"])
         self.assertEqual({"animations", "data", "objects"}, {row["id"] for row in profile["resources"]})

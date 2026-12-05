@@ -50,6 +50,8 @@ class V06BoundaryTest {
         assertEquals("review_required", profile.capabilities.single { it.id == "command.direct" }.status)
         assertEquals("review_required", profile.capabilities.single { it.id == "catalog.ipl" }.status)
         assertTrue(profile.capabilities.single { it.id == "catalog.ipl" }.reason.contains("1729"))
+        assertTrue(profile.capabilities.single { it.id == "catalog.ipl" }.reason.contains("1689"))
+        assertTrue(profile.capabilities.single { it.id == "catalog.ipl" }.reason.contains("40 exact duplicate rows"))
         assertFalse(candidate().readText().contains("Street"))
         rejected { ReleaseInstallation.filename(profile) }
         rejected { ReleaseInstallation.filename(profile.copy(reviewed = true)) }

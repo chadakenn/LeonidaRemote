@@ -488,7 +488,12 @@ def _objects(data: bytes) -> dict:
 
 
 def _ipl_catalog(data: bytes) -> dict:
-    """Bounded LHM1 layout. Labels stay in the caller's buffer and are not returned."""
+    """Bounded LHM1 layout. Labels stay in the caller's buffer and are not returned.
+
+    Duplicate detection compares whole 64-byte rows. It reports counts only.
+    Link words are checked against row indexes and against the two identity
+    words at the start of each row. A partial overlap does not decode the link.
+    """
     require(len(data) >= 64 and data[:4] == b"LHM1", "Unsupported catalog header")
     version, size, _opaque, groups, group_offset, rows, row_offset, stride, links, link_offset, zero_a, zero_b = _u32(data, 4, 12)
     require(version == 1 and size == len(data) and data[44:64] == b"\0" * 20, "Unsupported catalog header")
@@ -498,20 +503,75 @@ def _ipl_catalog(data: bytes) -> dict:
     require(0 <= links <= 100_000, "Unsupported catalog links")
     require(row_offset == group_offset + groups * 32 and link_offset == row_offset + rows * stride
             and link_offset + links * 8 == size, "Catalog ranges are inconsistent")
+    group_counts = []
     cursor = 0
     for index in range(groups):
         first, count, label = struct.unpack_from("<II24s", data, group_offset + index * 32)
         require(first == cursor and count > 0 and first + count <= rows, "Invalid catalog group range")
         _label(label)
+        group_counts.append(count)
         cursor += count
     require(cursor == rows, "Unconsumed catalog rows")
+    stored = []
+    zero_words_2_to_5 = 0
     for index in range(rows):
         row = data[row_offset + index * stride:row_offset + (index + 1) * stride]
         end = row.find(b"\0", 32)
         require(32 < end < stride, "Invalid catalog row label")
         row[32:end].decode("utf-8", errors="strict")
+        if row[8:24] == b"\0" * 16:
+            zero_words_2_to_5 += 1
+        stored.append(row)
+    copies = Counter(stored)
+    owners = {}
+    within_group_duplicates = 0
+    start = 0
+    for group_index, count in enumerate(group_counts):
+        seen = set()
+        for row in stored[start:start + count]:
+            if row in seen:
+                within_group_duplicates += 1
+            seen.add(row)
+            owners.setdefault(row, set()).add(group_index)
+        start += count
+    first_group_cross_listings = 0
+    cross_listed_records = 0
+    partner_groups = set()
+    for row, count in copies.items():
+        listed_in = owners[row]
+        if len(listed_in) > 1:
+            cross_listed_records += 1
+            if 0 in listed_in:
+                first_group_cross_listings += count - 1
+                partner_groups.update(group for group in listed_in if group != 0)
+    identity = set()
+    for row in copies:
+        identity.update(struct.unpack_from("<2I", row))
+    link_identity_matches = [0, 0]
+    links_are_row_indexes = links > 0
+    links_are_group_indexes = links > 0
+    for index in range(links):
+        left, right = struct.unpack_from("<2I", data, link_offset + index * 8)
+        for side, value in enumerate((left, right)):
+            if value in identity:
+                link_identity_matches[side] += 1
+            if not 0 <= value < rows:
+                links_are_row_indexes = False
+            if not 0 <= value < groups:
+                links_are_group_indexes = False
     return dict(size=size, version=version, groups=groups, rows=rows, links=links,
-                structural_valid=True, labels_omitted=True, fully_decoded=False)
+                group_counts=group_counts, distinct_records=len(copies),
+                duplicate_records=sum(count - 1 for count in copies.values()),
+                within_group_duplicates=within_group_duplicates,
+                first_group_cross_listings=first_group_cross_listings,
+                cross_listed_records=cross_listed_records,
+                first_group_partner_groups=len(partner_groups),
+                distinct_identity_words=len(identity), zero_words_2_to_5=zero_words_2_to_5,
+                links_are_row_indexes=links_are_row_indexes,
+                links_are_group_indexes=links_are_group_indexes,
+                link_identity_matches=link_identity_matches,
+                structural_valid=True, labels_omitted=True, coordinates_decoded=False,
+                fully_decoded=False)
 
 
 def _extension_record(fmt: str, identity: str, offset: int, blob: bytes, **extra) -> dict:
@@ -783,9 +843,11 @@ def candidate_profile(report: dict) -> dict:
             reason = "Unrecognized resource family. Bytes are fingerprinted only. No command is inferred."
         else:
             identity = "catalog." + extension["id"]
-            reason = ("Structural candidate only: %d groups, %d rows, %d links. "
-                      "Labels are omitted. Not a gameplay command."
-                      % (detail.get("groups", 0), detail.get("rows", 0), detail.get("links", 0)))
+            reason = ("Structural candidate only: %d groups, %d stored rows, %d distinct records, "
+                      "%d exact duplicate rows, %d links. "
+                      "Labels, coordinates, and link targets are omitted. Not a gameplay command."
+                      % (detail.get("groups", 0), detail.get("rows", 0), detail.get("distinct_records", 0),
+                         detail.get("duplicate_records", 0), detail.get("links", 0)))
         if identity in used:
             identity = "%s.%d" % (identity, index)
         used.add(identity)
@@ -869,6 +931,8 @@ def compare(before: dict, after: dict) -> dict:
                                parse_status=chosen.get("status", ""), command_mapping="unsupported",
                                groups=(chosen.get("validation") or {}).get("groups"),
                                rows=(chosen.get("validation") or {}).get("rows"),
+                               distinct_records=(chosen.get("validation") or {}).get("distinct_records"),
+                               duplicate_records=(chosen.get("validation") or {}).get("duplicate_records"),
                                links=(chosen.get("validation") or {}).get("links")))
     old_images = {image["sha256"]: image for image in before["loader"].get("embedded_images", [])}
     new_images = {image["sha256"]: image for image in after["loader"].get("embedded_images", [])}
@@ -896,7 +960,8 @@ def compare(before: dict, after: dict) -> dict:
                 limitations=["Identical resource bytes do not establish identical command mappings or gameplay behavior",
                              "A unique page grammar or a matching changelog count is not a command mapping",
                              "An FTP file drop or an AirPlay receiver is not a gameplay command interface",
-                             "Commands are never inferred from labels, offsets, or changelog prose"])
+                             "Commands are never inferred from labels, offsets, or changelog prose",
+                             "An LHM1 stored-row count is a table measurement, not a changelog IPL count or a load command"])
 
 
 def _write(path: Path | None, value: dict) -> None:

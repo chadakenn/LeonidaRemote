@@ -23,7 +23,7 @@ The changelog documents a move into:
 | Area | What the archive supports | Android contract |
 | --- | --- | --- |
 | Animation, wardrobe, outfit, place, effect and object catalogs | Byte-identical to v0.5b | Existing reviewed v0.5b display identities can be reused after a reviewed v0.6 profile exists. No new command |
-| IPL and interiors | New `LHM1` block: 11 groups, 1,729 rows, 2,526 links. Separate from the changelog's 1,692 / 9-category sentence | Counts and fingerprint only. Loading a map stays on the IPL Menu |
+| IPL and interiors | New `LHM1` block: 11 groups, 1,729 stored rows, 1,689 distinct records, 40 exact copies from the first group, 2,526 undecoded links. No group-size sum equals the changelog's 1,692, and the 9 announced categories are not these 11 groups | Counts and fingerprint only. Loading a map stays on the IPL Menu |
 | Garage | Old 10-slot `garage.cfg` plus one XML file per car | Parse and validate XML. Spawning stays on the Vehicle Menu |
 | Wraps, liveries, paint, wheels | Changelog describes shop lists, including 551 wraps. No separate archive table was identified | Do not send a customization command |
 | Vehicle handling inside a saved car | `0xFEEC....` part tags in garage XML | Metadata only |
