@@ -137,9 +137,8 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
     }
     val visible = remember(rows, query, onlyFavorites, focus, favorites.entries) {
         val saved = favorites.availableEntries(release.profile.release, identities).filter { it.group == catalog.group }.map { it.id }.toHashSet()
-        val needle = query.trim()
         rows.filter { row -> (focus == null || focus.id == row.id) && (!onlyFavorites || row.id in saved) &&
-            (needle.isBlank() || row.label.contains(needle, true) || row.category.contains(needle, true) || row.detail.contains(needle, true)) }
+            row.matchesQuery(query) }
     }
     LaunchedEffect(visible.size) { offset = minOf(offset, maxOf(0, ((visible.size - 1) / 50) * 50)) }
     BackHandler(onBack = onBack)

@@ -424,9 +424,15 @@ def _data(data: bytes) -> dict:
         else:
             grammar = classify_paged_table(raw)
             row["grammar"] = grammar
-            row["review"] = ("Unique minimal page grammar is not activated"
-                             if grammar["status"] == "unique_minimal"
-                             else "No unique page grammar; range and fingerprint only")
+            if (index == 9 and grammar.get("status") == "unique_minimal"
+                    and grammar.get("prefix_bytes") == 4 and grammar.get("string_fields") == 1):
+                row["grammar_family"] = "vehicle_part_names_unverified"
+                row["review"] = ("Tenth table matches the reviewed vehicle-part record shape, "
+                                 "but its fingerprint is not the verified table. Not activated.")
+            else:
+                row["review"] = ("Unique minimal page grammar is not activated"
+                                 if grammar["status"] == "unique_minimal"
+                                 else "No unique page grammar; range and fingerprint only")
         tables.append(row)
         cursor += pages
     require(cursor * 512 == size, "Unconsumed data pages")
@@ -657,6 +663,8 @@ def candidate_profile(report: dict) -> dict:
                 reason = ("Structural candidate only: %d-byte prefix, %d string field(s), %d records. "
                           "Not activated and no command address is inferred."
                           % (grammar["prefix_bytes"], grammar["string_fields"], grammar["candidate_records"]))
+                if table.get("grammar_family") == "vehicle_part_names_unverified":
+                    reason += " Shape matches vehicle-part records, but the fingerprint is not the verified table."
             else:
                 reason = "No unique page grammar. The table is not activated and no command address is inferred."
             capabilities.append(dict(id="catalog.data.table%d" % table["index"], status="review_required", reason=reason))
@@ -732,6 +740,9 @@ def compare(before: dict, after: dict) -> dict:
                             unchanged=sum(old_records[key] == new_records[key] for key in common))
                 if new_table and new_table.get("grammar"):
                     item["grammar_status"] = new_table["grammar"]["status"]
+                if new_table and new_table.get("grammar_family"):
+                    item["grammar_family"] = new_table["grammar_family"]
+                    item["support"] = "unsupported"
                 tables.append(item)
             row["tables"] = tables
         resources.append(row)

@@ -87,6 +87,22 @@ data class UploadCheck(
 
 enum class UploadMode { NEW, REPLACE, KEEP_BOTH }
 
+enum class InstallationReport { COMPLETE, UNVERIFIED, INCOMPLETE }
+
+/** Filename-only preservation is not proof of the uploaded bytes. Failure phrases stay incomplete. */
+fun installationReport(notes: List<String>): InstallationReport {
+    fun failed(note: String): Boolean {
+        val text = note.lowercase()
+        return listOf(
+            "nothing was", "refused", "could not", "did not", "not assume",
+            "not confirmed", "not selected", "install incomplete", "more than one stored",
+        ).any { phrase -> phrase in text }
+    }
+    if (notes.any(::failed)) return InstallationReport.INCOMPLETE
+    if (notes.any { "filename match only" in it }) return InstallationReport.UNVERIFIED
+    return InstallationReport.COMPLETE
+}
+
 data class ByteSource(
     val size: Long,
     val openStream: () -> InputStream,
@@ -716,15 +732,19 @@ class LoaderCoordinator(
             is ManagerCall.Ok -> listed.value
             else -> return LoaderOutcome.Uploaded(
                 verifiedSlot = null,
-                detail = "The manager accepted the upload bytes, but the refreshed list could not be read. No payload was selected.",
+                detail = "The manager accepted the upload bytes, but the refreshed list could not be read. Nothing was selected.",
             ) to null
         }
-        val named = inventory.items.filter { it.filename == safe && it.slot != null }
-        val added = inventory.items.mapNotNull { it.slot }.toSet() - previousSlots
-        val verified = when {
-            added.size == 1 -> added.first()
-            named.size == 1 -> named.first().slot
-            else -> null
+        val matches = inventory.items.filter { it.slot != null && it.filename.equals(safe, ignoreCase = true) }
+        val fresh = matches.filter { it.slot !in previousSlots }
+        // A single unrelated new slot, or a same-name file that was already stored, is not confirmation of these bytes.
+        val verified = when (mode) {
+            UploadMode.REPLACE -> when {
+                fresh.size == 1 && matches.size == 1 -> fresh.first().slot
+                fresh.isEmpty() && matches.size == 1 -> matches.first().slot
+                else -> null
+            }
+            else -> if (fresh.size == 1 && matches.size == 1) fresh.first().slot else null
         }
         val detail = if (verified != null) {
             "Upload stored. Payload Manager reports slot $verified. The ELF was not launched."

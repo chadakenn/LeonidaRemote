@@ -38,7 +38,9 @@ import dev.leonidaremote.loader.acceptPinnedDownload
 import dev.leonidaremote.loader.approveHttpsUrl
 import dev.leonidaremote.loader.buildInstallPlan
 import dev.leonidaremote.loader.checkUpdates
+import dev.leonidaremote.loader.InstallationReport
 import dev.leonidaremote.loader.evaluateChecklist
+import dev.leonidaremote.loader.installationReport
 import dev.leonidaremote.loader.lengthPrefixed
 import dev.leonidaremote.loader.parseInventory
 import dev.leonidaremote.loader.parseManagerInfo
@@ -315,6 +317,63 @@ class LoaderFlowTest {
         assertTrue(outcome.first.detail.contains("Do not assume"))
         assertEquals(1, api.uploads)
         assertNull(outcome.second)
+    }
+
+    @Test fun unrelatedNewSlotIsNotVerification() {
+        val api = FakeManager()
+        api.check = ManagerCall.Ok(UploadCheck(false, false, null, null, null), 200)
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/other@1","kind":"local","filename":"notes.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1)),
+                UploadMode.KEEP_BOTH, emptySet()) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertNull(uploaded.verifiedSlot)
+        assertTrue(uploaded.detail.contains("Nothing was selected"))
+        assertEquals(InstallationReport.INCOMPLETE, installationReport(listOf(uploaded.detail)))
+    }
+
+    @Test fun existingFilenameIsNotACompletedKeepBothUpload() {
+        val api = FakeManager()
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/v05@1","kind":"local","filename":"LeonidaLoader_v0.5b.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1, 2)),
+                UploadMode.KEEP_BOTH, setOf("local/v05@1")) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertNull(uploaded.verifiedSlot)
+        assertEquals(1, api.uploads)
+    }
+
+    @Test fun replaceStillConfirmsTheSingleMatchingSlot() {
+        val api = FakeManager()
+        api.upload = ManagerCall.Ok("OK", 200)
+        api.list = ManagerCall.Ok(
+            parseInventory("""{"items":[{"slot":"local/v05@1","kind":"local","filename":"LeonidaLoader_v0.5b.elf"}]}"""),
+            200,
+        )
+        val outcome = kotlinx.coroutines.runBlocking {
+            cUpload(api).upload("10.0.0.2", 8084, "LeonidaLoader_v0.5b.elf", ByteSource.of(byteArrayOf(1)),
+                UploadMode.REPLACE, setOf("local/v05@1")) { _, _ -> }
+        }
+        val uploaded = outcome.first as LoaderOutcome.Uploaded
+        assertEquals("local/v05@1", uploaded.verifiedSlot)
+    }
+
+    @Test fun filenameOnlyPreservationIsNotContentVerification() {
+        val preserved = "Existing v0.5b loader preserved. Stored content hash is not available from Payload Manager; filename match only."
+        assertEquals(InstallationReport.UNVERIFIED, installationReport(listOf(preserved)))
+        assertEquals(InstallationReport.COMPLETE, installationReport(listOf("Leonida v0.5b stored and matching entry confirmed. Nothing launched.")))
+        assertEquals(InstallationReport.INCOMPLETE, installationReport(listOf(
+            "The manager accepted the upload bytes, but the refreshed list could not be read. Nothing was selected.")))
     }
 }
 

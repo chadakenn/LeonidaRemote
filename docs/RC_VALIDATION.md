@@ -6,10 +6,10 @@ Validated locally on 2026-12-04. This candidate is ready for the remaining physi
 
 | Check | Result |
 | --- | --- |
-| JVM tests | 211 passed, no failures or skips, with both private originals available locally |
-| Python tests | 127 passed, no failures or skips, including original-release analysis |
+| JVM tests | 216 passed, no failures or skips, with both private originals available locally |
+| Python tests | 125 passed and 2 skipped. The skips are the optional pinned analysis-dependency checks. Original ZIP analysis ran |
 | Native host tests | 6 passed; host build uses warnings as errors |
-| Android variants | Debug, PS5 Test and unsigned release built successfully |
+| Android variants | Private PS5 Test APK rebuilt for this integration. Debug and unsigned release were built for the previous candidate |
 | Android lint | No errors; 9 warnings and 4 informational findings |
 | Release file audit | Tracked/pending files and pending-history blobs checked; no prohibited artifacts or recognized credentials found |
 
@@ -39,9 +39,10 @@ The private APK is local and ignored by Git:
 
 - Package: `dev.leonidaremote.ps5test`
 - Version: `0.4.0-ps5test`, code 400
-- Size: 20,352,846 bytes
-- SHA-256: `f35cc2108532fb3b9dcc05ae17f0f71b93ac942997742bfc75c829879deac85b`
-- APK signature verified with the existing debug certificate; installed emulator APK checksum matches.
+- Size: 20,351,806 bytes
+- SHA-256: `929bcadc0063e514ec38beb3d1396a4d3b965005de0863f5a5395364d5d37808`
+- Rebuilt after integrating the remaining audit fixes: duplicate filenames are not auto-selected, an upload is confirmed only for the expected slot, filename-only preservation is unverified, parsed catalogs are cached, and a future vehicle-part-shaped table stays unsupported.
+- Debug-signed for side-by-side testing. The emulator observations above were recorded for the previous private APK and were not repeated for this rebuild. No physical PS5 result is claimed.
 
 The reviewed data-only compatibility pack is prepared at `compatibility/packs/v3/compatibility-pack.json`, with a canonical local publication copy under `artifacts/private-testing/compatibility-v3/`. Pack SHA-256: `7dcc33dceb37496165831ed80776abc1ff75f0cb1fab6d14b093e0be2113ecfe`. Preparation does not publish it.
 
