@@ -232,7 +232,7 @@
     "loaderSize": 15808504,
     "loaderVersion": "1.9",
     "reviewed": true,
-    "commandAdapter": "none",
+    "commandAdapter": "v06-settings",
     "resources": [
       {
         "id": "animations",
@@ -285,10 +285,86 @@
       {
         "id": "command.direct",
         "status": "unsupported",
-        "reason": "v0.6 command mappings and ViceOnline automatic control are not validated"
+        "reason": "v0.4b1 direct command ids and ViceOnline control are not a v0.6 interface"
+      },
+      {
+        "id": "command.player.no_ragdoll",
+        "status": "experimental",
+        "reason": "Independently decoded v0.6 boolean and script guards; runtime fingerprints and readback required; physical gameplay validation pending"
+      },
+      {
+        "id": "command.model",
+        "status": "experimental",
+        "reason": "Original v0.6 mailbox stages character ordinal 0..1663 and trigger 2; the consumer clears the trigger and applies that table row. Physical gameplay validation pending"
+      },
+      {
+        "id": "command.wardrobe",
+        "status": "experimental",
+        "reason": "Original v0.6 outfit and garment mailboxes take one resource hash; the consumer clears the mailbox and applies it to the player. Physical gameplay validation pending"
+      },
+      {
+        "id": "command.vehicle_spawn",
+        "status": "experimental",
+        "reason": "Original v0.6 vehicle mailbox takes catalog index 0..326, reads that 16-byte row, and clears to -1. Physical gameplay validation pending"
+      },
+      {
+        "id": "command.object",
+        "status": "experimental",
+        "reason": "Original v0.6 object spawn uses the page 72/73 cache lease and request index plus 0x100000. Physical gameplay validation pending"
+      },
+      {
+        "id": "command.animation",
+        "status": "experimental",
+        "reason": "Original v0.6 dictionary load uses page 71 and state 1; playback uses 0x1000 plus the clip index while state is 2. Physical gameplay validation pending"
+      },
+      {
+        "id": "command.teleport",
+        "status": "unsupported",
+        "reason": "Saved-place and waypoint apply fields were not closed into one bounded v0.6 contract"
+      },
+      {
+        "id": "command.weapon",
+        "status": "unsupported",
+        "reason": "v0.6 weapon rows are menu actions, not a verified weapon-hash mailbox"
+      },
+      {
+        "id": "command.vehicle_customize",
+        "status": "unsupported",
+        "reason": "Vehicle part catalogs can be browsed; no v0.6 part-install mailbox is verified"
+      },
+      {
+        "id": "command.player.infinite_health",
+        "status": "unsupported",
+        "reason": "v0.6 consumer is entangled with ped identity and has no isolated tracked-byte acknowledgement"
+      },
+      {
+        "id": "command.player.infinite_breath",
+        "status": "unsupported",
+        "reason": "v0.6 consumer is entangled with ped identity and has no isolated tracked-byte acknowledgement"
+      },
+      {
+        "id": "command.player.never_wanted",
+        "status": "unsupported",
+        "reason": "v0.6 wanted consumer is mixed with star selection and has no isolated tracked-byte acknowledgement"
+      },
+      {
+        "id": "command.vehicle.god_mode",
+        "status": "unsupported",
+        "reason": "v0.6 vehicle god consumer has no isolated tracked-byte acknowledgement"
+      },
+      {
+        "id": "command.vehicle.no_visual_damage",
+        "status": "unsupported",
+        "reason": "v0.6 visual-damage consumer is entangled with the current vehicle and has no isolated tracked-byte acknowledgement"
+      },
+      {
+        "id": "command.vehicle.infinite_fuel",
+        "status": "unsupported",
+        "reason": "v0.6 fuel consumer has no isolated tracked-byte acknowledgement"
       }
     ],
     "archiveSha256": "b745d575967c32ce6d214258b2cbd7a92f124f19c54684495566b8fd801c4ba0",
-    "languageSha256": "5b41691b62d53bf35f22317dd296ae80b4835cf41bb3239514c5613ec1c14a40"
+    "languageSha256": "5b41691b62d53bf35f22317dd296ae80b4835cf41bb3239514c5613ec1c14a40",
+    "revision": 3
   }
 ]

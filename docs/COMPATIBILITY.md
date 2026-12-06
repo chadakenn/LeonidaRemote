@@ -46,7 +46,7 @@ The loader fits the existing 16 MiB verified-original import/upload bound. ZIP i
 
 CONFIG.md documents `/data/leonida/config/config.json`; TRANSLATING.md documents `/data/leonida/lang/language.json`. App transfer targets follow the selected verified profile, while legacy releases keep their previous paths. The app does not perform the loader's migration, modify crash guards or overwrite existing translations. The loader itself migrates old files.
 
-The v0.6 animation, data and object blobs match v0.5b exactly. Existing resource and per-record identities carry shared favorites; version-specific command favorites do not gain availability. Its compatibility profile selects `commandAdapter: none`.
+The v0.6 animation, data and object blobs match v0.5b exactly. Existing resource and per-record identities carry shared favorites; version-specific command favorites do not gain availability. The reviewed profile selects `commandAdapter: v06-settings` and allows only the operations whose v0.6 mailboxes were checked against the original menu. Teleports, weapons, vehicle-part installation, and the other player and vehicle booleans stay unsupported. Physical gameplay validation is still pending.
 
 The separate LHM1 block stores 1,729 rows in 11 groups. Those rows are 1,689 distinct 64-byte records plus 40 exact copies. Each copy stays in its own group; the browser does not delete a membership to hide a repeat. Prefix words and links stay undecoded and are not coordinates or load commands. Update Studio's `pipeline` command compares a new ZIP with every reviewed profile, names reusable catalog bytes and changed `/data/leonida` paths, and writes an unreviewed candidate. It never replaces a reviewed profile and never approves a command mapping.
 

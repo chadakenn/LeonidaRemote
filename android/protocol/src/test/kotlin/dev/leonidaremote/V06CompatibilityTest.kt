@@ -11,11 +11,18 @@ import java.nio.file.Files
 
 class V06CompatibilityTest {
     private val profile get() = CompatibilityProfiles.builtIn.single { it.release == "v0.6" }
-    @Test fun profileIsBrowseOnlyAndFitsAllImportAndTransferBounds() {
+    @Test fun profileExposesOnlyFirstReviewedSettingAndFitsImportBounds() {
         profile.validate(); assertEquals("1.9", profile.loaderVersion); assertEquals(15808504, profile.loaderSize)
         assertTrue(profile.loaderSize < CompatibilityProfile.MAX_LOADER_SIZE)
-        assertEquals("none", profile.commandAdapter)
-        assertTrue(runCatching { CapabilityRegistry(profile).requireCommand("command.direct", profile.loaderSha256) }.isFailure)
+        assertEquals("v06-settings", profile.commandAdapter)
+        listOf("command.player.no_ragdoll", "command.model", "command.wardrobe",
+            "command.vehicle_spawn", "command.object", "command.animation").forEach {
+            CapabilityRegistry(profile).requireCommand(it, profile.loaderSha256)
+        }
+        listOf("command.direct", "command.teleport", "command.weapon", "command.vehicle_customize",
+            "command.player.infinite_health", "command.vehicle.god_mode", "command.vehicle.infinite_fuel").forEach {
+            assertTrue(runCatching { CapabilityRegistry(profile).requireCommand(it, profile.loaderSha256) }.isFailure)
+        }
         assertEquals("LeonidaLoader_v0.6.elf", ReleaseInstallation.filename(profile))
         assertNull(ReleaseInstallation.launchRefusal(profile.loaderSha256, null))
         assertNotNull(ReleaseInstallation.launchRefusal(profile.loaderSha256, "v0.5b"))
@@ -31,7 +38,11 @@ class V06CompatibilityTest {
         val root=generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }.first { File(it,"compatibility/packs/v4/compatibility-pack.json").isFile }
         val pack=CompatibilityPackVerifier(CompatibilityPackKeys.trusted()).verify(File(root,"compatibility/packs/v4/compatibility-pack.json").readBytes())
         assertEquals(4,pack.version)
-        assertEquals(CompatibilityProfiles.builtIn.toSet(),pack.profiles.toSet())
+        assertEquals(CompatibilityProfiles.builtIn.filter { it.release != "v0.6" }.toSet(),
+            pack.profiles.filter { it.release != "v0.6" }.toSet())
+        val old = pack.profiles.single { it.release == "v0.6" }
+        assertTrue(profile.revision > old.revision)
+        assertEquals(profile, CompatibilityProfiles.merge(pack.profiles, CompatibilityProfiles.builtIn).single { it.release == "v0.6" })
         assertEquals("none",pack.profiles.single { it.release=="v0.6" }.commandAdapter)
     }
     @Test fun modernConfigBackupNeverTouchesLegacyFilesOrCrashMarkers() {

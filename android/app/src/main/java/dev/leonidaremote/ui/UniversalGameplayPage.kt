@@ -17,12 +17,16 @@ import dev.leonidaremote.AppUi
 import dev.leonidaremote.Tab
 import dev.leonidaremote.compatibility.UniversalCatalog
 import dev.leonidaremote.compatibility.UniversalCatalogEntry
+import dev.leonidaremote.research.LeonidaBuild
+import dev.leonidaremote.research.V06ModCommands
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 private enum class GameplayCatalog(val title: String, val resource: String, val group: FavoriteGroup?, val category: String? = null) {
     GARMENTS("Garments", "data", FavoriteGroup.WARDROBE, "Garments"),
     OUTFITS("Ready outfits", "data", FavoriteGroup.WARDROBE, "Outfits"),
+    VEHICLES("Vehicles", "vehicles", FavoriteGroup.VEHICLE),
     PARTS("Vehicle customization", "data", FavoriteGroup.VEHICLE_PART, "Vehicle parts"),
     ANIMATIONS("Animations", "animations", FavoriteGroup.ANIMATION),
     OBJECTS("Objects", "objects", FavoriteGroup.OBJECT),
@@ -37,6 +41,15 @@ private enum class GameplayCatalog(val title: String, val resource: String, val 
 @Composable
 internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFavoriteStore) {
     val release = ui.originalRelease ?: return
+    val settingsCategories = remember(release) {
+        val registry = dev.leonidaremote.compatibility.CapabilityRegistry(release.profile)
+        val settings = when (release.profile.commandAdapter) {
+            "v05-basic" -> dev.leonidaremote.research.V05Setting.entries.map { it.feature to it.category }
+            "v06-settings" -> dev.leonidaremote.research.V06Setting.entries.map { it.feature to it.category }
+            else -> emptyList()
+        }
+        settings.filter { registry.feature(it.first).status in setOf("verified", "experimental") }.toMap()
+    }
     var catalog by remember(release.profile.loaderSha256) { mutableStateOf<GameplayCatalog?>(null) }
     var focus by remember(release.profile.loaderSha256) { mutableStateOf<ModFavorite?>(null) }
     var showFavorites by remember { mutableStateOf(false) }
@@ -69,16 +82,14 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
         return
     }
     if (selected != null) {
-        UniversalGameplayCatalog(release, selected, focus, favorites) { catalog = null; focus = null }
+        UniversalGameplayCatalog(ui, release, selected, focus, favorites) { catalog = null; focus = null }
         return
     }
     if (showFavorites) {
         FavoritesPage(favorites, { favorite ->
             if (favorite.group == FavoriteGroup.IPL) { focus = favorite; ipls = true }
             if (favorite.group == FavoriteGroup.LIVE) {
-                dev.leonidaremote.research.V05Setting.entries.singleOrNull { it.feature == favorite.id }?.let {
-                    settingsCategory = it.category
-                }
+                settingsCategories[favorite.id]?.let { settingsCategory = it }
             }
             if(favorite.group==FavoriteGroup.MENU) {
                 menuFeatures[favorite.id.substringBefore(':').toIntOrNull()]?.let { name -> focus=favorite;feature=name }
@@ -86,6 +97,7 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
             val destination = when (favorite.group) {
                 FavoriteGroup.WARDROBE -> if (favorite.id.startsWith("GARMENT:")) GameplayCatalog.GARMENTS else GameplayCatalog.OUTFITS
                 FavoriteGroup.VEHICLE_PART -> GameplayCatalog.PARTS
+                FavoriteGroup.VEHICLE -> GameplayCatalog.VEHICLES
                 FavoriteGroup.WARDROBE_VARIANT -> GameplayCatalog.VARIANTS
                 FavoriteGroup.ANIMATION -> GameplayCatalog.ANIMATIONS
                 FavoriteGroup.OBJECT -> GameplayCatalog.OBJECTS
@@ -107,12 +119,13 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
             NeonButton("Saved mod settings", { savedSettings = true }, Modifier.fillMaxWidth())
             if (release.profile.release == "v0.6") NeonButton("IPLs and interiors", { ipls = true }, Modifier.fillMaxWidth())
             NeonButton("Favorites · ${favorites.availableEntries(release.profile.release, LocalFavoriteCatalogs.current).size}", { showFavorites = true }, Modifier.fillMaxWidth())
-            if (release.profile.commandAdapter == "v05-basic") NeonButton("Player settings", { settingsCategory = "Player" }, Modifier.fillMaxWidth())
-            if (release.profile.commandAdapter == "v05-basic") NeonButton("Vehicle settings", { settingsCategory = "Vehicle" }, Modifier.fillMaxWidth())
+            settingsCategories.values.distinct().forEach { category ->
+                NeonButton("$category settings", { settingsCategory = category }, Modifier.fillMaxWidth())
+            }
             NeonButton("Leonida Player", { player = true }, Modifier.fillMaxWidth())
             Text("Your wardrobe, animation and object favorites stay with verified items across compatible releases.", color = Muted)
         }
-        items(GameplayCatalog.entries) { item ->
+        items(GameplayCatalog.entries.filter { it != GameplayCatalog.VEHICLES || release.profile.loaderSha256 == LeonidaBuild.V06_LOADER_SHA256 }) { item ->
             NeonButton(item.title, { catalog = item }, Modifier.fillMaxWidth())
         }
         item {
@@ -126,7 +139,7 @@ internal fun UniversalGameplayPage(model: AppModel, ui: AppUi, favorites: ModFav
 }
 
 @Composable
-private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.VerifiedRelease, catalog: GameplayCatalog,
+private fun UniversalGameplayCatalog(ui: AppUi, release: dev.leonidaremote.compatibility.VerifiedRelease, catalog: GameplayCatalog,
                                      focus: ModFavorite?, favorites: ModFavoriteStore, onBack: () -> Unit) {
     var rows by remember(release.profile.loaderSha256, catalog) { mutableStateOf<List<UniversalCatalogEntry>>(emptyList()) }
     var message by remember { mutableStateOf("Loading…") }
@@ -134,12 +147,19 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
     var onlyFavorites by remember { mutableStateOf(focus != null) }
     var offset by remember { mutableIntStateOf(0) }
     val identities = LocalFavoriteCatalogs.current
+    val commands = rememberV06Command(ui)
+    var clipOffset by remember(commands.dictionaryId, commands.clips) { mutableIntStateOf(0) }
+    val v06 = release.profile.loaderSha256 == LeonidaBuild.V06_LOADER_SHA256
+    val supportCache = remember(release, catalog) { ConcurrentHashMap<String, Boolean>() }
+    var supportedIds by remember(release, catalog) { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(release, catalog) {
         try {
-            rows = withContext(Dispatchers.IO) { UniversalCatalog.read(release, catalog.resource).filter {
+            rows = withContext(Dispatchers.IO) { (if (catalog == GameplayCatalog.VEHICLES) V06ModCommands.vehicles(release)
+                else UniversalCatalog.read(release, catalog.resource)).filter {
                 catalog.category == null || it.category == catalog.category
             } }
-            message = "${rows.size} items. Browse and save favorites here; apply selections from the original PS5 menu."
+            message = if (v06) "${rows.size} items. Remote actions appear beside selections supported by this release."
+                else "${rows.size} items. Browse and save favorites here; apply selections from the original PS5 menu."
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { message = e.message ?: "This catalog is unavailable" }
     }
@@ -149,12 +169,36 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
             row.matchesQuery(query) }
     }
     LaunchedEffect(visible.size) { offset = minOf(offset, maxOf(0, ((visible.size - 1) / 50) * 50)) }
-    BackHandler(onBack = onBack)
+    val displayed = remember(visible, offset) { visible.drop(offset).take(50) }
+    LaunchedEffect(release, catalog, displayed) {
+        supportedIds = emptySet()
+        try {
+            if (v06) supportedIds = withContext(Dispatchers.IO) {
+                displayed.filter { row -> supportCache.computeIfAbsent(row.id) {
+                    V06ModCommands.supports(release, catalog.resource, row.id)
+                } }.map { it.id }.toSet()
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { commands.message = e.message ?: "Remote availability could not be verified" }
+    }
+    fun back() { commands.cancel(); onBack() }
+    val canSend = commands.offlineConfirmed && !commands.busy && ui.hostConfirmed && !ui.simulator && !ui.busy && !ui.discovering
+    BackHandler { back() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeading(Icons.Outlined.GridView, catalog.title)
-            GhostButton(if (focus == null) "Back to mods" else "Back to favorites", onBack)
+            GhostButton(if (focus == null) "Back to mods" else "Back to favorites", { back() })
             Text(message, color = Muted)
+            if (v06) {
+                Text("Experimental remote mod actions. Each request validates the running original menu; verify its effect in game.", color = Muted)
+                Row {
+                    Checkbox(commands.offlineConfirmed, commands.confirmOffline,
+                        enabled = !commands.busy && ui.hostConfirmed && !ui.simulator && !ui.busy && !ui.discovering)
+                    Text("I am in offline story mode with no ViceOnline session", color = Muted)
+                }
+                if (!ui.hostConfirmed) Text("Connect to your PS5 in Setup to apply selections.", color = Muted)
+                if (commands.message.isNotBlank()) Text(commands.message, color = Muted)
+            }
             OutlinedTextField(query, { query = it.take(256); offset = 0 }, label = { Text("Search ${catalog.title.lowercase()}") },
                 modifier = Modifier.fillMaxWidth(), colors = fieldColors())
             if (catalog.group != null && focus == null) FilterChip(onlyFavorites, { onlyFavorites = !onlyFavorites; offset = 0 }, { Text("Favorites") })
@@ -164,11 +208,48 @@ private fun UniversalGameplayCatalog(release: dev.leonidaremote.compatibility.Ve
                 GhostButton("Next", { offset += 50 }, enabled = offset+50 < visible.size)
             }
         }
-        items(visible.drop(offset).take(50), key = { it.id }) { item ->
-            Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) { Text(item.label, color = Cyan); Text(item.category, color = Muted)
-                    if (item.detail.isNotBlank()) Text(item.detail, color = Muted) }
-                catalog.group?.let { FavoriteStar(it, item.id, item.label) }
+        items(displayed, key = { it.id }) { item ->
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) { Text(item.label, color = Cyan); Text(item.category, color = Muted)
+                        if (item.detail.isNotBlank()) Text(item.detail, color = Muted) }
+                    catalog.group?.let { FavoriteStar(it, item.id, item.label) }
+                }
+                if (item.id in supportedIds) {
+                    if (catalog == GameplayCatalog.ANIMATIONS) {
+                        GhostButton(if (commands.busy && commands.activeId == item.id) "Loading…" else "Load playable clips",
+                            { commands.loadDictionary(item.id, item.label) }, enabled = canSend)
+                        if (commands.dictionaryId == item.id) {
+                            val clips = commands.clips?.clips.orEmpty()
+                            Text("${clips.size} playable clips · ${if (clips.isEmpty()) 0 else clipOffset + 1}–${minOf(clipOffset + 50, clips.size)}", color = Muted)
+                            Row {
+                                GhostButton("Previous clips", { clipOffset = maxOf(0, clipOffset - 50) }, enabled = clipOffset > 0 && !commands.busy)
+                                GhostButton("Next clips", { clipOffset += 50 }, enabled = clipOffset + 50 < clips.size && !commands.busy)
+                            }
+                            clips.drop(clipOffset).take(50).forEach { clip ->
+                                GhostButton((if (commands.selectedClip == clip) "✓ " else "") + clip.label,
+                                    { commands.selectedClip = clip }, enabled = !commands.busy)
+                            }
+                            NeonButton("Play selected clip", commands.playClip,
+                                enabled = canSend && commands.selectedClip != null)
+                        }
+                    } else {
+                        val action = when (catalog) {
+                            GameplayCatalog.GARMENTS -> "Apply garment"
+                            GameplayCatalog.OUTFITS -> "Apply complete outfit"
+                            GameplayCatalog.PARTS -> "Apply vehicle part"
+                            GameplayCatalog.VEHICLES -> "Spawn vehicle"
+                            GameplayCatalog.OBJECTS -> "Spawn object"
+                            GameplayCatalog.CHARACTERS -> "Change model"
+                            GameplayCatalog.PLACES, GameplayCatalog.SECRETS -> "Teleport"
+                            GameplayCatalog.EFFECTS -> "Apply effect"
+                            GameplayCatalog.VARIANTS -> "Apply variant"
+                            else -> "Apply selection"
+                        }
+                        GhostButton(if (commands.busy && commands.activeId == item.id) "Sending…" else action,
+                            { commands.submit(catalog.resource, item.id, item.label) }, enabled = canSend)
+                    }
+                }
             }
         }
     }

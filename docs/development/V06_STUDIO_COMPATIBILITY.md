@@ -25,16 +25,16 @@ Animation and object resource offsets differ on every release. A matching SHA-25
 
 - v0.4b1 uses `v04b1` and loader `dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7`.
 - v0.5b uses `v05-basic` and loader `7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338`.
-- v0.6 uses `none` and loader `c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0`.
+- The reviewed v0.6 profile uses `v06-settings` and loader `c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0`. Unreviewed candidates stay on `none`.
 
-Copying `v04b1` or `v05-basic` onto the v0.6 profile fails validation. `requireCommand` also requires the observed loader hash to match the profile. A verified browse capability is not a command: `catalog.animations`, `catalog.data`, `catalog.objects`, and `catalog.vehicle_parts` can be browsed on v0.6 and still fail `requireCommand`.
+Copying `v04b1` or `v05-basic` onto the v0.6 profile fails validation. `requireCommand` also requires the observed loader hash to match the profile. A verified browse capability is not a command: `catalog.animations`, `catalog.data`, `catalog.objects`, and `catalog.vehicle_parts` can be browsed on v0.6 and still fail `requireCommand`. The reviewed adapter separately allows experimental model, wardrobe, vehicle-spawn, object, and animation mailboxes after those v0.6 consumers were checked. Those checks do not copy v0.4b1 addresses. Teleport, weapons, and vehicle-part installation stay unsupported.
 
 These feature IDs stay blocked on v0.6, including when the caller passes a v0.4b1 or v0.5b registry with the v0.6 hash:
 
 - `command.direct`, `command.live_settings`, `command.god`
 - `animation.paired`, `wardrobe.worn_items`, `vehicle.stance`
 - `catalog.characters`, `catalog.wardrobe`, `catalog.vehicles`, `catalog.controls`
-- all seven `command.player.*` and `command.vehicle.*` IDs in `CompatibilityProfile.V05_COMMANDS`
+- the six `CompatibilityProfile.V05_COMMANDS` settings other than the separately reviewed v0.6 `command.player.no_ragdoll`
 
 The seven v0.5b settings still pass `requireCommand` only for the v0.5b loader hash. v0.4b1 `command.direct` still passes only for the v0.4b1 hash. `V05OriginalMenu.read` accepts the v0.5b original and rejects the v0.4b1 and v0.6 originals, so paired-animation and weapon-option descriptors are not a v0.6 interface.
 

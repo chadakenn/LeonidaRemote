@@ -16,7 +16,7 @@
     "archiveSha256": {"$ref": "#/$defs/hash"},
     "languageSha256": {"$ref": "#/$defs/hash"},
     "reviewed": {"type": "boolean", "default": false},
-    "commandAdapter": {"enum": ["none", "v04b1", "v05-basic"], "default": "none"},
+    "commandAdapter": {"enum": ["none", "v04b1", "v05-basic", "v06-settings"], "default": "none"},
     "resources": {
       "type": "array", "maxItems": 16, "default": [],
       "items": {
@@ -61,6 +61,16 @@
         "capabilities": {"items": {
           "if": {"properties": {"id": {"pattern": "^command\\."}, "status": {"enum": ["verified", "experimental"]}}},
           "then": {"properties": {"id": {"enum": ["command.player.infinite_health", "command.player.no_ragdoll", "command.player.infinite_breath", "command.player.never_wanted", "command.vehicle.god_mode", "command.vehicle.no_visual_damage", "command.vehicle.infinite_fuel"]}}}
+        }}
+      }}
+    },
+    {
+      "if": {"properties": {"commandAdapter": {"const": "v06-settings"}}, "required": ["commandAdapter"]},
+      "then": {"properties": {
+        "loaderSha256": {"const": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0"},
+        "capabilities": {"items": {
+          "if": {"properties": {"id": {"pattern": "^command\\."}, "status": {"enum": ["verified", "experimental"]}}},
+          "then": {"properties": {"id": {"enum": ["command.player.no_ragdoll", "command.model", "command.wardrobe", "command.vehicle_spawn", "command.object", "command.animation"]}}}
         }}
       }}
     },

@@ -22,7 +22,11 @@ class V05SettingsReviewTests(unittest.TestCase):
         old = next(p for p in profiles if p["release"] == "v0.4b1")
         new = next(p for p in profiles if p["release"] == "v0.5b")
         v06 = next(p for p in profiles if p["release"] == "v0.6")
-        self.assertEqual("none", v06["commandAdapter"])
+        self.assertEqual("v06-settings", v06["commandAdapter"])
+        self.assertEqual({"command.player.no_ragdoll", "command.model", "command.wardrobe",
+                          "command.vehicle_spawn", "command.object", "command.animation"},
+                         {c["id"] for c in v06["capabilities"]
+                          if c["id"].startswith("command.") and c["status"] == "experimental"})
         self.assertEqual("v04b1", old["commandAdapter"])
         self.assertEqual("v05-basic", new["commandAdapter"])
         enabled = {c["id"] for c in new["capabilities"] if c["id"].startswith("command.") and c["status"] == "experimental"}

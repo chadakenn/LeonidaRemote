@@ -445,6 +445,26 @@ class MenuDiagnostics(
             sendV05Setting(pipe, identity, setting, value, allowed)
     }
 
+    fun v06SettingsIO(): V06SettingsIO = object : V06SettingsIO {
+        override fun version() = this@MenuDiagnostics.version()
+        override fun foreground() = this@MenuDiagnostics.foreground()
+        override fun maps(pid: Int) = this@MenuDiagnostics.maps(pid)
+        override fun read(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int) =
+            b1SettingBytes(identity, ranges, offset, size, protection)
+        override fun write(identity: ForegroundIdentity, setting: V06Setting, value: Int, allowed: () -> Boolean) =
+            sendV06Setting(pipe, identity, setting, value, allowed)
+    }
+
+    fun v06ModIO(): V06ModIO = object : V06ModIO {
+        override fun version() = this@MenuDiagnostics.version()
+        override fun foreground() = this@MenuDiagnostics.foreground()
+        override fun maps(pid: Int) = this@MenuDiagnostics.maps(pid)
+        override fun read(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int) =
+            b1SettingBytes(identity, ranges, offset, size, protection)
+        override fun write(identity: ForegroundIdentity, offset: Int, value: Int, allowed: () -> Boolean) =
+            sendV06ModWord(pipe, identity, offset, value, allowed)
+    }
+
     private fun b1SettingBytes(identity: ForegroundIdentity, ranges: List<MapRange>, offset: Int, size: Int, protection: Int): ByteArray {
         val address = LeonidaBuild.imageBase + offset.toULong()
         if (ranges.none { it.start <= address && address + size.toULong() <= it.end && it.prot and protection == protection })

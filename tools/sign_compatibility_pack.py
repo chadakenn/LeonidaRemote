@@ -67,11 +67,13 @@ def validate_profiles(profiles: object) -> list[dict]:
         require(all(_string(p[name], HASH) for name in ("loaderSha256", "archiveSha256", "languageSha256")), "Invalid SHA-256 fingerprint")
         require(p.get("reviewed") is True, "Unreviewed candidates cannot be signed")
         adapter = p.get("commandAdapter", "none")
-        require(adapter in ("none", "v04b1", "v05-basic") and (adapter != "v04b1" or p["loaderSha256"] == B1_HASH) and (adapter != "v05-basic" or p["loaderSha256"] == "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"),
+        require(adapter in ("none", "v04b1", "v05-basic", "v06-settings") and (adapter != "v04b1" or p["loaderSha256"] == B1_HASH) and (adapter != "v05-basic" or p["loaderSha256"] == "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338") and (adapter != "v06-settings" or p["loaderSha256"] == "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0"),
                 "Unknown or unverified command adapter")
         v05_commands = {"command.player.infinite_health", "command.player.no_ragdoll", "command.player.infinite_breath",
                         "command.player.never_wanted", "command.vehicle.god_mode", "command.vehicle.no_visual_damage",
                         "command.vehicle.infinite_fuel"}
+        v06_commands = {"command.player.no_ragdoll", "command.model", "command.wardrobe",
+                        "command.vehicle_spawn", "command.object", "command.animation"}
         resources = p.get("resources", [])
         require(isinstance(resources, list) and len(resources) <= 16, "Invalid resource count")
         resource_ids, intervals = set(), []
@@ -99,6 +101,9 @@ def validate_profiles(profiles: object) -> list[dict]:
             require(adapter != "v05-basic" or not cap["id"].startswith("command.") or
                     cap["status"] in ("unsupported", "review_required") or cap["id"] in v05_commands,
                     "Unreviewed v0.5b command")
+            require(adapter != "v06-settings" or not cap["id"].startswith("command.") or
+                    cap["status"] in ("unsupported", "review_required") or cap["id"] in v06_commands,
+                    "Unreviewed v0.6 command")
             capability_ids.add(cap["id"])
         require(p["id"] not in ids and p["loaderSha256"] not in hashes, "Duplicate profile identity or release fingerprint")
         ids.add(p["id"]); hashes.add(p["loaderSha256"])

@@ -571,10 +571,10 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertTrue(all(row["status"] in {"unsupported", "review_required"}
                             for row in profile["capabilities"] if row["id"].startswith("command.")))
         # The research candidate stays unreviewed even after a separate, independently
-        # reviewed browsing profile for the same original is bundled by the app.
+        # reviewed compiled adapter for the same original is bundled by the app.
         active = next(row for row in bundled if row["loaderSha256"] == profile["loaderSha256"])
         self.assertTrue(active["reviewed"])
-        self.assertEqual("none", active["commandAdapter"])
+        self.assertEqual("v06-settings", active["commandAdapter"])
         self.assertEqual(profile["resources"], active["resources"])
         from tools.sign_compatibility_pack import validate_profiles
         with self.assertRaises(ValueError):
@@ -749,7 +749,7 @@ class UpdateStudioTests(unittest.TestCase):
         self.assertEqual(parses, studio.analysis_stats()["archive_parses"])
         bundled = json.loads((ROOT / "android/protocol/src/main/resources/compatibility/profiles.json").read_text(encoding="utf-8"))
         self.assertTrue(all(row["reviewed"] is True for row in bundled))
-        self.assertFalse(any(row["commandAdapter"] != "none" and row["release"] == "v0.6" for row in bundled))
+        self.assertEqual("v06-settings", next(row for row in bundled if row["release"] == "v0.6")["commandAdapter"])
 
 
 if __name__ == "__main__":
