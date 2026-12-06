@@ -1,17 +1,33 @@
-# ViceOnline Hub
+# ViceOnline
 
-Open the Online tab. The bottom bar order is Setup, Dashboard, Payloads, Mods, Online, and Updates. Online uses a groups icon in the existing purple and cyan theme. ViceOnline is not listed inside Mods. Basic features work offline without an account. The original v0.6 changelog describes private, password-protected sessions with **two players**, no public session browser, and an experimental story-world experience.
+Online remains between Mods and Updates, with the existing purple/cyan theme. Friends, recent players, reconnect notes, sharing, image/camera QR scanning and deep links are preserved.
 
-Host a private two-player session on your PS5 using Misc Menu → ViceOnline Menu. Enter its displayed session ID into the app and share the password-free invitation with one friend using Android's share menu or the generated QR. Send the session password separately through a private channel. The app stores no session password and includes no console IP address in invitations.
+This private candidate adds an **experimental local companion** for exact original Leonida v0.6. Host, join, leave and status use its original ONL1 mailbox and multiplayer implementation. Automated fixtures and original-artifact checks pass; **physical PS5 and multiplayer behavior are unverified**. No executable code is patched and no matchmaking, NAT traversal, relay or authentication protocol is recreated.
 
-Join a friend by opening their invitation, entering their session ID, selecting a QR image, or using the live camera. Review the ID, then follow the on-screen PS5 steps to enter it and the privately received password in the original menu. Opening a link, scanning a QR, or saving a note never joins a session or transmits to the console. An incoming invitation link opens the Online tab directly and shows the ID for review.
+## Connect
 
-The app-owned invitation format is `leonidaremote://vice/join?v=1&id=123456` (synthetic example). It contains only a decimal ID. The parser rejects other hosts, paths, versions, fragments, credentials, duplicate/extra query fields and encoded ambiguity. IDs are bounded to unsigned 32-bit decimal values, matching the independently checked original log format `session %08x`; actual acceptance and availability must still be confirmed in the original menu. Links require canonical decimal IDs. These are custom Android deep links, not verified HTTPS App Links or the original networking protocol. Install the app before opening them. Other apps could register a custom scheme; never include secrets in a link.
+A private-network computer runs the Python companion while you play. It needs Python 3.10+, a TLS certificate with the computer's IP in its subject alternative name, and a random pairing token. Your PS5 must already run exact original v0.6 and the compatible debugger on port 744. The companion does not install those components. See [installation and qualification](development/VICEONLINE.md).
 
-Local friends are display-name notes, not network identities. Recent players are explicitly recorded by you, not detected online. Saved sessions keep a label, ID and local record timestamp for reconnect reference; session existence and availability remain unknown. Records survive normal app restarts in app-private storage. Backups are disabled. Removing a friend/session or clearing recents affects only this phone.
+In Online, expand **Private companion setup**. Enter the computer's literal private HTTPS address including port, certificate SHA-256 fingerprint and token, then **Pair and check status**. Pairing only checks status. Credentials stay in memory; leaving Online discards them.
 
-QR scanning reads an image selected through Android's picker or a live camera preview. The camera requests the CAMERA permission. That permission is optional: if it is denied, or if the device has no camera, image scanning remains available. A decoded ID is filled in for review and is not used to join. QR image size and decoded dimensions are bounded. Camera frames use the Y plane only. QR content uses the same strict invitation parser as deep links. Image QR scanning was confirmed in user phone testing; live-camera decoding has not yet been physically validated.
+Both the menu producer and separate loader consumer must match compiled fingerprints, and the original heartbeat must advance. Unsupported versions, ambiguous discovery, inaccessible loader/debugger and changed helper mappings disable operations. Keep the original console menu closed while the phone owns requests; do not submit simultaneously from the controller.
 
-Connection status explicitly remains unavailable. Automatic host, join, leave, live status, mobile keyboard forwarding, and chat are not implemented because no supported companion API has been verified. The app never reports a verified connection. The keyboard helper prepares or copies an ID or chat draft only; copying does not send text to PS5. Reconnect notes and NAT guidance describe the manual original-menu workflow. Confirm results in the original session screen. The original's two-player restriction remains authoritative.
+## Create and join
 
-`ViceDirectoryService` defines a future opt-in friends/invitation provider, separate from local storage. `ViceConsoleIntegration` is shipped as `UnavailableViceConsole`: it is disabled, and host, join, leave, status, and chat each return unavailable. It never reports a verified connection. Before replacing it, require documented author-supported interfaces, explicit capability checks, runtime identity, and validation of actual results. Do not infer integration from internal menu labels, memory offsets, discovery traffic or the unrelated PC web renderer. No matchmaking endpoint, public directory, telemetry or account flow is enabled.
+Select **Host a session**, enter a name and private password, then **Create session**. Naming follows the original Session name operation; that buffer also supplies the local display nickname. Names allow 23 printable ASCII characters and passwords 16, without silent truncation.
+
+Only a matching original acknowledgement, successful original result and active nonzero session ID populate the invitation field. Share that ID or QR with one friend. The original two-player limit remains fixed. Send the password separately through a private channel.
+
+To join, enter an ID, open an invitation, scan a QR, or open a saved session. Enter the private password and explicitly confirm **Join**. Links, scans and saved notes never connect automatically. The original result must identify the requested active session before confirmation is shown. This verifies original session membership, not that another player's gameplay is working.
+
+Use **Refresh status** for another observation or **Leave session** for an acknowledged exit. Backgrounding clears the observation. There is no automatic retry/reconnect. After an uncertain write, inspect the console before restarting the companion; repeating a command can create an unintended second request.
+
+## Invitations and records
+
+The app-owned format is `leonidaremote://vice/join?v=1&id=123456` (synthetic example). It contains only a canonical unsigned 32-bit decimal ID, separate from the original wire protocol. Passwords and console addresses never enter links, QR codes, logs or saved records. Zero remains accepted by the legacy invitation parser as a number, but is not an active session.
+
+The parser rejects other hosts/paths/versions, fragments, credentials, duplicate/extra fields and encoded ambiguity. Image decoding is bounded; live-camera decoding needs physical phone validation. Friends/recent players are local notes, not online identities or detected presence. Saved sessions preserve labels/IDs, with availability unknown until observed.
+
+Chat/mobile keyboard, in-session nickname changes, latency, notifications, world settings, friendly fire and teleport remain disabled. Copying a chat draft still only uses the phone clipboard. Manual instructions remain available without a companion.
+
+Pinned TLS and authenticated private IPv4 access are required. Never port-forward the companion/debugger. Certificate replacement by security software must fail pairing; do not disable verification to connect.

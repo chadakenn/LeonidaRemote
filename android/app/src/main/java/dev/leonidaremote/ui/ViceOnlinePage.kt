@@ -23,9 +23,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.leonidaremote.compatibility.readBytesBounded
 import dev.leonidaremote.vice.ViceInvitation
@@ -47,6 +50,12 @@ import dev.leonidaremote.vice.ViceLocalData
 import dev.leonidaremote.vice.ViceLocalStore
 import dev.leonidaremote.vice.ViceManualGuide
 import dev.leonidaremote.vice.ViceQr
+import dev.leonidaremote.vice.ViceCompanionClient
+import dev.leonidaremote.vice.ViceCompanionSnapshot
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,7 +69,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     val scope = rememberCoroutineScope()
     val store = remember { ViceLocalStore(File(context.filesDir, "vice/local.json")) }
     var data by remember { mutableStateOf(ViceLocalData()) }
-    var note by rememberSaveable { mutableStateOf("Manual PS5 connection. Availability is not reported.") }
+    var note by remember { mutableStateOf("Pair a local companion for console controls, or review an invitation.") }
     var handledInvitationRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var storageReady by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("Hub") }
@@ -72,6 +81,76 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     var qr by remember { mutableStateOf<Bitmap?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var liveCamera by rememberSaveable { mutableStateOf(false) }
+    // Pairing credentials and session passwords deliberately never enter saved instance state.
+    var endpoint by remember { mutableStateOf("") }
+    var pairingToken by remember { mutableStateOf("") }
+    var certificate by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var hostName by remember { mutableStateOf("") }
+    var companion by remember { mutableStateOf<ViceCompanionClient?>(null) }
+    var snapshot by remember { mutableStateOf<ViceCompanionSnapshot?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var confirmJoin by remember { mutableStateOf<String?>(null) }
+    var foreground by remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                foreground = false
+                password = ""
+                snapshot = null
+                confirmJoin = null
+            } else if (event == Lifecycle.Event.ON_START) foreground = true
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            password = ""
+            pairingToken = ""
+            companion?.close()
+        }
+    }
+    fun forgetCompanion() {
+        companion?.close()
+        companion = null
+        snapshot = null
+        password = ""
+        confirmJoin = null
+    }
+    fun consoleCall(hosted: Boolean = false, passwordChars: CharArray? = null, action: (ViceCompanionClient) -> ViceCompanionSnapshot) {
+        val client = companion
+        if (client == null || busy) { passwordChars?.fill('\u0000'); return }
+        busy = true
+        snapshot = null
+        keyboard?.hide(); focusManager.clearFocus()
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { action(client) }
+                if (foreground && companion === client) {
+                    snapshot = result
+                    note = result.message
+                    if (hosted && result.operation == "confirmed" && result.state == "hosting") {
+                        result.sessionId?.let { entry = it; qr = null }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (foreground && companion === client) {
+                    snapshot = null
+                    note = if (failure is dev.leonidaremote.vice.ViceCompanionFailure) failure.message.orEmpty()
+                        else "Console result is unknown. Refresh status before another operation."
+                }
+            } finally {
+                passwordChars?.fill('\u0000')
+                password = ""
+                busy = false
+            }
+        }
+    }
+    val canStart = !busy && snapshot?.canCommand == true && snapshot?.state == "idle"
+    val validPassword = password.length in 1..16 && password.all { it.code in 32..126 }
+    val validHostName = hostName.isNotBlank() && hostName.length <= 23 && hostName.all { it.code in 32..126 }
     fun update(action: () -> dev.leonidaremote.vice.ViceLocalData) {
         runCatching(action).onSuccess { data = it; note = "Saved on this phone." }.onFailure { note = it.message ?: "Unable to save" }
     }
@@ -83,6 +162,8 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
         if (invitation != null && handledInvitationRevision != invitationRevision) {
             handledInvitationRevision = invitationRevision
             page = "Join a friend"
+            password = ""
+            confirmJoin = null
             liveCamera = false
             runCatching { ViceInvitation.parse(invitation) }.onSuccess { entry = it; note = "Invitation ready for review. Nothing connected." }
                 .onFailure { entry = ""; note = "Invitation rejected. Use a LeonidaRemote invitation with a decimal session ID." }
@@ -90,6 +171,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     }
     val id = remember(entry) { runCatching { if (entry.startsWith("leonidaremote:")) ViceInvitation.parse(entry) else ViceInvitation.sessionId(entry) }.getOrNull() }
     LaunchedEffect(id) { qr = null }
+    LaunchedEffect(page) { password = ""; confirmJoin = null }
     fun copy(text: String, message: String = "Copied. Type it in the original PS5 menu. Copying does not send it.") {
         keyboard?.hide(); focusManager.clearFocus()
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ViceOnline", text))
@@ -121,7 +203,22 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     }
     BackHandler(enabled = page != "Hub" || liveCamera) {
         liveCamera = false
+        password = ""
         page = "Hub"
+    }
+    confirmJoin?.let { confirmedId ->
+        AlertDialog(onDismissRequest = { confirmJoin = null }, title = { Text("Join this session?") },
+            text = { Text("Join private session $confirmedId with the password you entered? The original two-player limit applies.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmJoin = null
+                    if (canStart && validPassword) {
+                        val secret = password.toCharArray()
+                        password = ""
+                        consoleCall(passwordChars = secret) { it.join(confirmedId, secret) }
+                    }
+                }, enabled = canStart && validPassword) { Text("Confirm join") }
+            }, dismissButton = { TextButton(onClick = { confirmJoin = null }) { Text("Cancel") } })
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -130,10 +227,57 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
             Text("PRIVATE TWO-PLAYER SESSIONS", color = Cyan)
             Text(note, color = Cyan)
         }
+        item {
+            Section("Console connection") {
+                val status = snapshot
+                Text(when {
+                    busy -> "Waiting for the console result…"
+                    status == null -> "No current console status."
+                    status.availability == "ready" && status.state in setOf("hosting", "joined") && status.sessionId != null &&
+                        status.operation !in setOf("pending", "failed", "unknown") ->
+                        "Console reports ${status.state} · session ${status.sessionId}" +
+                            (status.players?.let { " · $it of 2 players" } ?: "")
+                    status.availability == "ready" && status.state == "idle" -> "Console reports no active session."
+                    else -> "Session status unavailable."
+                }, color = Cyan)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GhostButton("Refresh status", { consoleCall { it.status() } }, enabled = companion != null && !busy)
+                    GhostButton("Leave session", { consoleCall { it.leave() } },
+                        enabled = !busy && status?.canCommand == true && status.state in setOf("hosting", "joined"))
+                }
+            }
+            CollapsedDetails("Private companion setup") {
+                OutlinedTextField(endpoint, { if (!busy) { forgetCompanion(); endpoint = it.take(128) } },
+                    label = { Text("Local HTTPS address") }, placeholder = { Text("https://192.168.1.20:8766") },
+                    singleLine = true, enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(pairingToken, { if (!busy) { forgetCompanion(); pairingToken = it.take(256) } },
+                    label = { Text("Pairing token") }, singleLine = true, enabled = !busy,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(certificate, { if (!busy) { forgetCompanion(); certificate = it.take(128) } },
+                    label = { Text("Certificate SHA-256") }, singleLine = true, enabled = !busy,
+                    colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                NeonButton("Pair and check status", {
+                    forgetCompanion()
+                    try {
+                        companion = ViceCompanionClient(endpoint, pairingToken, certificate)
+                        pairingToken = ""
+                        consoleCall { it.status() }
+                    } catch (_: Exception) {
+                        forgetCompanion()
+                        note = "Check the local HTTPS address, pairing token, and certificate fingerprint."
+                    }
+                }, enabled = !busy && endpoint.isNotBlank() && pairingToken.isNotBlank() && certificate.isNotBlank(), modifier = Modifier.fillMaxWidth())
+                GhostButton("Forget pairing", { forgetCompanion(); pairingToken = ""; note = "Pairing forgotten." }, enabled = !busy)
+                Text("Use the address, private token, and certificate fingerprint from your local companion. Pairing stays in memory for this screen. Detailed installation steps are in the private test guide.", color = Muted)
+            }
+        }
         if (page == "Hub") {
             item {
-                NeonButton("Host a session", { page = "Host a session"; entry = ""; qr = null; note = "Create the private session on your PS5, then enter its ID." }, Modifier.fillMaxWidth())
-                NeonButton("Join a friend", { page = "Join a friend"; note = "Review the session ID, then enter it on your PS5." }, Modifier.fillMaxWidth())
+                NeonButton("Host a session", { page = "Host a session"; entry = ""; password = ""; qr = null; note = "Enter a session name and private password." }, Modifier.fillMaxWidth())
+                NeonButton("Join a friend", { page = "Join a friend"; password = ""; note = "Review the invitation and enter the password privately." }, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GhostButton(if (scanning) "Reading image…" else "Scan image", { scanImage.launch("image/*") }, enabled = !scanning, modifier = Modifier.weight(1f))
                     GhostButton(if (liveCamera) "Close camera" else "Live camera", { liveCamera = !liveCamera }, modifier = Modifier.weight(1f))
@@ -144,8 +288,8 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
             }
             item {
                 CollapsedDetails("How to host or join") {
-                    Text("Create or join the session in Leonida on PS5. Enter the displayed session ID here to share it, or copy a friend's ID and type it in the original menu. Invitations open for review; they do not connect automatically.", color = Muted)
-                    Text("Hosting, joining, leaving, live status, and chat from this phone require a verified companion API and are unavailable.", color = Muted)
+                    Text("Pair your private local companion, then create a session or review a friend's invitation and confirm joining. Share a confirmed host ID with one friend. If console controls are unavailable, you can still share an ID displayed by the original PS5 menu.", color = Muted)
+                    Text("Console controls require a paired companion with a verified compatible runtime. Unsupported controls stay disabled. Chat is unavailable.", color = Muted)
                 }
             }
             item { Text("Recent sessions · ${data.sessions.size}", color = Purple) }
@@ -191,12 +335,45 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
             }
         } else {
             item {
+                Section(if (page == "Host a session") "Create on your console" else "Join on your console") {
+                    if (page == "Host a session") {
+                        OutlinedTextField(hostName, { hostName = it.take(64) }, label = { Text("Session name / host nickname") },
+                            isError = hostName.isNotEmpty() && !validHostName, supportingText = { Text("1–23 printable ASCII characters") },
+                            singleLine = true, enabled = !busy, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                    } else {
+                        OutlinedTextField(entry, { entry = it.take(160) }, label = { Text("Session ID or invitation link") }, singleLine = true,
+                            enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                            colors = fieldColors(), modifier = Modifier.fillMaxWidth(), isError = entry.isNotEmpty() && id == null)
+                        Text(if (id == null) "Enter an invitation or a decimal session ID." else "Invitation ID: $id. Review it before joining.", color = Muted)
+                    }
+                    OutlinedTextField(password, { password = it.take(128) }, label = { Text("Private session password") },
+                        isError = password.isNotEmpty() && !validPassword, supportingText = { Text("1–16 printable ASCII characters") },
+                        singleLine = true, enabled = !busy, visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                    if (page == "Host a session") {
+                        NeonButton("Create session", {
+                            val secret = password.toCharArray()
+                            val name = hostName
+                            password = ""
+                            consoleCall(hosted = true, passwordChars = secret) { it.host(name, secret) }
+                        }, enabled = canStart && validHostName && validPassword, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        NeonButton("Join session", { id?.let { confirmJoin = it } },
+                            enabled = canStart && id != null && id != "0" && validPassword, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (!busy && !canStart) Text("Pair a compatible companion and refresh status to enable session controls.", color = Muted)
+                    Text("Passwords are cleared after each request and never saved or included in invitations.", color = Muted)
+                }
+            }
+            item {
                 Section(page) {
-                    OutlinedTextField(entry, { entry = it.take(160) }, label = { Text("Session ID or invitation link") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focusManager.clearFocus() }),
-                        colors = fieldColors(), modifier = Modifier.fillMaxWidth(), isError = entry.isNotEmpty() && id == null)
-                    Text(if (id == null) "Enter the decimal ID shown by the original menu." else "Valid invitation ID: $id. Console acceptance and availability are unverified.", color = Muted)
+                    if (page == "Host a session") {
+                        OutlinedTextField(entry, { entry = it.take(160) }, label = { Text("Created session ID or manual fallback ID") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focusManager.clearFocus() }),
+                            colors = fieldColors(), modifier = Modifier.fillMaxWidth(), isError = entry.isNotEmpty() && id == null)
+                    }
                     OutlinedTextField(sessionLabel, { sessionLabel = it.take(64) }, label = { Text("Local label") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
                     NeonButton("Copy session ID", { copy(requireNotNull(id), "Session ID copied. Type it on the PS5. Nothing was sent.") }, enabled = id != null, modifier = Modifier.fillMaxWidth())
@@ -232,7 +409,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
                     GhostButton("Copy draft", { copy(chat, "Draft copied. The original menu's Send message is what delivers it.") }, enabled = chat.isNotBlank())
                     Text("Direct mobile keyboard and chat forwarding stay disabled. Copying does not message the PS5.", color = Muted)
                 }
-                CollapsedDetails("How to host or join") { Text((if (page == "Host a session") ViceManualGuide.HOST else ViceManualGuide.JOIN) + "\n" + ViceManualGuide.MANUAL, color = Muted) }
+                CollapsedDetails("Manual PS5 fallback") { Text(if (page == "Host a session") ViceManualGuide.HOST else ViceManualGuide.JOIN, color = Muted) }
                 CollapsedDetails("Connection trouble") { Text(ViceManualGuide.NAT, color = Muted) }
             }
         }
