@@ -39,7 +39,9 @@ internal object AppReleaseChecker {
                 val installed = installedVersion(context)
                 val format = Regex("""[vV]?\d+\.\d+\.\d+""")
                 val comparableInstalled = installed.removeSuffix("-ps5test")
-                if (!format.matches(comparableInstalled)) return AppReleaseStatus(message = "Installed version is not comparable.")
+                if (!format.matches(comparableInstalled)) {
+                    return AppReleaseStatus(message = "Development build detected ($installed). Public release version comparison is unavailable.")
+                }
                 var tag: String? = null
                 for (index in 0 until releases.length()) {
                     val release = releases.optJSONObject(index) ?: continue

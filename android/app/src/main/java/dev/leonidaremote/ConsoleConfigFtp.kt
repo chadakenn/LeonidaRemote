@@ -4,6 +4,10 @@ import android.content.Context
 import dev.leonidaremote.research.ConfigFiles
 import dev.leonidaremote.research.ConfigTransfer
 import dev.leonidaremote.research.SavedSettings
+import dev.leonidaremote.community.CommunityKind
+import dev.leonidaremote.community.CommunityRemoteFiles
+import dev.leonidaremote.community.CommunityTransfer
+import dev.leonidaremote.community.CommunityTransferResult
 import org.apache.commons.net.ftp.FTP
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPReply
@@ -13,6 +17,60 @@ import java.time.Duration
 
 /** Explicit, private-LAN FTP connection. No automatic login scans or payload starts. */
 internal object ConsoleConfigFtp {
+    fun installCommunity(context: Context, host: String, port: Int, bytes: ByteArray, sha256: String,
+                         kind: CommunityKind): CommunityTransferResult {
+        require(port == 2121) { "Community XML transfer requires the documented ftpsrv service on port 2121" }
+        return withFtp(context, host, port) { ftp ->
+        val remote = object : CommunityRemoteFiles {
+            private fun full(directory: String, name: String): String {
+                require(directory == "/data/leonida/xml/${kind.directory}") { "Unsupported community destination" }
+                require(name.matches(Regex("[A-Za-z0-9._-]{1,100}")) && name != "." && name != "..") { "Invalid remote filename" }
+                return "$directory/$name"
+            }
+            override fun ensureDirectory(path: String) {
+                require(path == "/data/leonida/xml/${kind.directory}") { "Unsupported community destination" }
+                require(ftp.changeWorkingDirectory("/")) { "FTP root is unavailable" }
+                var current = ""
+                for (segment in path.split('/').filter(String::isNotEmpty)) {
+                    current += "/$segment"
+                    if (!ftp.changeWorkingDirectory(current)) {
+                        val created = ftp.makeDirectory(current)
+                        require(created || ftp.changeWorkingDirectory(current)) { "Cannot access documented XML folder $current" }
+                        require(ftp.changeWorkingDirectory(current)) { "Cannot access documented XML folder $current" }
+                    }
+                }
+            }
+            override fun listEntries(path: String): List<CommunityRemoteFiles.Entry> {
+                require(path == "/data/leonida/xml/${kind.directory}") { "Unsupported community destination" }
+                val listing = ftp.listFiles(path)
+                require(org.apache.commons.net.ftp.FTPReply.isPositiveCompletion(ftp.replyCode)) { "Cannot verify the PS5 destination; no file was changed" }
+                return listing.filter { it.name.isNotEmpty() && it.name != "." && it.name != ".." }
+                    .map { CommunityRemoteFiles.Entry(it.name, it.isFile && !it.isSymbolicLink) }
+            }
+            override fun store(path: String, name: String, content: ByteArray): Boolean =
+                ftp.storeFile(full(path, name), ByteArrayInputStream(content))
+            override fun read(path: String, name: String, maximumBytes: Int): ByteArray? {
+                val input = ftp.retrieveFileStream(full(path, name)) ?: error("Cannot read back the staged XML")
+                val output = ByteArrayOutputStream()
+                input.use {
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = it.read(buffer)
+                        if (count < 0) break
+                        require(output.size() + count <= maximumBytes) { "Remote XML exceeds the verified size limit" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+                require(ftp.completePendingCommand()) { "FTP readback did not complete" }
+                return output.toByteArray()
+            }
+            override fun rename(path: String, from: String, to: String): Boolean = ftp.rename(full(path, from), full(path, to))
+            override fun delete(path: String, name: String): Boolean = ftp.deleteFile(full(path, name))
+        }
+        CommunityTransfer.install(bytes, sha256, kind, remote)
+        }
+    }
+
     fun <T> playerLibrary(context: Context, host: String, port: Int,
                           action: (dev.leonidaremote.compatibility.PlayerLibraryFiles) -> T): T = withFtp(context, host, port) { ftp ->
         val directory = dev.leonidaremote.compatibility.LeonidaPlayer.DIRECTORY

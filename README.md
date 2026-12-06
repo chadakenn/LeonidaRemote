@@ -2,9 +2,9 @@
 
 # LeonidaRemote
 
-**Your Leonida story-mode controls, right on your Android phone.**
+**A phone companion for the original Leonida menu on PS5.**
 
-LeonidaRemote is a free-to-download, independent companion app for the original Leonida menu on a compatible PS5. Browse searchable game catalogs, save favorite items, manage supported releases and use available gameplay controls over your local network.
+LeonidaRemote is a free-to-download, independent companion app for the original Leonida menu on a compatible PS5. Browse searchable game catalogs, save favorite items, manage supported releases, transfer validated community XML, and use the gameplay controls verified for each original version over your local network.
 
 [Download signed APK](https://github.com/chadakenn/LeonidaRemote/releases) · [Quick start](docs/QUICK_START.md) · [Report a bug](https://github.com/chadakenn/LeonidaRemote/issues)
 
@@ -14,7 +14,7 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 
 - Exact original Leonida v0.6 / Loader 1.9 recognition, alongside v0.4b1 and v0.5b.
 - [ViceOnline Hub](docs/VICEONLINE.md) has its own Online tab: private invitation sharing, Android links, image and live-camera QR review, local friends, and saved reconnect notes. Hosting and joining remain guided through the original PS5 menu. Automatic host, join, leave, status, and chat stay disabled.
-- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, including shared XML and batches, preview, search, folders, categories, favorites, backup, export, and sharing for documented outfits, garage cars, model favorites, Spooner formats, and version-2 teleport name and author metadata. Coordinate records stay opaque. Verified name and author edits are saved as a new file. A full library stays within the 512 KiB index, and a change that would exceed it is refused.
+- [Community Studio](docs/COMMUNITY_STUDIO.md): secure XML import, preview, organization, favorites, backup, export, and sharing for documented formats. Validated files can be transferred over private-LAN ftpsrv FTP (port 2121), read back and hash-verified, then manually reloaded in the original menu. Transfer does not apply or execute a file.
 - IPL/interior browsing for all 1,729 original row labels in 11 groups. Forty extra listings of repeated records stay in every group they belong to. Live map actions remain disabled.
 - Version-aware config and language paths for v0.6. No automatic file migration.
 - Offline cached original resources and signed compatibility pack 4 (prepared, unpublished).
@@ -26,7 +26,7 @@ LeonidaRemote is a free-to-download, independent companion app for the original 
 - v0.5b Player MP3 library browsing and file transfers; playback stays in the original PS5 menu.
 - Existing v0.4b1 studios and controls retained.
 
-**v0.5b support is partial.** Resource browsing is not the same as executing gameplay actions. The seven new settings have automated and static validation; physical PS5 effects still need verification. Unreviewed commands remain disabled.
+**v0.6 is browse and file-management support only for gameplay studios.** Its characters, outfits, garments, animations, objects and vehicle parts have no verified phone command interface; catalog selections do not apply them. Community XML transfer requires a manual reload in Leonida. ViceOnline hosting/joining remain manual on PS5. v0.5b support is also partial: seven settings have static and automated validation, but their physical effects remain subject to the testing checklist. Unreviewed commands remain disabled.
 
 ## Screenshots
 
@@ -103,13 +103,13 @@ Existing permanently signed installations can normally be updated without uninst
 | Favorites | Search and reopen saved items without browsing the entire catalog |
 | Music | Original AirPlay-compatible receiver and v0.5b Player library management |
 | Online | Invitation review, local friends, and saved reconnect notes. Automatic session commands stay disabled |
-| Community Studio | Documented XML import, organization, backup, and sharing |
+| Community Studio | Documented XML import, organization, backup, sharing, and verified file transfer with manual reload |
 
 Availability depends on the running original and the verified compatibility profile. Unsupported actions stay disabled.
 
 ## Beta limitations
 
-Back up saves and verify effects in game. Do not retry an unconfirmed command blindly or bypass version checks. Physical testing is incomplete, particularly for v0.5b gameplay and Player audio. Vehicle-part installation, weapon customization, paired animation playback, patch execution and other unreviewed v0.5b remote commands are not supported yet. Google Cast is not supported.
+Back up saves and verify effects in game. Do not retry an unconfirmed command blindly or bypass version checks. v0.6 gameplay selections, vehicle-part installation, weapon customization, paired animation playback, patch execution, and automatic ViceOnline session controls are not available. The seven v0.5b settings and Player audio still need physical verification. Google Cast is not supported.
 
 Keep console services on a trusted private network; never expose them to the internet.
 

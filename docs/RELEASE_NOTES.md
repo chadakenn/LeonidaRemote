@@ -4,6 +4,14 @@ Private development build on top of the v0.5.0 RC2 candidate. Not a public relea
 
 The notes below include the v0.5.0 candidate work plus the Online tab, camera lifecycle review, Community Studio folders and backup, and the full IPL browser. The camera path was exercised in the emulator, but live QR decoding from a camera frame remains unverified. Automatic ViceOnline console operations stay disabled.
 
+## Final validation candidate updates
+
+- Community Studio can transfer validated v0.6 XML through documented ftpsrv FTP on port 2121. It preserves original bytes, uses a unique destination, checks the staged and installed SHA-256, honors the 200-file folder limit, and requires manual reload in Leonida. Transfer does not apply a file.
+- ViceOnline puts host/join, session entry, share, QR, and scan actions first; detailed manual instructions are collapsed. It continues to require PS5-side hosting and joining; automatic session control and chat remain unavailable.
+- Development-build update checking now explains that public release comparison is unavailable for a development version.
+- Grok's independent comparison confirms v0.6 browsing catalogs but no command adapter. v0.4b1 and v0.5b commands remain gated by their original exact loader fingerprints.
+- A permanent-certificate production-package update test remains a physical release blocker; no production-signed APK is placed in public repository artifacts.
+
 # LeonidaRemote v0.5.0 development candidate
 
 Adds original Leonida v0.6 / Loader 1.9 compatibility before publishing the previous release candidate. No public release or main merge has occurred.

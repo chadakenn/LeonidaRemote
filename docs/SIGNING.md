@@ -34,4 +34,8 @@ Alternatively use [Actions secrets and variables](https://github.com/chadakenn/L
 4. The workflow audits files, tests, builds, signs, verifies the pinned certificate, and publishes a versioned GitHub prerelease with the APK and `SHA256SUMS.txt`. It refuses development version names, missing secrets, or certificate mismatch. The release job never runs for pull requests.
 5. Verify the published APK signature, certificate fingerprint, package/version and checksum. Install it over the existing permanently signed production app and confirm local data remains. A debug-signed test app may require a one-time uninstall; that does not establish production update behavior.
 
+## Production update-in-place check
+
+The permanent-certificate update test remains a release blocker. Create and transfer the `dev.leonidaremote` test APK through a private maintainer-controlled process, verify its package/version/certificate and checksum locally, then install it over the existing production app and check local data preservation. Do not place a production-signed APK in a public repository artifact: people with repository read access can download Actions artifacts. The release workflow stays restricted to `main` and requires the explicit physical-validation gate.
+
 Never change or regenerate the permanent key. For later releases, use a new versionName and an increasing versionCode. Do not replace an existing release asset with another build.

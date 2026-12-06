@@ -31,9 +31,9 @@ Player library management can list and transfer MP3 files through the supported 
 
 ## v0.6
 
-The Online tab is the ViceOnline hub. It reviews decimal invitations, shared Android links, image QR codes, and the live camera, and it keeps local friends and reconnect notes on the phone. Host, join, leave, status, and chat stay unavailable.
+The Online tab is the ViceOnline hub. It reviews decimal invitations, shared Android links, image QR codes, and the live-camera scanner, and it keeps local friends and reconnect notes on the phone. Image scanning was confirmed in user phone testing; live-camera decoding remains unverified on physical hardware. Host, join, leave, status, and chat stay unavailable.
 
-Community Studio, opened from Mods, imports documented outfit, garage, model-favorite, map, build, and version-2 teleport files. It can search, folder, categorize, favorite, back up, restore, and share them. A full library stays within the 512 KiB index. Teleport coordinates stay opaque.
+Community Studio, opened from Mods, imports documented outfit, garage, model-favorite, map, build, and version-2 teleport files. It can search, organize, favorite, back up, restore, export, and share them. For v0.6, validated XML can be transferred through ftpsrv FTP on port 2121 over the same private Wi-Fi network. The app reads the bytes back to verify SHA-256 and preserves conflicting existing files. Reload the folder in the original XML Community Menu; transfer does not apply the file. FTP is unencrypted. A full library stays within the 512 KiB index. Teleport coordinates stay opaque.
 
 The IPL browser lists all 1,729 stored labels in 11 groups. Repeated records stay in every group they belong to. Rows are labels, and map-load commands stay disabled.
 

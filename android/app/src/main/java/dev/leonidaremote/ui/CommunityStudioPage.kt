@@ -49,10 +49,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import dev.leonidaremote.AppModel
+import dev.leonidaremote.AppUi
+import dev.leonidaremote.ConsoleConfigFtp
+import dev.leonidaremote.ManagerLan
+import dev.leonidaremote.community.CommunityTransferStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CommunityStudioPage(
+    model: AppModel,
+    ui: AppUi,
     onBack: () -> Unit,
     sharedImport: Uri? = null,
     sharedRevision: Long = 0,
@@ -77,6 +84,7 @@ internal fun CommunityStudioPage(
     var busy by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmInstall by remember { mutableStateOf(false) }
     var exportBytes by remember { mutableStateOf<ByteArray?>(null) }
     var handledShare by rememberSaveable { mutableStateOf<Long?>(null) }
     suspend fun reload() { records = withContext(Dispatchers.IO) { store.records() } }
@@ -180,6 +188,37 @@ internal fun CommunityStudioPage(
             val item = selected ?: return@TextButton
             work { withContext(Dispatchers.IO) { store.remove(item.hash) }; selected = null; preview = null; reload(); note = "Local XML removed." }
         }) { Text("Remove") } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
+    if (confirmInstall) AlertDialog(onDismissRequest = { if (!busy) confirmInstall = false },
+        title = { Text("Transfer validated XML to PS5?") },
+        text = { Text("The file will be copied to its documented v0.6 folder over your selected private-LAN FTP service and read back for SHA-256 verification. Existing files are preserved; a different file is never replaced. This transfers the file only. Reload its folder in the original XML Community Menu to apply it. FTP is unencrypted.") },
+        confirmButton = { TextButton(enabled = !busy, onClick = {
+            confirmInstall = false
+            val item = selected ?: return@TextButton
+            work {
+                if (!model.beginConfigTransfer()) error("Another console operation is in progress")
+                try {
+                    val currentUi = model.ui.value
+                    require(currentUi.hostConfirmed && !currentUi.simulator) { "Confirm your PS5 connection in Setup first" }
+                    require(currentUi.originalRelease?.profile?.release == "v0.6") { "Import the verified v0.6 original first" }
+                    val host = currentUi.host
+                    val wifi = ManagerLan.wifi(context) ?: error("Connect to the PS5 Wi-Fi network first")
+                    require(ManagerLan.onSubnet(context, host)) { "Confirm the PS5 on your private Wi-Fi subnet" }
+                    val content = withContext(Dispatchers.IO) { store.preview(item.hash) }
+                    require(content.kind.name == item.kind && content.sha256 == item.hash) { "Saved XML changed; transfer refused" }
+                    val result = withContext(Dispatchers.IO) {
+                        require(ManagerLan.wifi(context)?.network == wifi.network && ManagerLan.onSubnet(context, host)) {
+                            "Wi-Fi changed; reconnect to the confirmed PS5 before transferring"
+                        }
+                        ConsoleConfigFtp.installCommunity(context, host, 2121, content.bytes, content.sha256, content.kind)
+                    }
+                    note = when (result.status) {
+                        CommunityTransferStatus.INSTALLED -> "Uploaded and verified ${result.path}. Reload ${content.kind.directory} in the original menu to apply it."
+                        CommunityTransferStatus.ALREADY_INSTALLED -> "The matching file is already on PS5 at ${result.path}; nothing was changed."
+                    }
+                } finally { model.endConfigTransfer() }
+            }
+        }) { Text("Transfer and verify") } },
+        dismissButton = { TextButton(onClick = { confirmInstall = false }, enabled = !busy) { Text("Cancel") } })
     val current = selected
     val folders = records.map { it.folder }.filter { it.isNotBlank() }.distinct().sorted()
     val visible = records.filter { (kind == null || it.kind == kind) && (folderFilter == null || it.folder == folderFilter) && (!favoritesOnly || it.favorite) &&
@@ -206,7 +245,13 @@ internal fun CommunityStudioPage(
                     Text("Folder: ${current.folder.ifEmpty { "Library" }} · ${current.category.ifEmpty { "Uncategorized" }}", color = Muted)
                     Text(preview?.summary?.joinToString("\n").orEmpty(), color = Muted)
                     Text("SHA-256 ${current.hash.take(16)}… · original destination /data/leonida/xml/${CommunityKind.valueOf(current.kind).directory}/", color = Muted)
-                    Text("Share or export the original bytes, copy the file into that folder with your trusted FTP setup, then choose Reload folder in the original XML Community Menu.", color = Muted)
+                    Text("After transfer, reload this folder in the original XML Community Menu to apply the file.", color = Muted)
+                    Text("Requires the documented ftpsrv FTP service on port 2121 and the same private Wi-Fi network.", color = Muted)
+                    Text(if (ui.originalRelease?.profile?.release != "v0.6") "Import your verified v0.6 original to enable its documented XML folders."
+                        else if (!ui.hostConfirmed || ui.simulator) "Connect and confirm the PS5 in Setup to transfer files."
+                        else "Validated XML · existing files are preserved · manual reload required.", color = Muted)
+                    NeonButton("Install to PS5", { confirmInstall = true }, Modifier.fillMaxWidth(),
+                        enabled = !busy && !ui.busy && ui.hostConfirmed && !ui.simulator && ui.originalRelease?.profile?.release == "v0.6")
                     OutlinedTextField(folder, { folder = it.take(40) }, label = { Text("Folder") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(category, { category = it.take(40) }, label = { Text("Category") }, singleLine = true,

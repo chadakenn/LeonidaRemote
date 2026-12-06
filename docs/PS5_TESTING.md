@@ -24,6 +24,8 @@ Complete this pass on one supported console before the longer lists. Record the 
 - [ ] Open all six tabs: Setup, Dashboard, Payloads, Mods, Online, Updates.
 - [ ] On Online, Host, Join, Leave, Status, and Send chat stay disabled. A valid invitation link and one image QR open for review and stay unconnected. A non-canonical ID, an extra password field, and a non-invitation image are rejected.
 - [ ] Import one documented community XML file, star it, write a backup, and restore that backup. Local files absent from the backup remain.
+- [ ] Configure the documented ftpsrv FTP service on port 2121. Transfer a validated Community Studio file over the same private Wi-Fi, verify the final path/hash, and confirm another file with the same destination name remains unchanged. Reload its folder in Leonida and record whether the original menu accepts it. File transfer itself does not apply the content.
+- [ ] Confirm v0.6 character, outfit, garment, vehicle, animation, object, weapon, teleport, bodyguard, IPL and setting catalogs do not claim to execute remote game actions. Those controls remain unavailable until a v0.6 command interface is independently verified.
 - [ ] Open IPLs and interiors. All 1,729 labels in 11 groups are listed. A repeated record stays in every group it belongs to. No row offers a load command.
 
 ### Compatibility pack and stop
@@ -112,4 +114,5 @@ These lists remain for a fuller session after the v0.6.0 pass.
 
 - [ ] Record each item as passed, failed or untested, with the precise original release and affected feature.
 - [ ] Resolve crashes and unintended changes before considering publication. Keep remaining experimental or unsupported features clearly labeled.
+- [ ] Prepare a `dev.leonidaremote` update APK through a private maintainer-controlled signing process. Verify the permanent certificate and checksum locally, install it over the permanently signed production app, and confirm update-in-place plus local data preservation. Do not put this signed APK in public Actions artifacts. This is separate from the debug-signed `dev.leonidaremote.ps5test` app.
 - [ ] Re-run automated checks and the unsigned release build after fixes. Publishing an APK remains a separate action.

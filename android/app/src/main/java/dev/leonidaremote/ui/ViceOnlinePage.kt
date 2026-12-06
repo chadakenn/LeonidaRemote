@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,11 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.leonidaremote.compatibility.readBytesBounded
-import dev.leonidaremote.vice.UnavailableViceConsole
 import dev.leonidaremote.vice.ViceInvitation
 import dev.leonidaremote.vice.ViceLocalData
 import dev.leonidaremote.vice.ViceLocalStore
@@ -52,10 +55,12 @@ import java.io.File
 @Composable
 internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val store = remember { ViceLocalStore(File(context.filesDir, "vice/local.json")) }
     var data by remember { mutableStateOf(ViceLocalData()) }
-    var note by rememberSaveable { mutableStateOf("Offline and private. No account needed.") }
+    var note by rememberSaveable { mutableStateOf("Manual PS5 connection. Availability is not reported.") }
     var handledInvitationRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var storageReady by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("Hub") }
@@ -67,7 +72,6 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     var qr by remember { mutableStateOf<Bitmap?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var liveCamera by rememberSaveable { mutableStateOf(false) }
-    val console = remember { UnavailableViceConsole }
     fun update(action: () -> dev.leonidaremote.vice.ViceLocalData) {
         runCatching(action).onSuccess { data = it; note = "Saved on this phone." }.onFailure { note = it.message ?: "Unable to save" }
     }
@@ -87,6 +91,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
     val id = remember(entry) { runCatching { if (entry.startsWith("leonidaremote:")) ViceInvitation.parse(entry) else ViceInvitation.sessionId(entry) }.getOrNull() }
     LaunchedEffect(id) { qr = null }
     fun copy(text: String, message: String = "Copied. Type it in the original PS5 menu. Copying does not send it.") {
+        keyboard?.hide(); focusManager.clearFocus()
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ViceOnline", text))
         note = message
     }
@@ -122,15 +127,11 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
         item {
             PageHeading(Icons.Outlined.Groups, "ViceOnline")
             if (page != "Hub") GhostButton("Back to hub", { liveCamera = false; page = "Hub" })
-            Text("PRIVATE SESSIONS · 2 PLAYERS", color = Cyan)
+            Text("PRIVATE TWO-PLAYER SESSIONS", color = Cyan)
             Text(note, color = Cyan)
         }
         if (page == "Hub") {
             item {
-                Section("Manual connection") {
-                    Text(ViceManualGuide.MANUAL, color = Muted)
-                    Text("Open the Online tab anytime. An invitation link opens this page for review and does not join.", color = Muted)
-                }
                 NeonButton("Host a session", { page = "Host a session"; entry = ""; qr = null; note = "Create the private session on your PS5, then enter its ID." }, Modifier.fillMaxWidth())
                 NeonButton("Join a friend", { page = "Join a friend"; note = "Review the session ID, then enter it on your PS5." }, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,18 +143,9 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
                 }, onClose = { liveCamera = false })
             }
             item {
-                Section("Companion API") {
-                    Text(ViceManualGuide.UNAVAILABLE, color = Muted)
-                    Text(if (console.enabled) "Adapter enabled." else "Host, join, leave, status, and chat are disabled.", color = Muted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GhostButton("Host", {}, enabled = false, modifier = Modifier.weight(1f))
-                        GhostButton("Join", {}, enabled = false, modifier = Modifier.weight(1f))
-                        GhostButton("Leave", {}, enabled = false, modifier = Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GhostButton("Status", {}, enabled = false, modifier = Modifier.weight(1f))
-                        GhostButton("Send chat", {}, enabled = false, modifier = Modifier.weight(1f))
-                    }
+                CollapsedDetails("How to host or join") {
+                    Text("Create or join the session in Leonida on PS5. Enter the displayed session ID here to share it, or copy a friend's ID and type it in the original menu. Invitations open for review; they do not connect automatically.", color = Muted)
+                    Text("Hosting, joining, leaving, live status, and chat from this phone require a verified companion API and are unavailable.", color = Muted)
                 }
             }
             item { Text("Recent sessions · ${data.sessions.size}", color = Purple) }
@@ -171,8 +163,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
                 }
             }
             item {
-                Section("Reconnect") { Text(ViceManualGuide.RECONNECT, color = Muted) }
-                Section("If the original menu cannot connect") { Text(ViceManualGuide.NAT, color = Muted) }
+                CollapsedDetails("Connection help") { Text(ViceManualGuide.RECONNECT + "\n" + ViceManualGuide.NAT, color = Muted) }
                 Section("Friends on this phone") {
                     OutlinedTextField(friend, { friend = it.take(64) }, label = { Text("Name") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
@@ -201,20 +192,22 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
         } else {
             item {
                 Section(page) {
-                    Text(if (page == "Host a session") ViceManualGuide.HOST else ViceManualGuide.JOIN, color = Muted)
-                    Text(ViceManualGuide.MANUAL, color = Muted)
                     OutlinedTextField(entry, { entry = it.take(160) }, label = { Text("Session ID or invitation link") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next), colors = fieldColors(), modifier = Modifier.fillMaxWidth(), isError = entry.isNotEmpty() && id == null)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focusManager.clearFocus() }),
+                        colors = fieldColors(), modifier = Modifier.fillMaxWidth(), isError = entry.isNotEmpty() && id == null)
                     Text(if (id == null) "Enter the decimal ID shown by the original menu." else "Valid invitation ID: $id. Console acceptance and availability are unverified.", color = Muted)
                     OutlinedTextField(sessionLabel, { sessionLabel = it.take(64) }, label = { Text("Local label") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
                     NeonButton("Copy session ID", { copy(requireNotNull(id), "Session ID copied. Type it on the PS5. Nothing was sent.") }, enabled = id != null, modifier = Modifier.fillMaxWidth())
                     NeonButton("Share private invitation", {
+                        keyboard?.hide(); focusManager.clearFocus()
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, ViceInvitation.link(requireNotNull(id))), "Share with one friend"))
                     }, enabled = id != null, modifier = Modifier.fillMaxWidth())
                     Text("The invitation contains only the ID. No console address or password is stored or shared.", color = Muted)
                     GhostButton("Show invitation QR", {
+                        keyboard?.hide(); focusManager.clearFocus()
                         val matrix = ViceQr.encode(requireNotNull(id))
                         qr = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).also { bmp ->
                             for (y in 0 until 512) for (x in 0 until 512) bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
@@ -233,14 +226,24 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
                 }
             }
             item {
-                Section("Keyboard helper") {
+                CollapsedDetails("Keyboard helper") {
                     OutlinedTextField(chat, { chat = it.take(256) }, label = { Text("Chat draft · not sent") },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
                     GhostButton("Copy draft", { copy(chat, "Draft copied. The original menu's Send message is what delivers it.") }, enabled = chat.isNotBlank())
                     Text("Direct mobile keyboard and chat forwarding stay disabled. Copying does not message the PS5.", color = Muted)
                 }
-                Section("Connection trouble") { Text(ViceManualGuide.NAT, color = Muted) }
+                CollapsedDetails("How to host or join") { Text((if (page == "Host a session") ViceManualGuide.HOST else ViceManualGuide.JOIN) + "\n" + ViceManualGuide.MANUAL, color = Muted) }
+                CollapsedDetails("Connection trouble") { Text(ViceManualGuide.NAT, color = Muted) }
             }
         }
+    }
+}
+
+@Composable
+private fun CollapsedDetails(title: String, body: @Composable () -> Unit) {
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+    Section(title) {
+        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide details" else "Show details") }
+        if (expanded) body()
     }
 }
