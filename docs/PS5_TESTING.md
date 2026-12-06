@@ -22,7 +22,7 @@ Complete this pass on one supported console before the longer lists. Record the 
 ### Online, Community Studio, and IPL
 
 - [ ] Open all six tabs: Setup, Dashboard, Payloads, Mods, Online, Updates.
-- [ ] On Online, Host, Join, Leave, Status, and Send chat stay disabled. A valid invitation link and one image QR open for review and stay unconnected. A non-canonical ID, an extra password field, and a non-invitation image are rejected.
+- [ ] On Online, phone-controlled hosting, joining, leaving, live status, and chat remain unavailable. The Host/Join pages provide manual PS5 instructions and invitation tools. A valid invitation link and one image QR open for review and stay unconnected. A non-canonical ID, an extra password field, and a non-invitation image are rejected.
 - [ ] Import one documented community XML file, star it, write a backup, and restore that backup. Local files absent from the backup remain.
 - [ ] Configure the documented ftpsrv FTP service on port 2121. Transfer a validated Community Studio file over the same private Wi-Fi, verify the final path/hash, and confirm another file with the same destination name remains unchanged. Reload its folder in Leonida and record whether the original menu accepts it. File transfer itself does not apply the content.
 - [ ] Confirm v0.6 character, outfit, garment, vehicle, animation, object, weapon, teleport, bodyguard, IPL and setting catalogs do not claim to execute remote game actions. Those controls remain unavailable until a v0.6 command interface is independently verified.

@@ -12,10 +12,10 @@ The operator also reported that v0.6 character, outfit, and other catalog choice
 
 | Check | Result |
 | --- | --- |
-| JVM protocol tests, with private original archives | 256 passed, 0 failed, 0 skipped |
+| JVM protocol tests, with private original archives | 258 passed, 0 failed, 0 skipped |
 | Python tests with private originals and pinned analysis dependencies | 135 passed, 0 failed, 0 skipped |
 | Native host tests | 6 passed |
-| Total | **397 passed, 0 failed, 0 skipped** |
+| Total | **399 passed, 0 failed, 0 skipped** |
 | Android lint: Debug | 0 errors; 12 warnings, 4 informational findings |
 | Android lint: PS5 Test and unsigned Release | 0 errors; 9 warnings, 4 informational findings per variant |
 | Android builds | Debug, PS5 Test, and unsigned Release passed |
@@ -35,6 +35,8 @@ wsl.exe make -C native test
 
 The private source originals are read locally for optional evidence checks. They are not tracked or included in APKs.
 
+The 2026-12-06 continuation preserved the existing implementation and six refreshed screenshots. Two additional transfer regressions cover interrupted uploads/refused renames and destination names reserved by directories or symbolic links. The first local run hit Windows `AccessDeniedException` during an atomic temporary-index replacement; the complete JVM rerun passed all 258 tests, including the 1,200-record organization/restart/backup/restore regression. No storage behavior was weakened to obtain that result. Python (135) and native (6) were rerun successfully with the existing toolchains and private originals. No command adapter, reviewed profile, gameplay address, or publication gate was changed.
+
 ## Index recovery and library preservation
 
 A legal 1,200-record library with 40-character multibyte categories previously wrote a 524,391-byte JSON index while the reader accepted only 512 KiB. `CommunityStore` now writes a compact bounded index when JSON exceeds the limit. On opening a legacy JSON index up to 768 KiB, it validates and atomically rewrites the index within 512 KiB. Failed writes preserve the prior readable index. Automated tests reproduce the old size boundary, reopen the library, verify all 1,200 records after restart, and back up and restore the full library.
@@ -51,9 +53,13 @@ The live camera lifecycle was reviewed in source and camera permissions/navigati
 
 ## Private test APK and signing
 
-The new private candidate is `artifacts/private-testing/LeonidaRemote-v0.6.0-final-validation-ps5test.apk`, version `0.6.0-dev-ps5test`, code `600`, package `dev.leonidaremote.ps5test`, size 23,058,212 bytes, SHA-256 `29894bbb4fd525d1c0869434c453a43883eca481b493c5659177bd0b35640f1a`. It is debug/test signed with APK v2 certificate SHA-256 `5c1320bd5c05d8ccd3598fb9ece01d8ad45d3fe893203bddced36a3a7ba0417b`, matching the retained RC2 certificate. The prior APK and its checksum were not overwritten.
+The final local private candidate is `artifacts/private-testing/LeonidaRemote-v0.6.0-release-ready-ps5test.apk`, version `0.6.0-dev-ps5test`, code `600`, package `dev.leonidaremote.ps5test`, SHA-256 `ec3e36b1daf6a5127332f0a89b3e700745198794fc0305ab4b9e6c6d8a9567cb`. APK v2 verification passed with debug/test certificate SHA-256 `5c1320bd5c05d8ccd3598fb9ece01d8ad45d3fe893203bddced36a3a7ba0417b`, matching retained RC2. The complete local Gradle command above passed, including all three builds and lint variants. The emulator accepted `adb install -r` and reported a successful cold launch (10,432 ms adb TotalTime); no uninstall or data clearing was performed. This is an emulator startup check, not a gameplay timing measurement. Previous APKs and checksums were preserved.
 
-The production application ID remains `dev.leonidaremote`. Permanent signing configuration and certificate were not changed or regenerated. A production-signed update-in-place APK was not built: public repository Actions artifacts are readable by repository readers, so there is no safe private artifact channel prepared here. This remains a release blocker. The GitHub release workflow remains manual, restricted to `main`, and requires the `physical_ps5_validated` input. It rejects the current `0.6.0-dev` version. Do not set the production version to `0.6.0` or run publication until the physical checklist is complete.
+The production-signed candidate is `artifacts/private-testing/LeonidaRemote-v0.6.0-production-update-candidate.apk`, size 16,020,786 bytes, SHA-256 `b79dbc436db97107e404da1a7446254a7ea2f1a3af27aeb7ec480d223d90025a`. Package/version/code are `dev.leonidaremote` / `0.6.0-dev` / `600`. APK v2/v3 verification passed locally and its certificate matched the existing `ANDROID_RELEASE_CERT_SHA256` repository variable. The key, password, alias, and pinned signing certificate were not regenerated or changed.
+
+[Signing-only Actions run 47633541777](https://github.com/chadakenn/LeonidaRemote/actions/runs/47633541777) passed on source commit `a7cd018c7dc4645be51bd9ce640d03276cdcd514`. It tested/built the release APK, signed with the existing credentials, verified the pinned certificate, and uploaded only an authenticated CMS AES-256-GCM encrypted artifact with one-day retention. The separate encryption private key stayed local. Local full-APK encryption/decryption preserved bytes, and modified ciphertext was rejected. The downloaded candidate was authenticated/decrypted and its signature, package/version/code and checksum checked locally. Offline CI run `47633546729` also passed. Private-original checks are supplied by the local tests, not assumed from CI.
+
+Production update-in-place on the operator's phone remains untested. Follow [SIGNING.md](SIGNING.md) and the physical checklist without uninstalling the existing production app. The GitHub publication workflow remains manual, restricted to `main`, and requires `physical_ps5_validated`; it rejects `0.6.0-dev`. No release, tag, main merge, or plaintext signed Actions artifact was created. Do not set production version `0.6.0` or run publication until physical validation is recorded.
 
 ## Remaining physical validation
 
@@ -64,6 +70,6 @@ The production application ID remains `dev.leonidaremote`. Permanent signing con
 - Exercise supported v0.4b1 and experimental v0.5b effects on the supported PS5/game profile.
 - Confirm one private two-console ViceOnline session and original session limits; the app must continue to present manual instructions without a verified companion API.
 - Point a live camera at a synthetic invitation QR and verify it opens review only.
-- Prepare a production-package update APK through a private signing process and check update-in-place over the permanently signed production app, including local data preservation.
+- Use the prepared production-package APK to check update-in-place over the permanently signed production app, including local data preservation.
 
 Emulator results are not PS5 results. No release is ready for publication until these checks are recorded by the operator.
