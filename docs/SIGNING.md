@@ -28,9 +28,16 @@ Alternatively use [Actions secrets and variables](https://github.com/chadakenn/L
 
 ## Publish
 
-1. Review release contents, third-party distribution permissions and screenshots before publishing. The project is independent, and does not grant rights to the original loader or game assets.
-2. Merge reviewed changes to main after CI passes. In Actions choose **Publish signed Android beta**, Run workflow, branch main.
-3. The workflow tests, builds, signs, verifies the certificate pin, and publishes a versioned GitHub prerelease with APK and SHA256SUMS.txt. Missing secrets or certificate mismatch abort publication. The release job never runs for pull requests.
-4. Check the published release and download it to a test phone. Debug builds signed with a different key need one final uninstall; future signed releases update in place when the application ID, key and increasing versionCode are retained.
+1. Complete and privately record every required physical PS5 check in [the testing checklist](PS5_TESTING.md), including the production-signed update-in-place check. Emulator results do not satisfy this gate.
+2. After physical validation, review release contents, distribution permissions, screenshots, and the public release notes. Change only production `versionName` from `0.6.0-dev` to `0.6.0`; retain application ID `dev.leonidaremote`, versionCode `600`, the permanent keystore, alias, and certificate fingerprint. Run the full validation suite and confirm CI passes on the reviewed commit.
+3. Merge the approved candidate to `main` only after the physical evidence and CI review. In Actions select **Publish signed Android beta**, choose branch `main`, and set `physical_ps5_validated` to true only after the checklist is complete.
+4. The workflow audits files, tests, builds, signs, verifies the pinned certificate, and publishes a versioned GitHub prerelease with the APK and `SHA256SUMS.txt`. It refuses development version names, missing secrets, or certificate mismatch. The release job never runs for pull requests.
+5. Verify the published APK signature, certificate fingerprint, package/version and checksum. Install it over the existing permanently signed production app and confirm local data remains. A debug-signed test app may require a one-time uninstall; that does not establish production update behavior.
 
-Increment versionName and versionCode for each release. Keep the same key and fingerprint; losing the key prevents normal updates. Do not replace an existing release asset with another build.
+## Production update-in-place check
+
+The permanent-certificate update test remains a release blocker. The existing **Android debug APK** workflow now has an optional `candidate_recipient_certificate` input for private signing only. Supply a PEM public encryption certificate whose private key is kept locally, and dispatch the reviewed candidate branch. It uses the existing permanent signing secrets, checks the pinned signing fingerprint and production package/version, then encrypts the APK with authenticated CMS AES-256-GCM. Only `candidate.apk.cms` is uploaded, retained for one day. No release, tag, merge, or plaintext signed artifact is created. The encryption certificate is separate from the permanent Android signing key.
+
+Decrypt locally with `openssl cms -decrypt -binary -inform DER -in candidate.apk.cms -recip recipient.pem -inkey recipient.key -out candidate.apk`. Verify with `apksigner verify --verbose --print-certs`, check the certificate against `ANDROID_RELEASE_CERT_SHA256`, check package `dev.leonidaremote`, version `0.6.0-dev`, code `600`, and record SHA-256. Install over the existing permanently signed production app without uninstalling, and confirm local data preservation. Keep the recipient private key and decrypted APK in private storage. Do not upload either. People with repository read access can download Actions artifacts, which is why the candidate upload is encrypted. The publication workflow stays restricted to `main` and requires the explicit physical-validation gate.
+
+Never change or regenerate the permanent key. For later releases, use a new versionName and an increasing versionCode. Do not replace an existing release asset with another build.

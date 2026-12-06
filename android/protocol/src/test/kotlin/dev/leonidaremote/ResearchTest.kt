@@ -320,6 +320,32 @@ class MenuDiagnosticTest {
         assertEquals("v0.4b1", LeonidaBuild.newerLoaderVersion(LeonidaBuild.V04B1_LOADER_SHA256))
     }
 
+    @Test fun v05RuntimeIdentityDoesNotEnableLegacyCommandsOrReadinessFields() {
+        val oldBytes=byteArrayOf(1,2,3,4)
+        val newBytes=byteArrayOf(5,6,7,8)
+        val old=listOf(CodeWindow(0x1000,4,sha(oldBytes)))
+        val current=listOf(CodeWindow(0x1000,4,sha(newBytes)))
+        val response=version()+foreground()+mapping()+statusAnd(newBytes)
+        val pipe=ScriptedPipe(response+foreground())
+        val report=MenuDiagnostics(pipe,old,emptyList(),emptyList(),current).locate()
+        assertEquals("v0.5b",report.menuVersion)
+        assertFalse(report.adapterReady);assertFalse(report.liveEnabled)
+        assertTrue(runCatching {MenuDiagnostics(ScriptedPipe(response),old,emptyList(),emptyList(),current).readinessSample()}.isFailure)
+    }
+
+    @Test fun v06RuntimeIdentityNeverEnablesLegacyCommandsOrReadiness() {
+        val old=listOf(CodeWindow(0x1000,4,sha(byteArrayOf(1,2,3,4))))
+        val bytes=byteArrayOf(5,6,7,8)
+        val current=listOf(CodeWindow(0x1000,4,sha(bytes)))
+        val response=version()+foreground()+mapping()+statusAnd(bytes)
+        val pipe=ScriptedPipe(response+foreground())
+        val report=MenuDiagnostics(pipe,old,emptyList(),emptyList(),emptyList(),current).locate()
+        assertEquals("v0.6",report.menuVersion)
+        assertFalse(report.adapterReady); assertFalse(report.liveEnabled)
+        assertTrue(runCatching { MenuDiagnostics(ScriptedPipe(response),old,emptyList(),emptyList(),emptyList(),current).readinessSample() }.isFailure)
+        assertEquals("v0.6",LeonidaBuild.newerLoaderVersion(LeonidaBuild.V06_LOADER_SHA256))
+    }
+
     @Test fun wrongTitleDoesNotReadMemory() {
         val pipe = ScriptedPipe(version() + foreground(title = "OTHER"))
         val report = MenuDiagnostics(pipe).locate()

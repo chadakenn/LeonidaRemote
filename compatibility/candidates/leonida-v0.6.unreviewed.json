@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "id": "leonida-v0.6",
+  "release": "v0.6",
+  "loaderSha256": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0",
+  "loaderSize": 15808504,
+  "loaderVersion": "1.9",
+  "reviewed": false,
+  "commandAdapter": "none",
+  "resources": [
+    {
+      "id": "animations",
+      "format": "LAN1",
+      "offset": 6397168,
+      "size": 6688629,
+      "sha256": "862ea2eed6e8f2efe1890adc7eb9870e73ab220689ef4e434264f20aee51ae4a"
+    },
+    {
+      "id": "data",
+      "format": "LDT1",
+      "offset": 13085808,
+      "size": 709120,
+      "sha256": "d3a1a5a65c5eb5073298d3c3f1b0d209c5f570669e0973ff3f649a56721c1091"
+    },
+    {
+      "id": "objects",
+      "format": "LSP1",
+      "offset": 13794928,
+      "size": 647136,
+      "sha256": "7124b53233126a005fb1f18cb0267f48a8a84dcf1cfac6e47e6de6b4bdb8552d"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "catalog.animations",
+      "status": "review_required",
+      "reason": "Static structure validated; review identity and format before activation"
+    },
+    {
+      "id": "catalog.data",
+      "status": "review_required",
+      "reason": "Static structure validated; review identity and format before activation"
+    },
+    {
+      "id": "catalog.objects",
+      "status": "review_required",
+      "reason": "Static structure validated; review identity and format before activation"
+    },
+    {
+      "id": "catalog.data.table9",
+      "status": "review_required",
+      "reason": "Structural candidate only: 4-byte prefix, 1 string field(s), 3568 records. Not activated and no command address is inferred."
+    },
+    {
+      "id": "animation.paired",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 4. Not a command mapping."
+    },
+    {
+      "id": "fun.ufo",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 6. Not a command mapping."
+    },
+    {
+      "id": "media.browser",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "media.tv",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 2. Not a command mapping."
+    },
+    {
+      "id": "patches.vi",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 6. Not a command mapping."
+    },
+    {
+      "id": "player.bodyguard",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 16. Not a command mapping."
+    },
+    {
+      "id": "player.walk_style",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "radio.auto_pause",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 6. Not a command mapping."
+    },
+    {
+      "id": "radio.player",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 5. Not a command mapping."
+    },
+    {
+      "id": "session.viceonline",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "vehicle.customize",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 11. Not a command mapping."
+    },
+    {
+      "id": "vehicle.garage_xml",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "vehicle.traffic",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 2. Not a command mapping."
+    },
+    {
+      "id": "wardrobe.worn_items",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 2. Not a command mapping."
+    },
+    {
+      "id": "weapon.aimbot",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 5. Not a command mapping."
+    },
+    {
+      "id": "weapon.editor",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 5. Not a command mapping."
+    },
+    {
+      "id": "world.ipl",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 2. Not a command mapping."
+    },
+    {
+      "id": "world.mission_replay",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 2. Not a command mapping."
+    },
+    {
+      "id": "world.overlay",
+      "status": "unsupported",
+      "reason": "Language-key keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "vehicle.livery",
+      "status": "unsupported",
+      "reason": "Changelog keyword count 1. Not a command mapping."
+    },
+    {
+      "id": "catalog.ipl",
+      "status": "review_required",
+      "reason": "Structural candidate only: 11 groups, 1729 stored rows, 1689 distinct records, 40 exact duplicate rows, 2526 links. Labels and undecoded prefix words are omitted. Not a gameplay command."
+    },
+    {
+      "id": "command.direct",
+      "status": "review_required",
+      "reason": "Commands are never inferred; independent mapping review required"
+    }
+  ],
+  "archiveSha256": "b745d575967c32ce6d214258b2cbd7a92f124f19c54684495566b8fd801c4ba0",
+  "languageSha256": "5b41691b62d53bf35f22317dd296ae80b4835cf41bb3239514c5613ec1c14a40"
+}

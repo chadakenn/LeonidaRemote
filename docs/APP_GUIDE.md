@@ -1,33 +1,46 @@
 # App guide
 
-[Home](../README.md) · [Quick start](QUICK_START.md)
+[Home](../README.md) · [Quick start](QUICK_START.md) · [Compatibility](COMPATIBILITY.md)
 
 | Tab | Purpose |
 | --- | --- |
-| Setup | Console connection, diagnostics and optional installation |
+| Setup | Console connection, diagnostics and installation |
 | Dashboard | Current connection and startup status |
-| Payloads | Existing manager and authorized local payload storage |
-| Mods | Everyday live controls, searchable studios, radio and saved settings |
-| Updates | App release links and component update information |
+| Payloads | Local payload storage and existing manager |
+| Mods | Gameplay, searchable studios, Community Studio, favorites and supported music features |
+| Online | ViceOnline invitation review, local friends and saved reconnect notes |
+| Updates | Android releases and independent signed compatibility updates |
 
 ## Everyday use
 
-Import the original ZIP or loader ELF once in Mods. All studios use the verified phone copy. This does not install or launch anything on your PS5.
+Import the exact original supported ZIP or loader ELF once. The app recognizes the release and caches its resources. Browsing locally does not install or launch anything on the console.
 
-Live Controls opens a category at the top of its own page and automatically reads original values. God Mode is a normal switch in Player. Refresh values is a recovery option, not a required step. Changes are typed and checked against the current game session.
+Tap the star beside supported items to save or remove favorites. Open Favorites from Mods to search saved items across studios. Saving a favorite never sends a game command. Shared item identities are retained across releases when verified; incompatible items remain release-specific.
 
-Weapons, vehicles, character models, peds and guard models use deliberate one-tap actions in the list. Search and scroll position are retained. Other actions may display an action or status screen.
+## v0.4b1
 
-## Studios
+Existing live categories automatically read current values. God Mode is a normal switch in Player. Mapped vehicle, weapon and model actions are available from their lists. Wardrobe, animations, objects, effects, teleport and entity tools retain their existing per-action experimental limitations.
 
-- Vehicles: 327 entries across 24 classes, searchable original labels or hash-matched model keys. Optional console name cache.
-- Characters and peds: 1,664 model records across 17 classes.
-- Weapons: 111 original records across 14 classes.
-- Animations: 70,119 dictionary records, favorites/recent history and experimental original clip loading.
-- Wardrobe: original garment/outfit libraries, variants and model-specific body options.
-- Objects/effects/locations: 13,412 catalog objects, 49 favorite props, 377 effect presets, 2,129 destinations.
-- Entities: tracked slots, move/duplicate/delete and other original actions; experimental position/rotation nudges and temporary scale previews for props.
+## v0.5b
 
-Direct mapped commands do not need PBS. Original script results must be checked in game. Close the TV overlay; do not retry uncertain commands automatically. Saved configuration presets and FTP transfers are separate from live controls and may require the game closed.
+Reviewed catalogs include vehicles and customization parts, characters, weapons, wardrobe, animations, objects, effects and destinations. Browsing customization records, patch options or paired animations does not execute those actions.
 
-Radio can stream local files or supported Android playback capture to the original AirPlay-compatible receiver. It is not Google Cast. See [radio guide](RADIO.md).
+Seven experimental live settings are available: infinite health (ragdoll), no ragdoll, infinite breath, never wanted, vehicle god mode, no visual damage and infinite fuel. Actual effects require physical testing.
+
+Player library management can list and transfer MP3 files through the supported local FTP service. Playback and rescan use the original PS5 menu. Radio uses the original AirPlay-compatible receiver, not Google Cast. See [music guide](RADIO.md).
+
+## v0.6
+
+The Online tab is the ViceOnline hub. It reviews decimal invitations, shared Android links, image QR codes, and the live-camera scanner, and it keeps local friends and reconnect notes on the phone. Image scanning was confirmed in user phone testing; live-camera decoding remains unverified on physical hardware. Host, join, leave, status, and chat stay unavailable.
+
+Community Studio, opened from Mods, imports documented outfit, garage, model-favorite, map, build, and version-2 teleport files. It can search, organize, favorite, back up, restore, export, and share them. For v0.6, validated XML can be transferred through ftpsrv FTP on port 2121 over the same private Wi-Fi network. The app reads the bytes back to verify SHA-256 and preserves conflicting existing files. Reload the folder in the original XML Community Menu; transfer does not apply the file. FTP is unencrypted. A full library stays within the 512 KiB index. Teleport coordinates stay opaque.
+
+The IPL browser lists all 1,729 stored labels in 11 groups. Repeated records stay in every group they belong to. Rows are labels, and map-load commands stay disabled.
+
+Compatibility pack 4 is prepared and unpublished. Install, offline cache, and rollback stay on Updates.
+
+## Compatibility updates
+
+Updates handles verified signed data packs separately from Android APK releases. Built-in support remains available offline. An invalid pack does not replace active support. New executable features may still require an APK update.
+
+Use available controls only with the exact supported running original, confirmed local connection and offline story mode. Verify every uncertain result in game before retrying.

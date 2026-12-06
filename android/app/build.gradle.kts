@@ -11,10 +11,16 @@ android {
         applicationId = "dev.leonidaremote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 300
-        versionName = "0.3.0"
+        versionCode = 600
+        versionName = "0.6.0-dev"
     }
     buildTypes {
+        create("ps5Test") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".ps5test"
+            versionNameSuffix = "-ps5test"
+            matchingFallbacks += listOf("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -33,6 +39,7 @@ android {
 
 dependencies {
     implementation(project(":protocol"))
+    implementation("com.google.zxing:core:3.5.3")
     val bom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(bom)
     implementation("androidx.compose.ui:ui")
@@ -43,6 +50,11 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Reviewed newer-version notice: stay on CameraX 1.4.1. Do not take 1.7.0 in this pass.
+    val camera = "1.4.1"
+    implementation("androidx.camera:camera-camera2:$camera")
+    implementation("androidx.camera:camera-lifecycle:$camera")
+    implementation("androidx.camera:camera-view:$camera")
     implementation("androidx.security:security-crypto:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

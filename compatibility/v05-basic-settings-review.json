@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "loaderSha256": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338",
+  "embeddedMenuSha256": "58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7",
+  "method": "Exact original descriptors plus decoded RIP-relative consumers; native operation constants and boolean branches compared with v0.4b1. No label-only or normalized-match activation.",
+  "guard": {
+    "rootRva": 80,
+    "size": 959,
+    "sha256": "35eef361994bed4f1eeceeeb9ef1c4726bf28bf8f42d8364f40335f75830b275",
+    "tick": 654584,
+    "blocked": 663680,
+    "menuOpen": 663684,
+    "blockedFlags": 663744
+  },
+  "physicalValidation": "pending",
+  "settings": [
+    {
+      "feature": "command.player.infinite_health",
+      "oldField": 785648,
+      "oldConsumer": 29211,
+      "newField": 818112,
+      "descriptor": 442000,
+      "labelRva": 495534,
+      "consumer": {
+        "rva": 31907,
+        "size": 415,
+        "sha256": "0be1b836f8c1aef300e1b958fef790ccab0e5b257f43a227ec64377d99a54089"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.player.no_ragdoll",
+      "oldField": 785620,
+      "oldConsumer": 29029,
+      "newField": 818084,
+      "descriptor": 442064,
+      "labelRva": 491605,
+      "consumer": {
+        "rva": 31725,
+        "size": 182,
+        "sha256": "8b5dd2e133a1e1dd5a8df5b36a9e9e80a3ec5d16f9404d25142c884a04ea3aea"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.player.infinite_breath",
+      "oldField": 785744,
+      "oldConsumer": 32406,
+      "newField": 818208,
+      "descriptor": 442128,
+      "labelRva": 504367,
+      "consumer": {
+        "rva": 35266,
+        "size": 227,
+        "sha256": "9878a80724b8d9a366f31713616d61f7c3b0b114fdb137d22e4220bdcce69720"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.player.never_wanted",
+      "oldField": 786084,
+      "oldConsumer": 41905,
+      "newField": 821412,
+      "descriptor": 421520,
+      "labelRva": 474201,
+      "consumer": {
+        "rva": 47342,
+        "size": 796,
+        "sha256": "10a1b71ff524ea777c002455cb3344de9641842272d703474d148e8b87429347"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.vehicle.god_mode",
+      "oldField": 811572,
+      "oldConsumer": 63186,
+      "newField": 849124,
+      "descriptor": 414960,
+      "labelRva": 498381,
+      "consumer": {
+        "rva": 69195,
+        "size": 41,
+        "sha256": "39bc9f8a00ca5f3fdb9dd0cf41ddfcb51b90003972dce3af08fa2fbb3f4b0a80"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.vehicle.no_visual_damage",
+      "oldField": 811472,
+      "oldConsumer": 57829,
+      "newField": 849024,
+      "descriptor": 415024,
+      "labelRva": 497074,
+      "consumer": {
+        "rva": 63945,
+        "size": 296,
+        "sha256": "4242e35dd3241d7475ac3fb206080bdc05383c4f72daa9ccb8af183b72e02010"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    },
+    {
+      "feature": "command.vehicle.infinite_fuel",
+      "oldField": 866516,
+      "oldConsumer": 64368,
+      "newField": 892932,
+      "descriptor": 415216,
+      "labelRva": 493806,
+      "consumer": {
+        "rva": 163732,
+        "size": 53,
+        "sha256": "ca5a10659c6f4151d0d907ea6689ddc44c3194fa88364959f71527a1bfbd0d40"
+      },
+      "storage": "u32 boolean 0 or 1",
+      "status": "static_mapping_verified_hardware_pending"
+    }
+  ]
+}

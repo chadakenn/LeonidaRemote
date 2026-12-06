@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "loaderSha256": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0",
+  "embeddedMenuSha256": "3c08933dc6c2945386f8c0bc01f639c0fb9bea43d670e6ebad1486fc06fb1e76",
+  "feature": "command.player.no_ragdoll",
+  "evidence": "offline original binary and compiled adapter validation",
+  "codeWindows": [
+    {
+      "rva": 38868,
+      "size": 556,
+      "sha256": "cc850d2209371b4336b5976eda802fca6f38bdc5c4ff05954707a924a9d5229e"
+    },
+    {
+      "rva": 80,
+      "size": 1036,
+      "sha256": "f5e5f22a2168ba92acf7017c1482483f9cd8ef2d34f109009a980b34ca975261"
+    },
+    {
+      "rva": 38320,
+      "size": 32,
+      "sha256": "0e1a6f78dd3839848df406c4f580763d2a0d309e26fb81c7a365aec50e0b058c"
+    },
+    {
+      "rva": 378191,
+      "size": 73,
+      "sha256": "de6a5b237435f46ea6c6147b7a3b484d2c7729ef0fd1a3f70406aea2cffd5642"
+    },
+    {
+      "rva": 375247,
+      "size": 129,
+      "sha256": "e9ccf7a0e32ad4a0caad1a64cb71140e3f3115c24f1c834d0e50640a921a784a"
+    },
+    {
+      "rva": 631149,
+      "size": 38,
+      "sha256": "4c6be6364c1e9a803ce4551dc7c8f1a1dffbf0ce13b7794a98f388a172d22cdc"
+    },
+    {
+      "rva": 631007,
+      "size": 70,
+      "sha256": "b77932269f8008c3c2c03e93701c04070c1362556f8f78a19ea82c19e2272559"
+    },
+    {
+      "rva": 377184,
+      "size": 42,
+      "sha256": "f8d64c73a7f25374ff96f734f5082a5c66ee44cb02f73bbb0a20e286c363c5ab"
+    }
+  ],
+  "descriptorRelocationsVerified": true,
+  "directReadReferences": [
+    38868,
+    255896,
+    631158
+  ],
+  "runtimeChecks": {
+    "desiredField": 1370596,
+    "trackedByte": 1370572,
+    "scriptTick": 1155976,
+    "zeroGuards": [
+      1214256,
+      1214260,
+      1155936
+    ],
+    "singleWrite": true,
+    "automaticRetries": false
+  },
+  "catalogContracts": {
+    "codeWindows": 31,
+    "hashBuffer": 1149484,
+    "modelTrigger": 2,
+    "modelOrdinals": "0..1663",
+    "vehicleOrdinals": "0..326",
+    "vehicleIdle": -1,
+    "objectRequestBase": 1048576,
+    "animationPage": 71,
+    "animationPlayBase": 4096,
+    "teleportWrites": false
+  },
+  "physicalGameplayValidated": false,
+  "limitations": [
+    "No console connection or execution",
+    "Indirect menu/config writes require stale-state checks",
+    "Native effects still require physical PS5 testing",
+    "Original online guard does not establish absence of a ViceOnline private session; explicit user declaration required"
+  ],
+  "enabledExperimental": [
+    "command.player.no_ragdoll",
+    "command.model",
+    "command.wardrobe",
+    "command.vehicle_spawn",
+    "command.object",
+    "command.animation"
+  ],
+  "blocked": {
+    "teleports": "Saved-place and waypoint fields were not closed into one bounded apply contract",
+    "weaponCustomization": "Weapon rows are menu actions; v0.5 descriptors are not a v0.6 mailbox",
+    "vehicleCustomization": "Part catalogs are browsable and have no verified install mailbox",
+    "otherSettings": "Health, breath, wanted, vehicle god, visual damage, and fuel consumers lack an isolated tracked-byte acknowledgement"
+  }
+}

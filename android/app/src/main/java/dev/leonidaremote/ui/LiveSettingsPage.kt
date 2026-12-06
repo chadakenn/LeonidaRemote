@@ -112,6 +112,7 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                                 Text(if (god == null) "Unknown" else if (god.requested == 1) "On" else "Off", color = if (god == null) Muted else Cyan, fontSize = 12.sp)
                                 if (god == null && !research.busy && !godReadPending) Text(research.liveGodMessage, color = Muted, fontSize = 12.sp)
                             }
+                            FavoriteStar(FavoriteGroup.LIVE, "god", "God Mode")
                             Switch(checked = god?.requested == 1, onCheckedChange = { model.research.setLiveGod(it) }, enabled = available && god != null)
                         }
                     }
@@ -128,11 +129,15 @@ internal fun LiveSettingsPage(model: AppModel, ui: AppUi, initialCategory: Strin
                                     Text(value?.let { setting.values[it] } ?: if (research.busy) "Reading…" else "Unknown",
                                         color = if (value == null) Muted else Cyan, fontSize = 12.sp)
                                 }
+                                FavoriteStar(FavoriteGroup.LIVE, setting.name, setting.label)
                                 Switch(checked = value == 1, onCheckedChange = { model.research.changeLiveSetting(setting, if (it) 1 else 0) },
                                     enabled = available && value != null)
                             }
                         } else {
-                            Text(setting.label + " · " + (value?.let { setting.values[it] } ?: "Unknown"), color = Color.White)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(setting.label + " · " + (value?.let { setting.values[it] } ?: "Unknown"), color = Color.White, modifier = Modifier.weight(1f))
+                                FavoriteStar(FavoriteGroup.LIVE, setting.name, setting.label)
+                            }
                             setting.values.withIndex().toList().chunked(2).forEach { choices ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     choices.forEach { (index, label) ->

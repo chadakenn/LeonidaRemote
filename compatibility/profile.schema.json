@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LeonidaRemote compatibility profile v1",
+  "description": "Data only. Runtime validation additionally enforces resource bounds, non-overlap, distinct resource and capability IDs, and resource ID-to-format matching. Activation requires reviewed=true and trusted origin.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "release", "loaderSha256", "loaderSize", "loaderVersion", "archiveSha256", "languageSha256"],
+  "properties": {
+    "schemaVersion": {"const": 1, "default": 1},
+    "revision": {"type": "integer", "minimum": 1, "maximum": 2147483647, "default": 1},
+    "id": {"$ref": "#/$defs/identifier"},
+    "release": {"type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+    "loaderSha256": {"$ref": "#/$defs/hash"},
+    "loaderSize": {"type": "integer", "minimum": 4, "maximum": 16777216},
+    "loaderVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$"},
+    "archiveSha256": {"$ref": "#/$defs/hash"},
+    "languageSha256": {"$ref": "#/$defs/hash"},
+    "reviewed": {"type": "boolean", "default": false},
+    "commandAdapter": {"enum": ["none", "v04b1", "v05-basic", "v06-settings"], "default": "none"},
+    "resources": {
+      "type": "array", "maxItems": 16, "default": [],
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "format", "offset", "size", "sha256"],
+        "properties": {
+          "id": {"enum": ["animations", "data", "objects"]},
+          "format": {"enum": ["LAN1", "LDT1", "LSP1"]},
+          "offset": {"type": "integer", "minimum": 0, "maximum": 16777216},
+          "size": {"type": "integer", "minimum": 32, "maximum": 16777216},
+          "sha256": {"$ref": "#/$defs/hash"}
+        },
+        "allOf": [
+          {"if": {"properties": {"id": {"const": "animations"}}}, "then": {"properties": {"format": {"const": "LAN1"}}}},
+          {"if": {"properties": {"id": {"const": "data"}}}, "then": {"properties": {"format": {"const": "LDT1"}}}},
+          {"if": {"properties": {"id": {"const": "objects"}}}, "then": {"properties": {"format": {"const": "LSP1"}}}}
+        ]
+      }
+    },
+    "capabilities": {
+      "type": "array", "maxItems": 128, "default": [],
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": {"$ref": "#/$defs/identifier"},
+          "status": {"enum": ["verified", "experimental", "unsupported", "review_required"]},
+          "reason": {"type": "string", "maxLength": 512, "default": ""}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"commandAdapter": {"const": "v04b1"}}, "required": ["commandAdapter"]},
+      "then": {"properties": {"loaderSha256": {"const": "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7"}}}
+    },
+    {
+      "if": {"properties": {"commandAdapter": {"const": "v05-basic"}}, "required": ["commandAdapter"]},
+      "then": {"properties": {
+        "loaderSha256": {"const": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338"},
+        "capabilities": {"items": {
+          "if": {"properties": {"id": {"pattern": "^command\\."}, "status": {"enum": ["verified", "experimental"]}}},
+          "then": {"properties": {"id": {"enum": ["command.player.infinite_health", "command.player.no_ragdoll", "command.player.infinite_breath", "command.player.never_wanted", "command.vehicle.god_mode", "command.vehicle.no_visual_damage", "command.vehicle.infinite_fuel"]}}}
+        }}
+      }}
+    },
+    {
+      "if": {"properties": {"commandAdapter": {"const": "v06-settings"}}, "required": ["commandAdapter"]},
+      "then": {"properties": {
+        "loaderSha256": {"const": "c4024da2a8e6e1958fb61c83de31e1427ddce7d9740f81f20db515cd6a8dccf0"},
+        "capabilities": {"items": {
+          "if": {"properties": {"id": {"pattern": "^command\\."}, "status": {"enum": ["verified", "experimental"]}}},
+          "then": {"properties": {"id": {"enum": ["command.player.no_ragdoll", "command.model", "command.wardrobe", "command.vehicle_spawn", "command.object", "command.animation"]}}}
+        }}
+      }}
+    },
+    {
+      "if": {"anyOf": [{"properties": {"commandAdapter": {"const": "none"}}}, {"not": {"required": ["commandAdapter"]}}]},
+      "then": {"properties": {"capabilities": {"items": {"if": {"properties": {"id": {"pattern": "^command\\."}}}, "then": {"properties": {"status": {"enum": ["unsupported", "review_required"]}}}}}}}
+    }
+  ],
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,95}$"},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

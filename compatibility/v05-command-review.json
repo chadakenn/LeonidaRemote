@@ -1,0 +1,3890 @@
+{
+  "schemaVersion": 1,
+  "beforeLoaderSha256": "dd965f19b3da7ae409fa0b73bcfbbe11d144b419355d14400f0da5efde3a88f7",
+  "afterLoaderSha256": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338",
+  "beforeMenuSha256": "5963f76f3ba827e67877d6a43947f7e660a4f43c954c2bc165109688d64f18f2",
+  "afterMenuSha256": "58a19ce879a3f4a60e15bc3d8f99819fff2a084d9edabe04c61c7b1a63b179f7",
+  "windows": 284,
+  "counts": {
+    "changed": 91,
+    "ambiguous": 152,
+    "review_required": 26,
+    "unaligned_window": 15
+  },
+  "directConsumerWindows": 24,
+  "directUniqueShapeCandidates": 4,
+  "commandsVerified": false,
+  "limitations": [
+    "Normalized matches are review candidates, never verified command mappings",
+    "Calls, state layouts, guards, values and all consumers require independent dataflow review",
+    "A changed window does not establish that an original gameplay feature was removed",
+    "No original code, disassembly, resource labels or executable payloads are included"
+  ],
+  "review": [
+    {
+      "beforeRva": 142,
+      "size": 72,
+      "beforeSha256": "157e7c71dc323fc5a1c1803478f232b0b9ead7c1dda7afea9ffcc6cd8884c75e",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 259,
+      "size": 24,
+      "beforeSha256": "ff4083702618e4d8933920aef3ce7414a5f67096df4297ee387e040a329f4c1e",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 2221,
+      "size": 7,
+      "beforeSha256": "b30a86dcd09f341b47114f632ce7b9e3b785b0572bee8ada836de10d4be6ac7c",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 4369,
+      "size": 145,
+      "beforeSha256": "df74315833e863491570e561cd57bd874bc6a3c83a8ace62942c39daadcc3ecc",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt",
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 4527,
+      "size": 184,
+      "beforeSha256": "b9acf2716cabe41175907165fd179647822508772fee829fa7e11e93c3da4b8f",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 8231,
+      "size": 137,
+      "beforeSha256": "de148a3e08601c269f621cfff0ead5c0f1dd0c76905a3cc2924466a590962233",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 8733,
+      "size": 7,
+      "beforeSha256": "37cd48857103270848968ab6b56db75883b6c14d111f3e36849125f1de49c78e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 8798,
+      "size": 30,
+      "beforeSha256": "e70759b75acfb85dbf414b3221c35b3d4752548a82615cd04fc4cd8a51508500",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 8798,
+      "size": 136,
+      "beforeSha256": "5160644741c5ad65214e41c9ed335548484779f5b6ead911064de7a62f6b0c09",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 8967,
+      "size": 58,
+      "beforeSha256": "4b9bb05ee8dc485e7aea2883043eecd139c497ce8ef68bfef57f1c4900a9f523",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 8952,
+          "size": 58,
+          "sha256": "bc6e1a04dc3725557369f4d395f0e3964cff88bec8869a5c25e8d9889ca1bb66"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 9520,
+      "size": 7,
+      "beforeSha256": "b57a9af0043d9ebb74f7b42394d63b604981d7a5c5b7382e58e6e85e9700d7d6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 9731,
+      "size": 7,
+      "beforeSha256": "ea755ac42887e7261deec28956d2214dc5a54b0ad37779dbabe7956aa5b5de43",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 9944,
+      "size": 35,
+      "beforeSha256": "781f9103ab82e537bff9889f3ab6195aed81d0963ae9ec0817b20ef79e0b7265",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 10371,
+      "size": 96,
+      "beforeSha256": "7bfede7a84a9268aa92109e617d332834d8491bdada7e1e6d786ac360faccd4e",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 10361,
+          "size": 96,
+          "sha256": "ea471b1cad47b473d49334d7df7c402f172cb7f2b57b892800728b698182aeed"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 10753,
+      "size": 48,
+      "beforeSha256": "46f1545042967e086e99226b6abd7063dd4c311f8c331df03617f080d2f8c648",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 10868,
+      "size": 314,
+      "beforeSha256": "11ca793f099b48e77ec345e25636b7d6fbae41ff73fab2d1f532437b3c2b3128",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 11504,
+      "size": 131,
+      "beforeSha256": "beae92b9b6141ddd197fbfd848b8cd561114fa603cad4dc17aeb5e50d7f0423c",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 12194,
+          "size": 131,
+          "sha256": "26f6d7279613bc670c796ffc064b5386c0c60a65a7d3c4a518b0c15e6ee200b8"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 11810,
+      "size": 327,
+      "beforeSha256": "4713b2c8ab4fc6fc848d320c0263d6a506096bbfa4acfd4d9590a0ec1aeb85e8",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 12393,
+      "size": 7,
+      "beforeSha256": "586c935a64a58c45f4ee4073d9fd42861679222359261a7c3a2cf45c98814593",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 12601,
+      "size": 40,
+      "beforeSha256": "958a0c41ececba0a2ab2a7ccf0e7392bd287924252c366b554ee125c847906a5",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 13213,
+      "size": 7,
+      "beforeSha256": "711dd058c13d23b4f0c22afce7c643e0fc29f5d6806052cae3cb1621b350402d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 14365,
+      "size": 7,
+      "beforeSha256": "424b168535ef929c4b45d7f532fb91ec7be17a762dc69572d2da2eba2393de4b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 15903,
+      "size": 48,
+      "beforeSha256": "99c9a8227406a7c7e30ec2c31d392e85f7fe5fe5563f36282905287f709fd67a",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16179,
+      "size": 90,
+      "beforeSha256": "6368ca2c92e51ec87c4cbac8e7f42c19db61a1f275d02153a3afaf2f774ed572",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16179,
+      "size": 306,
+      "beforeSha256": "1c2ea276fbd7cb576c9292936d3d3a9e80c748f831486b75fd7bcc49a4a48755",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16265,
+      "size": 127,
+      "beforeSha256": "cd7c9bb55f18806b05e57ac8a53205930b31ee592f97dc941576212d2307e6fd",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16485,
+      "size": 156,
+      "beforeSha256": "d443e0b1663764dcf97f378fbf0d36c1ab79a675bf167a6bcd7e1652a8038d6e",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16641,
+      "size": 56,
+      "beforeSha256": "737d31b585a9795282a30dcd004e808f041259ddcb4bb90f9b0d068c1fde90e5",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16697,
+      "size": 72,
+      "beforeSha256": "8f4b9f0124a613ead8bfff4cb89691c8e7a91c67739925a215a281b36e768b97",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 16845,
+      "size": 262,
+      "beforeSha256": "18246cd14bd6f500c79fa1c9247e6afdf65e904201fa91f22d006e80b77d1f76",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 17169,
+      "size": 382,
+      "beforeSha256": "3649489e8dcbf403a3b87e4e58efae83ddb82a79f26688b84a5cb6c2425f9d82",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 17340,
+      "size": 7,
+      "beforeSha256": "620bbbbba26244e65dba47dcb390d5896627b21109b9c1f3c77f859e3a4c4841",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 17551,
+      "size": 30,
+      "beforeSha256": "11c0fe61cb95c4be9f500e4c10ce14c5ec8dcf1b36380b4aa67933986e7324b7",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 17711,
+          "size": 30,
+          "sha256": "886eceeb709e8b88856caae9ddbac5c921e866e7e4662567ea369bfa28f64064"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 17581,
+      "size": 48,
+      "beforeSha256": "c819b503e366b9ca2b92bc3ac8697b04543bf4f0177d568c72602409ead800ae",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 18268,
+      "size": 124,
+      "beforeSha256": "8a38ef92c2dfe3f7894f1c21ffbb08be5ecc86c8c5e858470df0caed72f15254",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 18388,
+      "size": 133,
+      "beforeSha256": "9dce1570bf40d6bba1b23daa3fc2884e1a1c1a9337cb195ac8b793f04c67ed21",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 18526,
+      "size": 64,
+      "beforeSha256": "d6d9c883eed7d71012b748da6197365e543f6e3eb652f9eb89e6da0230ac2cfd",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 20815,
+      "size": 7,
+      "beforeSha256": "fee019291a497fbd0ad8a629f95fc08500d489a1e07476e21fd61d3a9ea3aa65",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 20859,
+      "size": 7,
+      "beforeSha256": "d1d1c3180643b6a5797027d898f68ad7ee56c416c925d681deb58f3ae058dde8",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 20891,
+      "size": 7,
+      "beforeSha256": "5b188fc29972b4d5540930ca7b36e6af47ced0f9abc30d3df9ad47f9832699f0",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 20999,
+      "size": 280,
+      "beforeSha256": "f3f8ea2d6ec62345d387961def923519a5994eeedfe997b43b9dca5b2291c2d4",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 21403,
+      "size": 64,
+      "beforeSha256": "0bdb0276f35c4ef64a6ae6a1e392da14c349da13d822bb6b8d2de510d04d776f",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 21447,
+      "size": 116,
+      "beforeSha256": "13cdf67da31706be4d9e1439defe02c93639fa1addcfd278da4beace6fa593fd",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 21637,
+      "size": 34,
+      "beforeSha256": "7bef4b0c15e5cb69fc024875a61156aa910fc5cb67ed19c5742152d590e3e3af",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 21673,
+      "size": 48,
+      "beforeSha256": "9cf1a541a028ec349cff162989431779ed36329b7bf0f27512b10a536ebfe523",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 24084,
+          "size": 49,
+          "sha256": "2df6b2f98d4add8ad13ffbc3f0095ce9c6367c5a6901d3df4f4894b8ed121974"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 21939,
+      "size": 34,
+      "beforeSha256": "9af43d14cad6898612b65617233dd162ab7ea0644f56afc27565905ddf652dce",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 22634,
+      "size": 58,
+      "beforeSha256": "58da87a0b6c083f9dc13c6a295b5fc48c0bb1d870d19e96c5b38bfadb5235806",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 24644,
+      "size": 139,
+      "beforeSha256": "0f208db85ec3c0ced5fcd4b020cc6dc5311611963ba728ca9cb7a0b573c89473",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 25293,
+      "size": 213,
+      "beforeSha256": "193562c5d35cf1f65ed6d5deaab93c099c7259cf6b93b7f08bb5a0b8f6f98439",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 27059,
+      "size": 252,
+      "beforeSha256": "49bd908ac944cce2eae90e11ede6c12554c334e45c25abd4c828c2e8499f57e8",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 28566,
+      "size": 64,
+      "beforeSha256": "2269fbcad86637bfa7edc29e75a0360c135d40c9c41859dee00ad554b09fc4d7",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 31262,
+          "size": 65,
+          "sha256": "28ff17e5c14aa97178b72081412463b934071a69dbbd621d5473ee6cb0a7c2de"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 28717,
+      "size": 7,
+      "beforeSha256": "a9d7415db01b0331d3f6c067c44221ce3166291b05d3a93b76cf93d91aa21e00",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 62
+    },
+    {
+      "beforeRva": 29029,
+      "size": 7,
+      "beforeSha256": "46fd0a314109d4ce6806ba88558bc450eaf734aa0e9d81b0d5469bca5f6c4341",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 47
+    },
+    {
+      "beforeRva": 29211,
+      "size": 7,
+      "beforeSha256": "b4b52a1ebda12dc1a11b03a0d65cb143bd3450ec2afc64c784fe807ce600ec7e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 29704,
+      "size": 304,
+      "beforeSha256": "5cd0161dea5716e34883b35d764be0ab6dac7ea933a51f3b7c5bdcedc4cb48e3",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 29912,
+      "size": 7,
+      "beforeSha256": "19c22e78bc732ef409e314f05614d8ff4edd875e5b61e7c1b39228164db8db20",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 29963,
+      "size": 7,
+      "beforeSha256": "621562002ddf0fb44e99187eddc321ebfbbadc7cf29939b09c06ef1d6bb344cc",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 30117,
+      "size": 7,
+      "beforeSha256": "1846b49ca2c20a4db1bd398d61e87261d1a52b58d8cbd7715f8edf729fc8e6bb",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 30785,
+      "size": 7,
+      "beforeSha256": "ff74bb8e2466283f47806c30fd934849f9733f45a601aac5a0c67b97e6de082f",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 31120,
+      "size": 7,
+      "beforeSha256": "e44d5e32d77826006f4cf948d74bfd3fe0434e8884c79ebf4ecb21878d07ab6d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 31888,
+      "size": 7,
+      "beforeSha256": "d7149d0d7c5ab45fff777ee396b336fefd35a91459cc0cbb5b693177a437618d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 32406,
+      "size": 7,
+      "beforeSha256": "4308398ee0d32dcfe3f9ab576c6ca065382102d05d7c3adc23de743c2fac446a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 32633,
+      "size": 7,
+      "beforeSha256": "750f4c19cc507b7ad083beaea799e9a451bef79238fbb8cfc88e64d02224a946",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 32977,
+      "size": 168,
+      "beforeSha256": "c7cb160fd7c7cc52004b5fcc97f4a4f8b2b7b75203999014889a893ab91da2a3",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 34924,
+      "size": 16,
+      "beforeSha256": "dae6ffd23d7217a9c7be99f7a0c912aeb8d7f24a1b4fdbd59ba24a8f48947b38",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 35221,
+      "size": 29,
+      "beforeSha256": "b52c57d8ba4f98d338583dfdc516e686783a7688d790138dab7f67510612d800",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 36030,
+      "size": 7,
+      "beforeSha256": "d7be4d639228c9178fcc5b65decddacc757aece1904e3b5671335e000f22f676",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 36280,
+      "size": 7,
+      "beforeSha256": "40817e0b7b52d2ee0ee490f2c1c4ad1b943dd500011b39feb32eeb427f1c8108",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 36289,
+      "size": 7,
+      "beforeSha256": "497486012169475860ced27ab3a930b3e4570727703990b0c64631bd5cbc7392",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 36424,
+      "size": 7,
+      "beforeSha256": "da26936bf442a857948a66e90414cc284178da63f2e8b41ea9f78b004ce28827",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 45033,
+      "size": 40,
+      "beforeSha256": "7c219401cefe8f00fb32dd8d6041f990fd8716b7020f051b9ece061cd77766ba",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 50789,
+          "size": 43,
+          "sha256": "2dda06c83940f2f6f304c89639942506a68f6707172f96b0a3c046408da2848d"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 46716,
+      "size": 7,
+      "beforeSha256": "9b15bf881fc4583f5db7d17b31bbad16b57178d3e22e15a08f01cd89c8838483",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 52275,
+      "size": 7,
+      "beforeSha256": "5ecf06400d57abddedb52c59c59f71d6fb8120bfd772b6acd14800e51975c26a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 52669,
+      "size": 143,
+      "beforeSha256": "dd241960613b54773b31231122ef3153bd5dd0327282d1382ecab22d1805e19e",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 52681,
+      "size": 7,
+      "beforeSha256": "555fcb25393bad361a261c3c5da526c2508e29297f0d2ba0c16f413cdc03fdf6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 55241,
+      "size": 7,
+      "beforeSha256": "7b5c6357409b874fde1ffb8c0f0b9882822d4c87dfafc7658ed57a47d19ae9f4",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 56794,
+      "size": 7,
+      "beforeSha256": "feb7c0b60f28dc8968293a58a3730dda1245db580592eec0db173802e7ceedf9",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 56927,
+      "size": 7,
+      "beforeSha256": "f88c94dff7022056fc4d7ff8c2675bb55963066461c229b1861d2b0cb9305f73",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 57121,
+      "size": 7,
+      "beforeSha256": "4a8bffba7bb90ae2021332bf06b5f14229c441d27e45579f770a92aa1c493696",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 57638,
+      "size": 7,
+      "beforeSha256": "64f3a7902fb76f09eb66dfabf5c98b11fccbce9a7740c137aa17fe43ebf6b566",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 57829,
+      "size": 7,
+      "beforeSha256": "84d44cc48e239957743d16a21ee5f5369fcaac81f9bb646813f7e46aba136122",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 58175,
+      "size": 7,
+      "beforeSha256": "c1797c9d3d230d63bc605848f56a20b53884b892b1c4d2fd3efb8f41cc456bda",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 58511,
+      "size": 31,
+      "beforeSha256": "0295ed3f64fe48d6df2007317d20f2c6db8d1e4211ae6f0a68f81cc388c4c28e",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 58719,
+      "size": 6,
+      "beforeSha256": "df7c53bbad26b6ba4626ae4c32f4b2d590ee462ff5d55834dab9eb795de4c1d9",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 920
+    },
+    {
+      "beforeRva": 59170,
+      "size": 7,
+      "beforeSha256": "b1d8e9db8ce8abd85d44223aaf1f3df8610e51af0b8099ee39b177fd9880109e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 59192,
+      "size": 7,
+      "beforeSha256": "9f6970cf13b3498ff6a99f59095cf7e257d00bd31a46749162aa37f132e4b38e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 59472,
+      "size": 7,
+      "beforeSha256": "4658875f34ba0410e93af3ad22d7e633e2c77a506036b27ce83b87f8a46f316b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 59481,
+      "size": 7,
+      "beforeSha256": "069bc72dc8abdcf5ccb71b236d72f4c369dc45c73085c60ca3d10672370e364f",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 62234,
+      "size": 28,
+      "beforeSha256": "88ed7980234ace84b11a562fc1ad6d30c246a5d196f3ec0bc2ca42961cfc9a93",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 68239,
+          "size": 28,
+          "sha256": "19882897998972e8d328bb015ff18685fc3c0e9178f1d48953628a247ad18b38"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 62874,
+      "size": 152,
+      "beforeSha256": "fba3081444e8228f3ccedf6f187a623111e7d3eeee986ec906da08be2622f71d",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 63186,
+      "size": 7,
+      "beforeSha256": "94d6095414c7d03abe76086a982e6169094f9802f432d8b0bf943d5fbc1d5123",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 63367,
+      "size": 373,
+      "beforeSha256": "04005fc24959d3d7d04fd59cc3d3957f048e8dbcdc3bb09eab11376ae8786d4e",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 63401,
+      "size": 6,
+      "beforeSha256": "081b59c5579037961f57467af058607755b437186d77018b04e1ad1039b12341",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 25
+    },
+    {
+      "beforeRva": 64109,
+      "size": 7,
+      "beforeSha256": "fde1e963f15284b1991941554806c7f7368c842959c5fa0822411fb63a59a5ba",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 64368,
+      "size": 6,
+      "beforeSha256": "24a45bf630600d9dde88afc7ad36d9bc6e6413de81d1d94fe7d6bab6151c5958",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 920
+    },
+    {
+      "beforeRva": 64450,
+      "size": 7,
+      "beforeSha256": "c497687cdbadd8936369bacf53da3570378d1242bff75a9d477113932d068c66",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 66227,
+      "size": 7,
+      "beforeSha256": "32d4b0d734f4267e994258f53eb7d38343ac534197b8db892718306464f098f0",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 20
+    },
+    {
+      "beforeRva": 67987,
+      "size": 14,
+      "beforeSha256": "e3112ce1d995fd7d34c4e7305024e989f806465d235d73108e4406a17056a30a",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt",
+        "dev/leonidaremote/research/B1DirectCommands.kt",
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 74936,
+      "size": 53,
+      "beforeSha256": "462fe8adafdb903af9c1e24be66dc7aa8ee3a5cfacf2a6a43df7e82d1df1e177",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 75906,
+      "size": 160,
+      "beforeSha256": "ec87994629cd846543a35a42fc2d5734e80db54ea4141cc9ee45210224c2a0dc",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 76111,
+      "size": 6,
+      "beforeSha256": "5e7c44fd5f0bda1522dd7d10a65cef4bb9162b754e4dafcd11c8217403f39a21",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 25
+    },
+    {
+      "beforeRva": 76129,
+      "size": 6,
+      "beforeSha256": "a4f068a0af6c27f0c2a5e371700631b5f173bed980e142a20d990e1c07df4aa9",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 25
+    },
+    {
+      "beforeRva": 76154,
+      "size": 7,
+      "beforeSha256": "83d21862acce9675969de14debc887e0ce5abc1520cc409d35a6acd4d3d1523c",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 76167,
+      "size": 7,
+      "beforeSha256": "2120358528268d1334688afc653bb1a43fa89908ed8ca874b6e9712a21ff1539",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 76180,
+      "size": 7,
+      "beforeSha256": "3cef01d360d185de0cd7b0fee6c0a8f52452c715b8e066573556ce60eda37260",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 76193,
+      "size": 7,
+      "beforeSha256": "70df0debfd44b88f15f1da8a9fdf07382fe91bd8e3e8cf1e3bfd0439c176247e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 76784,
+      "size": 149,
+      "beforeSha256": "9a8cbea1cba6189f05dd12b6e75403d44a0fd3cc148e99510eaf50ade32f4c55",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 79094,
+      "size": 7,
+      "beforeSha256": "dfcc582c87600d12f980c256432c32d4b4123e4b020393c65e6ab8d9f57f425a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 79127,
+      "size": 7,
+      "beforeSha256": "151e0155bceed44a1bae1ceeef7b20b15bd16cbb2e1e09e03493a278a9159793",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 79136,
+      "size": 7,
+      "beforeSha256": "1664ead807fa7fec540ba62d5250df37e083993607ef5208f4e5d900b39ba47d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 82840,
+      "size": 7,
+      "beforeSha256": "abfb0a2f51da02e12abacbb549e9e5a53960c723b015139ff483d2558ca4780f",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 86352,
+      "size": 7,
+      "beforeSha256": "310b1f57ddcffda809dbe167400920051551d3d41bb221f6c2ff36fc250418c7",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 89613,
+      "size": 7,
+      "beforeSha256": "5f740df7ebf1fddd271a0741d5730ec781bd73d4fce464a862c8538305f519d6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 93248,
+      "size": 313,
+      "beforeSha256": "63aebd307ae3ac33663469b8a013916c305885d86d998126f3f3baa7b1a902b2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 99788,
+      "size": 248,
+      "beforeSha256": "415eca76fb41cba3370b29df5e053ad09bd668dee112e081f547d2c5f38def7a",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 99788,
+      "size": 156,
+      "beforeSha256": "e784a47927564a991873e71c400cc93302115eba8425da373dba2972a1babfb5",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 99814,
+      "size": 128,
+      "beforeSha256": "7547a24421236029a92711cddf1765e86b6a0886c56c82849cc97c160ca5bedf",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 100519,
+      "size": 18,
+      "beforeSha256": "b059765ff8d55f3532f5ef77dbe877ce184454e8aeed7a9c098d3ef5b2a4f1e2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 101094,
+      "size": 418,
+      "beforeSha256": "9013c6c29952ad47b35a892a0f9e7d208f79b4b13e4b610d4c6d856825b2d6f8",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 101677,
+      "size": 142,
+      "beforeSha256": "40f3987bfe9587e5f7b67dda59d8f518ce737e866f1d71734c11ac9b313a471a",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 102929,
+      "size": 7,
+      "beforeSha256": "a6e1ddd39fefe7a50356eddb63e6f074e265380048f80f0cfd22c1e63d78c876",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 104352,
+      "size": 146,
+      "beforeSha256": "154d1d858331fa35c4e6d092e22092141ad74d10320074bf7d7bcbbe787ecb77",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 107338,
+      "size": 7,
+      "beforeSha256": "a27459744ccf660439099e398d29647f235c17b14d4fbe42185bafb4c19cdf7d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 107405,
+      "size": 7,
+      "beforeSha256": "79c6be6b0c3cf5a89629d84dfe78094b1a989836dfe438ca28be65aa5f02f5ff",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 107594,
+      "size": 7,
+      "beforeSha256": "fa6f2c42ceb0aa9cbb5a018f3b5d200806703fbdf03b321ba6514b4ddb8ef3ea",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 107619,
+      "size": 7,
+      "beforeSha256": "8480f8c736218e66322ab1a62f12a27ee6f9997fabf8675187cb717d3924eedd",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 108861,
+      "size": 7,
+      "beforeSha256": "4002eeb34aea4f0bdb5ad647bc118fcef8f1a9ad00d942094f9791372b6e0226",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 108899,
+      "size": 7,
+      "beforeSha256": "e56b521472c6cf179bc1476a65f90e02a49a572dbc8d9fe428202432e76ee6b6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 108982,
+      "size": 7,
+      "beforeSha256": "37a98f43b68f8b59cca5ff799d943c4c0ca3b13fc4150c9fd024779badf6b614",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 109166,
+      "size": 7,
+      "beforeSha256": "dfcbee07f293402968665efa5cc7e3322eddcf428c88da89bf7df0763fd448e5",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 109175,
+      "size": 7,
+      "beforeSha256": "05639586e1891fd3881e167b240ea700a022ff996ee330a43843f9c3d057cf3a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 111203,
+      "size": 7,
+      "beforeSha256": "de1ffc42bc6dae4d8aee0d66c90c3cf186d5173c5cde43aeac9a51b011d78b62",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 111489,
+      "size": 29,
+      "beforeSha256": "bddfbec7a6e3c6423816bafc4398c9ecbb1c6cb5122d2a4ee818a0f9bb1c3c05",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 101939,
+          "size": 29,
+          "sha256": "9e1e94827aa2b5738e061cf4dfbe49363b8fa23cdc6cf96aa44c63cf4cab0600"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 116653,
+      "size": 43,
+      "beforeSha256": "96a2794e917be3df0b2a4573a97886ea8ea17a2a3c471efda164d9decdeb5c03",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 117089,
+      "size": 120,
+      "beforeSha256": "77695da1d71b2fb25402fea01c3b261e64acad86926c39488ac02bc1bbd923e3",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 118865,
+      "size": 127,
+      "beforeSha256": "c19b4923a893613638015074b1864f3d25d41747a69792bf4e0d34289b25248f",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 120119,
+      "size": 124,
+      "beforeSha256": "4db7c223904b5ab346820ddbdf717ddf7ae87bafa4b0edbf4e17f926dad15da8",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 120221,
+      "size": 103,
+      "beforeSha256": "b32c782a4612402079df40287224672938602f33d6362d1415f5c1529b9e3cca",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 112054,
+          "size": 103,
+          "sha256": "3c263134844bb90a995a6a876fdf5783b2eaaf009fa6a846fe08e9acc7f50afa"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 120460,
+      "size": 1017,
+      "beforeSha256": "6a3673b92e069f8d76b09f21b0cfd6e67fd81fc1351b4f60f1ba305407b35b49",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 121909,
+      "size": 31,
+      "beforeSha256": "4ff72ca8bd5cfefd0fec3e914595941fbd5caee6bf9eecf1d814464727b3503f",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 113842,
+          "size": 31,
+          "sha256": "9efb67a85b1ceed1109305f2fc5d4c9fa345eb15a77d51056048dd146ad9c308"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 122122,
+      "size": 224,
+      "beforeSha256": "3ce6e09d4a0e82a57cc5fb3942f1d76138ca9c42e627e2760b2a05e3da8cb42c",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 122753,
+      "size": 70,
+      "beforeSha256": "0f64c42c16a66c0fb45c4135f73097c7e1b41fce3eff11d554949e9a39fe7110",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 123204,
+      "size": 35,
+      "beforeSha256": "c095015f4c919f4d73e48898cfc2c9da947338906cfe16878ea49c0e5acb8c53",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 126198,
+      "size": 70,
+      "beforeSha256": "4c132822c9be6ff94c259b43bed4c12cc2ad25ce94eb5077a7c3901a63a0e489",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 127081,
+      "size": 71,
+      "beforeSha256": "e3ebd70993c4350258c305bfe11ed89be82721dcb7c7bd2565a43789cfcd29cf",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 119946,
+          "size": 71,
+          "sha256": "b8b33052cda7d606a63b23f3c303836e47d08bb8c87fe7ae5ab2ec74a5fd46fb"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 127613,
+      "size": 51,
+      "beforeSha256": "d5588ceacf0f5b587ee4a3d4957033fd915067b50560d4f832d6f18724c8910b",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 120633,
+          "size": 58,
+          "sha256": "fcfe8b7e7214b34f68487592ee5bbd171033518258a79c599dc7e4fe576ec74a"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 128697,
+      "size": 64,
+      "beforeSha256": "a948d85e009d1db3aeb912a655d60796a0acd0281575b97f1feeb5ef50d51cad",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 121720,
+          "size": 66,
+          "sha256": "16a869425612e629f7de0f8cfd117c044214189b5ff010ef4ebe0b776458f222"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 130287,
+      "size": 41,
+      "beforeSha256": "afd16d28019acb31f5532bb02336e8133fbfd6284c8a1cb5128a7554206fd062",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 130733,
+      "size": 7,
+      "beforeSha256": "bf430f1c313c528aeaf0050270f8c2bf43dedc84d16522af4ec37b677817c109",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 130745,
+      "size": 7,
+      "beforeSha256": "b85a2337a073607a42edb015b1a7daa8a260bdde6ca73a41e75b9f818ec3d4c4",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 132329,
+      "size": 7,
+      "beforeSha256": "2edb1b452abe6c01336063947e034aa33131d89a3057e628fc7187613db93acf",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 134819,
+      "size": 7,
+      "beforeSha256": "c4ce4cd8a981c85a360417ed66a3c01bad3f0ae0eac4ec0aa83a8df632a20a8c",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 135818,
+      "size": 7,
+      "beforeSha256": "1d84fa790a4f02f07384262c1da7faab43070363270f098cb950bee0e1b7e630",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 137965,
+      "size": 116,
+      "beforeSha256": "46b025449399ab8328a626db09087aeb085e6d864ba00083f51680dc4565b16a",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 139185,
+      "size": 6,
+      "beforeSha256": "0675551bc468d9f5f57b814856ab380e41bf77b002e58daeed6042a7272fcfe8",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 920
+    },
+    {
+      "beforeRva": 139497,
+      "size": 7,
+      "beforeSha256": "b17edbbb99d19dcecd5988174f334f8a0b4000ab8b5f353eb3047ded98762dec",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 141602,
+      "size": 7,
+      "beforeSha256": "be0c93f8b51c49e49988de6b88c3f9ec83d28a26b42eb5a74cdb0716e54f89bd",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 149671,
+      "size": 6,
+      "beforeSha256": "2c8122da36c22daf0b4ffadb121271a69931ade29390c1d908c12f355f4409d4",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 107
+    },
+    {
+      "beforeRva": 150416,
+      "size": 7,
+      "beforeSha256": "7c946c19d84a5f82b56ec3282c84f306b83f26ed54c77405506469b787dac64f",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 150802,
+      "size": 6,
+      "beforeSha256": "3d630bf236ad78701f84efcba0aa131cb5ea0358a6cc2495f2fa474edadff350",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 16
+    },
+    {
+      "beforeRva": 150813,
+      "size": 6,
+      "beforeSha256": "9d0f53db093a5f947cf27989689da59b8557b38e8d91335ddd6c18c64fa8d091",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 16
+    },
+    {
+      "beforeRva": 150827,
+      "size": 6,
+      "beforeSha256": "09cb66d5c5c7a5636e09355677bc466d5e63a0213085bd9f3090896569c78531",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 16
+    },
+    {
+      "beforeRva": 150838,
+      "size": 6,
+      "beforeSha256": "b78c2be57296af7d4a63d40cae924e4b776520b4bf9e736365059bfe3ff0c090",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 16
+    },
+    {
+      "beforeRva": 151092,
+      "size": 7,
+      "beforeSha256": "8cdd9be0253a1e3c6c7612a459f5ce8de29d53d0d778059d2b85876d65891d75",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 158771,
+      "size": 7,
+      "beforeSha256": "92acf1e33858ac43338a27a2f89d6f67dc8998c8a67298e4d92a990003bada1e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 160090,
+      "size": 7,
+      "beforeSha256": "d498aa313b1bd0c58f7c0a2bb45128de57c9511c9de16861e45e99ade3d09c95",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 160414,
+      "size": 7,
+      "beforeSha256": "67acabef26eb8764a2fde1c1d729fb3b5030c5ca9f49d42287ab99151937e61f",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 160703,
+      "size": 7,
+      "beforeSha256": "e74092c1a66a96aaeb0d4a236b10b60a3b7a828d41c9da5f7f69307f360b187b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 160996,
+      "size": 7,
+      "beforeSha256": "50c157236fa565d475387317bcc0386d7b221f99c578e420548ef581e2376681",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 162140,
+      "size": 7,
+      "beforeSha256": "b13e38e7bbe2d03b85a595499fe544ad79ec99876afcfb47688bdc53e3df5031",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 162441,
+      "size": 7,
+      "beforeSha256": "78ab96f3c50ed10c79c2c885ac9661616c67bdbbd57738e17124c54f07fc8333",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 163345,
+      "size": 7,
+      "beforeSha256": "161ffe51ac5d8083c9320a015753b8836a19c8977b0348e3d9fe9481870a5962",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 163354,
+      "size": 7,
+      "beforeSha256": "02d4581a2ce2da44653b80dc3288cfd67c02afc0a1e09be621b3fba9e95168b8",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 163554,
+      "size": 7,
+      "beforeSha256": "9b024dcb1bd16b72e59ab836606ce05e3183d5939bb5a0e2de54acec4ad65a4c",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 165550,
+      "size": 31,
+      "beforeSha256": "bd216f886fe198a662ac1f0f28f7e26c6a3e933d6d50c5c6dc2b2de5a56f7601",
+      "sources": [
+        "dev/leonidaremote/research/B1DirectCommands.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 170653,
+      "size": 7,
+      "beforeSha256": "efd2dee44fd353fecacd0fe912a01ffeba5e142a36810138b07f3a0d0ca56452",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 171230,
+      "size": 6,
+      "beforeSha256": "e9a8632ccdbfeab8eeb74cb4eab149591f4580ead2890be9edd377c471b75896",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 96
+    },
+    {
+      "beforeRva": 171251,
+      "size": 6,
+      "beforeSha256": "a57a1c87b3da1f9c0aa0f426f28076805dbd6e4bdf6b7eb6330bd959fa5a014b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 96
+    },
+    {
+      "beforeRva": 171283,
+      "size": 6,
+      "beforeSha256": "d16c6ebb99e4296697a47d06e128c562791d4a6b7a6aa4a972b29fd7a1bdeeb0",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 96
+    },
+    {
+      "beforeRva": 171529,
+      "size": 7,
+      "beforeSha256": "6b4176b6c80ce4516765364476fd5d41f6cc3f969bc8842a5ac4d681d9140f16",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 171825,
+      "size": 7,
+      "beforeSha256": "ab510de7a5601f7481d3deb102846598d7d11776addf7da41cbfcaf6f54da373",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 171840,
+      "size": 7,
+      "beforeSha256": "e7aad08b43ae4025965133cdfed40ce3b0137c43195bd54f0569a9213f065673",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 171877,
+      "size": 7,
+      "beforeSha256": "b1edab2f30041e9e3f11bff35ed95063d902103e79c34e32a871e00a429d57ff",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 173351,
+      "size": 7,
+      "beforeSha256": "137ef415f58e7911fb26e7aac73ec0c0a93149333707fd43b3b212826df1e596",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 174381,
+      "size": 7,
+      "beforeSha256": "49a790d557bdf1243f3bf355f0148e8a9c9868282632a2b8d345766179efaacc",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 174478,
+      "size": 7,
+      "beforeSha256": "a5d698f74ed608a2f25f6f0a55768308eff090effad00f0ee1cb50d64d47271d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 175092,
+      "size": 7,
+      "beforeSha256": "dcc0d95edb7f004b17d3c20cd5ec54846a5dc9d65eb02d2828d55aa33b4c3277",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 175286,
+      "size": 7,
+      "beforeSha256": "37c39419fa04f7650fa8982d6ac8a889953a2d638404450ec1fa96ed501b6100",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 177707,
+      "size": 7,
+      "beforeSha256": "533b3ef9a749404161002bb066605599cc0976062269203fa0f024bc34e6dc7b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 179138,
+      "size": 7,
+      "beforeSha256": "e26b1fedb23a5e80a492b6977e025257ed6e458e89156a9ccd521a9ab7d25484",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 179284,
+      "size": 6,
+      "beforeSha256": "2f345a6c5d76e96a741694813a89c62c0064cae90aff23ae68b67868648d92b1",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 294
+    },
+    {
+      "beforeRva": 179761,
+      "size": 26,
+      "beforeSha256": "f3e4b172df81a220096fb392c7dbb38127b9c817ed0e09b65c397a4c87dd64ad",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt",
+        "dev/leonidaremote/research/B1LiveSettings.kt",
+        "dev/leonidaremote/research/B1LiveSettings.kt",
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 181140,
+      "size": 7,
+      "beforeSha256": "2bd37271c5f7d31e34c5b66d0a39740162e7fb2906accdf4597d8a96b66571bb",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 181741,
+      "size": 7,
+      "beforeSha256": "0d42d53851675118d15943b54453a7b9dcdbc1c7fb1a6da25c364302271a880a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 186720,
+      "size": 6,
+      "beforeSha256": "8440ae196959743d6fc0b88ad2f446d6b2355cf7df6d92ac8d7bcb27ad60da76",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 920
+    },
+    {
+      "beforeRva": 186749,
+      "size": 6,
+      "beforeSha256": "6e645125d8d7f90ddc008e6d8bc4acd857091f44ac4d51c065ff931478280458",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 25
+    },
+    {
+      "beforeRva": 187847,
+      "size": 7,
+      "beforeSha256": "2b4694d4d4a87c4db10d2c598601762a3f111a118801a7f506e954f6b379e175",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 198365,
+      "size": 7,
+      "beforeSha256": "5b9b57d272c65377d0e383c9ab7cde9690d9f48ac00bf11c28ef09c8371ec720",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 198392,
+      "size": 7,
+      "beforeSha256": "0faec0a0458b35a0a894a4928e0389aada4be45ebd309f303752af72d74fb50d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 198404,
+      "size": 7,
+      "beforeSha256": "f4c4607cd5e437d27dca9836a886644a9ef2843ba0132eb62ca3abe28442d704",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 202064,
+      "size": 7,
+      "beforeSha256": "9c17c9f4eacf6463a3d5979914d839af4da81701734debe876bc5d49eb494ad3",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 202654,
+      "size": 32,
+      "beforeSha256": "c0da0ecd90bc777f5c72287eca2b787f3329a40c2985933bae2a3bab92dd4422",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 205525,
+      "size": 27,
+      "beforeSha256": "bfba3328371333f27b9ee1e127a7c9c797ba3b1077a25932b0f33e3fbc1abfe1",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 205912,
+      "size": 26,
+      "beforeSha256": "68f1de74530de83eb5a5aeadf484ed615772945d26cd4b4105414ca88793ea81",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 206126,
+      "size": 34,
+      "beforeSha256": "20fa7be5c465545b275ae2ac7cfa3d234823cf6c017459dc0f087713edce5a36",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 206849,
+      "size": 89,
+      "beforeSha256": "f17b4b4ce507b2d420dee2ab65ff6a6be24978f6a3f617d95de8f33ff3ef83a2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 206939,
+      "size": 70,
+      "beforeSha256": "02f177768ee74c97608a25438929784692ff0ad4fe220ae18d707952d3ff2e47",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 207199,
+      "size": 24,
+      "beforeSha256": "40c093382ff328aedb5267b3153af9aa8441b05c917d4e0f799ed92355480276",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 207270,
+      "size": 12,
+      "beforeSha256": "78361255ed5864bf8fcd033e2af968242ea97e2ad409b3388b5d380d2cbd9ce5",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 4
+    },
+    {
+      "beforeRva": 253317,
+      "size": 80,
+      "beforeSha256": "4e342bba1b92c5b118d2a878da8b0ecf9def111ad9831078f343e73c6c1d1a18",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 260017,
+          "size": 80,
+          "sha256": "ab5e7c297a9b22acca69333e515095f92206f160b1453e0101320d40d582524a"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 257307,
+      "size": 64,
+      "beforeSha256": "bb0c84b346c623b1649c2aed5398ba7fa1ec74c71d7ba75203a73ef568ab2381",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 263736,
+          "size": 71,
+          "sha256": "8d8d8c8d0281d6c4240ac203616dad7b9459ded533641352476f158cca97b633"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 258975,
+      "size": 134,
+      "beforeSha256": "8313de4fd1b7092d6c088f52fba1e659ce847d30ba42e03bcc5dcf42603f1429",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 259668,
+          "size": 134,
+          "sha256": "56b1d612ff2211b17cf0a47d5a0ebe2bcb77f8901d2776b0a9f8136256bd229a"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 267587,
+      "size": 159,
+      "beforeSha256": "bbab23e0977af6db13a69f4c3f57a2707166c3b88b3fd475eeffecbe2b8ee61c",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 271092,
+      "size": 16,
+      "beforeSha256": "5f0225f18bc4d77a27ce13f2d408d021c95af9658c2758b1a8243d016f6f2153",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 280484,
+          "size": 16,
+          "sha256": "939372104694536bfffb08c7d1e0dbbc489fd96d20054aa339b0bc97c8084807"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 276165,
+      "size": 7,
+      "beforeSha256": "7902f6b280b8434bf1c986c6c939dd81af4167ec74f4469b86ce7d8483364e44",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 278160,
+      "size": 7,
+      "beforeSha256": "b66a99fa5ac175598fae2f38c675dcda92202cec579feb1bc3448a424def98b9",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 286474,
+      "size": 128,
+      "beforeSha256": "cdf18ac1ca4c282507031148f9924513f0fe69cf96afda096cf55f9ee492dcc0",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 299454,
+      "size": 7,
+      "beforeSha256": "f75844a61d1860a9dbfbbcca402da28a56eff593d0a6b779a34fe090119598f5",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 299470,
+      "size": 7,
+      "beforeSha256": "196bff6466c8994f0b13fa7e824a2c83c144aec2a854a6b0319358fb6b47c8ea",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 299807,
+      "size": 7,
+      "beforeSha256": "f69ce6a954352cec55e10c7310352f613d8809dc29a63f51ab3e03b204ad909a",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 300024,
+      "size": 7,
+      "beforeSha256": "b7c64cf522216e3541d688f96b5af06da3ff70ec66a1ec1e3725bbca4013908b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 300117,
+      "size": 7,
+      "beforeSha256": "b113166339f3fffc4613426932effe554580029a8b1a61297194b88285fdd352",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 300147,
+      "size": 7,
+      "beforeSha256": "f6c8fe7cab54560335ebb9f77f4458e63814f1597921b9c7b0caa20998f34fe9",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 301150,
+      "size": 7,
+      "beforeSha256": "8bbe09589772c7c32f39707e64e90a7102e18c56bdad6f04a5fe0f15b2519b0c",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 302063,
+      "size": 7,
+      "beforeSha256": "27a29b3c1f0004416762d404d812ed3de2e92c345ea594a475e07d1174a63993",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 302270,
+      "size": 7,
+      "beforeSha256": "fd206a6b165e0377a8bb38d11357a82a1886f99d3081754fbf88ef3e43024ae0",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 302770,
+      "size": 7,
+      "beforeSha256": "948c06f4189ceb2f38885b628bf5238036e0b337fef6bc52ab264e321f41ccf6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 306833,
+      "size": 7,
+      "beforeSha256": "aad26d2b9832e726a4c8373d778f5fb7c5b08b495db56e6cfc947d35d40b1af0",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 307078,
+      "size": 7,
+      "beforeSha256": "c240f070355df92fbd8504da327dc145861e81d5bdaf8c4c1cd9b10b4ba337dd",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 307125,
+      "size": 7,
+      "beforeSha256": "d7bc1622df254c1b33cc72e1005a6424c8ecdb86c4aa1ea7d4b00b587a41a1d6",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 311531,
+      "size": 7,
+      "beforeSha256": "60e21061945b4ec8ebfde96dd23e44afd3f67ffb25e158faa792f8656377b488",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 311549,
+      "size": 7,
+      "beforeSha256": "4f8c8a66e03e4458d20cc9c2ae93789e6ee603d5ae8ab18ccabbf0a5c8028f0d",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 312684,
+      "size": 7,
+      "beforeSha256": "07b9cf111bc71dab3bbbcf964d1daa7cb60e23e7c19df5be7f07a8e5f6a756bc",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 313329,
+      "size": 7,
+      "beforeSha256": "81b3a90e9e42a1d15ec4b64604882f6f9a062fe79b3602bbf4973c6f0157cc35",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 313590,
+      "size": 6,
+      "beforeSha256": "15d1e40116d46570b4b7c94620cc5b16db4ee3fa5d1d223ea10612cfc5b713b8",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 920
+    },
+    {
+      "beforeRva": 314939,
+      "size": 7,
+      "beforeSha256": "dc86a9d38b1cf50117af46df1efffbffe78037712be59db67c03a74e7f2d250e",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 315059,
+      "size": 7,
+      "beforeSha256": "cfc587c56cae8a223992a49b6f0e37e3fa7dadf19fc3283d952a533a504856f7",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 315596,
+      "size": 7,
+      "beforeSha256": "e7c4c4190a3f60e5875899d8235835e93aa3e74d91380de83b3ff4d429c1c4bd",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 317379,
+      "size": 7,
+      "beforeSha256": "aa10b5707b7183e8fb2a8c542440ff7dc1cf66b6523cb51ef952b967b5132d52",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 317391,
+      "size": 7,
+      "beforeSha256": "2451d44e3008cec9ca0f700c929f635c5fb927e439e39385df3914cdfac9b22b",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 317406,
+      "size": 7,
+      "beforeSha256": "9bc3667183f017a1d76e136d66430f54a680fae2a65aab7eb455fbe69cf0d283",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 329328,
+      "size": 7,
+      "beforeSha256": "c0c7483233423ef843afed501a3361e00c97e831e9661746e3565d166c8000bf",
+      "sources": [
+        "dev/leonidaremote/research/B1LiveSettings.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 781
+    },
+    {
+      "beforeRva": 337417,
+      "size": 69,
+      "beforeSha256": "d50fb7c9c2360d982c9cadaa70b744edeed4298b53aa769c80871523fb172bae",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 312111,
+          "size": 69,
+          "sha256": "2950931cf4b7f003bb4fe9c4a096757af0164208e282a68256d7bfa71dfd63f4"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 344141,
+      "size": 17,
+      "beforeSha256": "7df3b8aa2336bdab5d87ef873cad2cf0388a96c2f0ad7d95bfee4f9d54002e1f",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 320722,
+          "size": 23,
+          "sha256": "2412726e19723c3822c4666b31bcac310509fb41b09d26ec5fe0490d8ee27a22"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 344195,
+      "size": 13,
+      "beforeSha256": "92f364e7f3466f6483377e3871cc154042739ce0d44d6b3294032638b2fd77d0",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 320752,
+          "size": 15,
+          "sha256": "99b685ddc8cce1295dc5d64b6dce6df2e898d7bc3b44ff9d08e204d813da349f"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 344369,
+      "size": 16,
+      "beforeSha256": "186bad6755801a685d41ea3c94309bcd97ff79b9e45c73bbd9bcb965473b893d",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 2
+    },
+    {
+      "beforeRva": 344484,
+      "size": 24,
+      "beforeSha256": "c6b73e38df5e2ebe0e96a89e0d87a8e4a093b8681037b465179f1f80ec1293c3",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 320916,
+          "size": 24,
+          "sha256": "57e09468b02d38474b60f97162a6d7366c0fbb08bf20d71326bdc31b59325383"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 345426,
+      "size": 1365,
+      "beforeSha256": "e1465ff00e4da624e80c3b804a773dd6e6953d10630220c6d7a0e8cf7e136d25",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 345616,
+      "size": 108,
+      "beforeSha256": "ba3a34426d66faeadf80962da1447bf727e420085bc56c9167de9365082d4904",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 345759,
+      "size": 14,
+      "beforeSha256": "a8f73c137ea99dee547df0aa651c598ac72986d6e1deffd16395e2c01a95411c",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 14
+    },
+    {
+      "beforeRva": 345943,
+      "size": 56,
+      "beforeSha256": "a4976c4f2b57b948e396b19a1dbe738a1f3117ef5751976be16d073ab83aef83",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 346051,
+      "size": 55,
+      "beforeSha256": "c17425ce29bf3498aea50658cff19b28888531f74d8107502d57c37806679458",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 346464,
+      "size": 16,
+      "beforeSha256": "fbb2ce59f20f25ba06c48ee6e4ffb887b40186c34b89aa76eb56c950a987ae76",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 4
+    },
+    {
+      "beforeRva": 346535,
+      "size": 37,
+      "beforeSha256": "6701c44f1c4939ff5c7c4931c1ea1d2f7b0e36d8b4996e7600ae79878d74a6d0",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 323346,
+          "size": 41,
+          "sha256": "6400605f661ca6d84cfaa89c959da125ed30a4520a99c6074da1036ed7bf6aff"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 347449,
+      "size": 268,
+      "beforeSha256": "c3d7f44ab30174e54f65a099d5421aed89c0236dcf36039d9deb167968c419ed",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 326061,
+          "size": 268,
+          "sha256": "936d070da17882713090a45d1b93eb73e363a970a64efabbed477106b3535794"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 349369,
+      "size": 141,
+      "beforeSha256": "0f55c68d479dd47ca557c746ca074b3f247bc09f7647a8b25d22f4d34bb48eb2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 351300,
+      "size": 49,
+      "beforeSha256": "85915f1360de4c775111e632011073c18f937af1002db327ffcda6b309eda5d9",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 351661,
+      "size": 65,
+      "beforeSha256": "f79f3b18c5d15063250c85dabedf35c4cb45ccf4bce8080ccffc0ab00b095087",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 353310,
+      "size": 56,
+      "beforeSha256": "6fdbd2009bc6d3eb4f22c05dda6a167d8125a9bce7de802c78c48c7a5be4b450",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 354272,
+      "size": 40,
+      "beforeSha256": "17f9fe1ca33c828bfdd8e7f2c0fd9fd2c0383c44f9e1323bb781d8b7c734dcad",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 354312,
+      "size": 42,
+      "beforeSha256": "bd7814d9578a292ea6b221b5e9714c87e06b85fa4f1f6f6104762212429f5031",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 355175,
+      "size": 68,
+      "beforeSha256": "91535b56b76217bff946e4e7b1122ae0a55daa09d12c2a3d7ea080351a2c7d1b",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 355732,
+      "size": 80,
+      "beforeSha256": "8e2f63bde862b1d40d043a21045c0ce352782e0e90a3fa8835ac8c46c7dade7e",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 355931,
+      "size": 76,
+      "beforeSha256": "54785144253b4a7abc095db5feb929773686bfd7bd535e95140ac6e38312f10f",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 356012,
+      "size": 60,
+      "beforeSha256": "636e5b240df8ed2f47a28f3cdce5b4216a34416bad5a4ebdc0b1e69fc3cd0398",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": false,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 357399,
+      "size": 65,
+      "beforeSha256": "c43a253713a14d8d7e173c11da0fccd1760f4f28a4700e3a0e788bd08496bad3",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 357920,
+      "size": 31,
+      "beforeSha256": "a2ec7e402a1e8be2e7f84bd742d78899e1137bc4d077131ca81545fdd3affaa1",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 358897,
+      "size": 30,
+      "beforeSha256": "0f60d4ba3ce95517f5872bd4509714ef3a14522023f9613d09d7f78b000de37a",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "ambiguous",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 2
+    },
+    {
+      "beforeRva": 359622,
+      "size": 144,
+      "beforeSha256": "bb029892f570cb2c5ab09ee846024b3920228002a231e289c60b0580253f210b",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "changed",
+      "completeInstructions": true,
+      "candidates": [],
+      "matchCount": 0
+    },
+    {
+      "beforeRva": 362212,
+      "size": 63,
+      "beforeSha256": "384fc890635f7484d2ac178eefffb18609a02020b0413c0404a15ed29a4471ad",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": true,
+      "candidates": [
+        {
+          "rva": 343312,
+          "size": 63,
+          "sha256": "73249678061bede8ed59f136ac5245b9b00f73b1cd0ec29cefdeb6f0c7e975c9"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 362334,
+      "size": 109,
+      "beforeSha256": "58f4abb1642ca2f91adad9ee42d8ca479be08bc2155a302755eb1a08443710cb",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "review_required",
+      "completeInstructions": false,
+      "candidates": [
+        {
+          "rva": 343434,
+          "size": 115,
+          "sha256": "588d2c4528b1ae4b4d469e637f609b5280d9f1c91a82048531bab97bd07cf1e1"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "beforeRva": 517696,
+      "size": 19968,
+      "beforeSha256": "77ef46f5ee9aca04fed4034ddf9bd941b3e8d94459c09223fcbececd34aafca2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 537664,
+      "size": 10300,
+      "beforeSha256": "386f6c619dfd93a6962e7f4cefeab9f91a8fce06140fb2c100507c431fe558cf",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 547968,
+      "size": 8085,
+      "beforeSha256": "c9caff6bd4173213e439a2fea42b9e0dcd20917fddc137a3353768c1180cc53d",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 558988,
+      "size": 932,
+      "beforeSha256": "46fb60d110a309f65c12da941cd975c55c305185814d21595d4c8fd09c16d59c",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 560848,
+      "size": 90,
+      "beforeSha256": "3ecabe0018dfffb7d097cefc9095d039509ba29a7b7af6c47d293994b0f13655",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 560960,
+      "size": 156,
+      "beforeSha256": "d15d45bedebbc077ca3e7d6b2d2122b172d76b9868d9a4ec7921f4212a82e8c2",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 561120,
+      "size": 5232,
+      "beforeSha256": "929799b90f41b3bc6b671a28e9219ae0280726a1182f1b5afb72884f9c8fcc67",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 566352,
+      "size": 3108,
+      "beforeSha256": "c910fe29694e669b7edb3f492b3e935409b3a230cca00c83288c02b6e77f88d4",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 572336,
+      "size": 288,
+      "beforeSha256": "ac4dd42eb52965df9cbef3be416de1c836979e2a735bf55dfc3ec501c5aa9b74",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 575120,
+      "size": 204,
+      "beforeSha256": "be045128097d0de6a8cc52b6f54eef2e2d0908c5b8ddff11f1a4f07156739d96",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 576736,
+      "size": 786,
+      "beforeSha256": "81e7fcc92033281112ac6afa4d9d1def2c776d9147bfdfb633c3f0b7a2bf6edb",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 579808,
+      "size": 1696,
+      "beforeSha256": "6b167c5a1d47e1a97dbf7a2f9f5912ab484806226734e6060153aa390ae7ad8a",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    },
+    {
+      "beforeRva": 603264,
+      "size": 168,
+      "beforeSha256": "2ea26f3044e1baabb94d9a98aa09856b7e6bbf59cc21ad65794b7cc84e8cc2c9",
+      "sources": [
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt",
+        "dev/leonidaremote/research/MenuDiagnostics.kt"
+      ],
+      "commandsVerified": false,
+      "status": "unaligned_window",
+      "completeInstructions": false,
+      "candidates": []
+    }
+  ]
+}
