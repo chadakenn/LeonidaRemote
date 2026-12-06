@@ -37,7 +37,7 @@ object ViceManualGuide {
     const val MANUAL = "Connection is manual. LeonidaRemote does not host, join, leave, relay, or report live status. Session passwords and console addresses are never stored. The original menu's two-player limit applies. Copying an ID only puts text on this phone until you type it on the PS5."
     const val NAT = "If the original menu cannot connect, this phone cannot repair it. LeonidaRemote has no relay, matchmaking, or NAT traversal. Check that both consoles follow the original ViceOnline instructions, that the session ID is the decimal value from the host's menu, and that the password was sent separately. An invitation link is not a network address. Re-enter the ID in the original menu rather than retrying from this phone."
     const val RECONNECT = "Saved sessions are notes on this phone. Availability is unknown. To reconnect, host or join again from the original menu using the saved ID and the password you arranged privately."
-    const val UNAVAILABLE = "Host, join, leave, live status, and chat stay off until Leonida publishes a supported companion API. These controls do not contact a console."
+    const val UNAVAILABLE = "Host, join, leave and status require a paired compatible local companion. Chat forwarding remains unavailable."
 }
 
 @Serializable data class ViceFriend(val name: String, val nickname: String = "", val favorite: Boolean = false)
@@ -132,12 +132,12 @@ sealed interface ViceConnectionStatus {
 
 enum class ViceConsoleOperation { HOST, JOIN, LEAVE, STATUS, CHAT }
 
-/** Production code returns only Unavailable. A successful result is not defined here. */
+/** Legacy manual-only boundary. The experimental password-aware companion uses ViceCompanionClient. */
 sealed interface ViceOperationResult {
     data object Unavailable : ViceOperationResult
 }
 
-/** Future author-supported host, join, leave, status, and chat. No production adapter exists. */
+/** Legacy manual-only interface. Kept for compatibility; never substitutes for the authenticated companion. */
 interface ViceConsoleIntegration {
     val enabled: Boolean
     suspend fun host(sessionLabel: String): ViceOperationResult
@@ -147,7 +147,7 @@ interface ViceConsoleIntegration {
     suspend fun sendChat(text: String): ViceOperationResult
 }
 
-/** Shipped adapter. Every operation stays unavailable and no socket is opened. */
+/** Manual fallback. Every operation stays unavailable and no socket is opened. */
 object UnavailableViceConsole : ViceConsoleIntegration {
     override val enabled = false
     override suspend fun host(sessionLabel: String) = ViceOperationResult.Unavailable
