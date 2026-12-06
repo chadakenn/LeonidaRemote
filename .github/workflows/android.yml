@@ -1,6 +1,12 @@
 name: Android debug APK
 on:
   workflow_dispatch:
+    inputs:
+      candidate_recipient_certificate:
+        description: 'Optional PEM public recipient certificate: sign for private update testing and upload only an encrypted APK'
+        type: string
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'android/**'
@@ -17,6 +23,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -62,8 +70,23 @@ jobs:
             echo "::warning::Dependency server rate limited the build; retrying after ${delay}s."
             sleep "$delay"
           done
+      - name: Sign private update candidate and encrypt for maintainer
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate_recipient_certificate != ''
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+          CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+          RECIPIENT_CERTIFICATE: ${{ inputs.candidate_recipient_certificate }}
+        run: bash tools/sign_private_candidate.sh
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate_recipient_certificate != ''
+        with:
+          name: leonida-remote-encrypted-update-candidate
+          path: dist/candidate.apk.cms
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate_recipient_certificate == ''
         with:
           name: leonida-remote-debug-apk
           if-no-files-found: error

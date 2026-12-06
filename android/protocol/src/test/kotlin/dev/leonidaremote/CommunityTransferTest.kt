@@ -15,6 +15,8 @@ class CommunityTransferTest {
         val reserved = linkedMapOf<Pair<String, String>, Boolean>()
         val directories = mutableSetOf<String>()
         var corruptStore = false
+        var interruptStore = false
+        var refuseRename = false
         var listCalls = 0
         var createTargetAfterInitialList: String? = null
         val bytesForRacingTarget = byteArrayOf(4, 2, 4, 2)
@@ -30,11 +32,13 @@ class CommunityTransferTest {
             val key = path to name
             if (key in files || key in reserved) return false
             files[key] = if (corruptStore) bytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() } else bytes.copyOf()
+            if (interruptStore) throw java.io.IOException("Synthetic interrupted upload")
             return true
         }
         override fun read(path: String, name: String, maximumBytes: Int): ByteArray? = files[path to name]
             ?.takeIf { it.size <= maximumBytes }?.copyOf()
         override fun rename(path: String, from: String, to: String): Boolean {
+            if (refuseRename) return false
             val source = path to from
             val destination = path to to
             if (destination in files || destination in reserved) return false
@@ -109,5 +113,26 @@ class CommunityTransferTest {
         assertTrue(runCatching { CommunityTransfer.install(xml, preview.sha256, CommunityKind.OUTFIT, remote) }.isFailure)
         assertTrue(remote.directories.isEmpty())
         assertEquals(sha256Hex(xml), preview.sha256)
+    }
+
+    @Test fun interruptedUploadAndRefusedRenameNeverPublishXmlOrDeleteExistingFiles() {
+        for (interrupt in listOf(true, false)) {
+            val remote = FakeRemote().also { it.interruptStore = interrupt; it.refuseRename = !interrupt }
+            val key = "/data/leonida/xml/favorites" to "existing.xml"
+            remote.files[key] = byteArrayOf(7, 8)
+            assertTrue(runCatching { CommunityTransfer.install(xml, preview.sha256, CommunityKind.MODELS, remote) }.isFailure)
+            assertEquals(setOf(key), remote.files.keys)
+            assertArrayEquals(byteArrayOf(7, 8), remote.files[key])
+        }
+    }
+
+    @Test fun directoryOrSymbolicLinkReservesTheDestinationName() {
+        val remote = FakeRemote()
+        val key = "/data/leonida/xml/favorites" to "LR-${preview.sha256.take(16)}.xml"
+        remote.reserved[key] = false
+        val result = CommunityTransfer.install(xml, preview.sha256, CommunityKind.MODELS, remote)
+        assertTrue(result.path.endsWith("-1.xml"))
+        assertEquals(false, remote.reserved[key])
+        assertFalse(remote.files.containsKey(key))
     }
 }

@@ -68,7 +68,7 @@ object CommunityTransfer {
                 "Staged XML verification failed; the final file was not installed"
             }
             require(remote.listEntries(directory).none { it.name == finalName }) {
-                "Destination changed during transfer; staged file was preserved and no existing file was replaced"
+                "Destination changed during transfer; temporary upload will be cleaned up and no existing file was replaced"
             }
             require(remote.rename(directory, stage, finalName)) {
                 "Final XML rename was not confirmed; inspect the destination before retrying"
