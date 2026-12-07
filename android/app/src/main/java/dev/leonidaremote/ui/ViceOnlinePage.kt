@@ -275,6 +275,7 @@ internal fun ViceOnlinePage(invitation: String?, invitationRevision: Long) {
             }
         }
         if (page == "Hub") {
+            item { VoiceChatPage() }
             item {
                 NeonButton("Host a session", { page = "Host a session"; entry = ""; password = ""; qr = null; note = "Enter a session name and private password." }, Modifier.fillMaxWidth())
                 NeonButton("Join a friend", { page = "Join a friend"; password = ""; note = "Review the invitation and enter the password privately." }, Modifier.fillMaxWidth())
